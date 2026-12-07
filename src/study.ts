@@ -1,0 +1,165 @@
+/* Adaptive learning engine: spaced repetition (SM-2), mastery analytics, weakness ranking, study plan, mocks. */
+import { EXAM, Exam } from './data/exams';
+import { QUESTIONS, Question } from './data/questions';
+import { SubjectId, SUBJECT } from './data/subjects';
+
+export interface Attempt { qid: string; s: SubjectId; t: string; ok: boolean; ms: number; at: number }
+export interface SrsItem { ef: number; n: number; iv: number; due: number }   // ease, reps, interval days, due ts
+export interface MockResult { at: number; exam: string; score: number; max: number; correct: number; wrong: number; skipped: number; minutes: number }
+export interface StudyState {
+  examId: string; examDate: string; hoursPerDay: number; offDay: number;  // 0=Sun … 6=Sat, -1 none
+  attempts: Attempt[]; srs: Record<string, SrsItem>; mocks: MockResult[];
+  studied: Record<string, number>;   // 'YYYY-MM-DD' → minutes
+  bookmarks: string[];
+}
+export const EMPTY_STUDY: StudyState = { examId: 'gate', examDate: '', hoursPerDay: 4, offDay: -1, attempts: [], srs: {}, mocks: [], studied: {}, bookmarks: [] };
+
+const DAY = 86400000;
+export const today = () => new Date().toISOString().slice(0, 10);
+
+/** SM-2 update. quality 0–5 */
+export function srsUpdate(it: SrsItem | undefined, quality: number, now = Date.now()): SrsItem {
+  const cur = it ?? { ef: 2.5, n: 0, iv: 0, due: now };
+  let { ef, n, iv } = cur;
+  if (quality < 3) { n = 0; iv = 1; }
+  else { n += 1; iv = n === 1 ? 1 : n === 2 ? 6 : Math.round(iv * ef); }
+  ef = Math.max(1.3, ef + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
+  return { ef, n, iv, due: now + iv * DAY };
+}
+export const qualityFrom = (ok: boolean, ms: number) => (!ok ? 1 : ms < 30000 ? 5 : ms < 90000 ? 4 : 3);
+export const dueIds = (srs: Record<string, SrsItem>, now = Date.now()) => Object.entries(srs).filter(([, v]) => v.due <= now).map(([k]) => k);
+
+/** Normalised exam weights over the subjects that exist in the bank */
+export function examWeights(exam: Exam): [SubjectId, number][] {
+  const e = Object.entries(exam.weights) as [SubjectId, number][];
+  const tot = e.reduce((s, [, w]) => s + w, 0) || 1;
+  return e.map(([k, w]) => [k, (w / tot) * 100]);
+}
+
+export interface SubjectStat { s: SubjectId; attempts: number; correct: number; acc: number; mastery: number; coverage: number; avgSec: number; weight: number; priority: number; weakTopics: { t: string; acc: number; n: number }[] }
+export function subjectStats(st: StudyState): SubjectStat[] {
+  const exam = EXAM[st.examId] ?? EXAM.gate;
+  return examWeights(exam).map(([s, weight]) => {
+    const recent = st.attempts.filter((a) => a.s === s).slice(-60);
+    const correct = recent.filter((a) => a.ok).length, attempts = recent.length;
+    const bank = QUESTIONS.filter((q) => q.s === s).length || 1;
+    const distinct = new Set(st.attempts.filter((a) => a.s === s).map((a) => a.qid)).size;
+    const coverage = Math.min(1, distinct / bank);
+    const acc = attempts ? correct / attempts : 0;
+    const bayes = (correct + 1) / (attempts + 3);              // prior ≈ 33% (guessing on 4 options is 25%)
+    const mastery = bayes * (0.6 + 0.4 * coverage);
+    const avgSec = attempts ? recent.reduce((x, a) => x + a.ms, 0) / attempts / 1000 : 0;
+    const topics: Record<string, { n: number; ok: number }> = {};
+    recent.forEach((a) => { topics[a.t] = topics[a.t] ?? { n: 0, ok: 0 }; topics[a.t].n++; if (a.ok) topics[a.t].ok++; });
+    const weakTopics = Object.entries(topics).map(([t, v]) => ({ t, acc: v.ok / v.n, n: v.n })).filter((x) => x.n >= 2 && x.acc < 0.6).sort((a, b) => a.acc - b.acc);
+    const priority = weight * (1 - mastery);
+    return { s, attempts, correct, acc, mastery, coverage, avgSec, weight, priority, weakTopics };
+  }).sort((a, b) => b.priority - a.priority);
+}
+
+/** Predicted score % for the target exam (mastery weighted) */
+export function readiness(stats: SubjectStat[]) {
+  const tot = stats.reduce((s, x) => s + x.weight, 0) || 1;
+  return stats.reduce((s, x) => s + x.weight * x.mastery, 0) / tot * 100;
+}
+
+export interface PlanDay { date: string; off: boolean; phase: string; blocks: { s: SubjectId; min: number; what: string }[]; mock: boolean; reviews: boolean }
+export function studyPlan(st: StudyState, days = 14): { phase: string; daysToExam: number; plan: PlanDay[]; advice: string[] } {
+  const stats = subjectStats(st);
+  const exam = EXAM[st.examId] ?? EXAM.gate;
+  const dte = st.examDate ? Math.ceil((Date.parse(st.examDate) - Date.now()) / DAY) : 120;
+  const phase = dte > 90 ? 'Concept building' : dte > 30 ? 'Practice + PYQ' : dte > 7 ? 'Revision + Mocks' : 'Final revision';
+  const minutes = Math.max(30, st.hoursPerDay * 60);
+  const recentHits: Record<string, number> = {};
+  const plan: PlanDay[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(Date.now() + i * DAY);
+    const date = d.toISOString().slice(0, 10);
+    const off = d.getDay() === st.offDay;
+    if (off) { plan.push({ date, off, phase, blocks: [], mock: false, reviews: true }); continue; }
+    const mock = (phase === 'Revision + Mocks' && i % 3 === 2) || (phase === 'Practice + PYQ' && i % 7 === 6) || (phase === 'Final revision' && i % 2 === 1);
+    let avail = minutes - 20 - (mock ? Math.min(180, exam.mock.minutes * 2) : 0);   // 20 min SRS review
+    // score each subject: priority, penalised if studied in the last 2 days, boosted on spaced revisits (+1, +3, +7)
+    const scored = stats.map((x) => {
+      const last = recentHits[x.s];
+      let sc = x.priority;
+      if (last !== undefined) { const gap = i - last; sc *= gap < 2 ? 0.25 : [3, 7].includes(gap) ? 1.4 : 1; }
+      return { x, sc };
+    }).sort((a, b) => b.sc - a.sc);
+    const pick = scored.slice(0, minutes >= 300 ? 3 : 2);
+    const blocks: PlanDay['blocks'] = [];
+    const sum = pick.reduce((s, p) => s + p.sc, 0) || 1;
+    pick.forEach(({ x, sc }, k) => {
+      const min = Math.max(25, Math.round(((avail * sc) / sum) / 5) * 5);
+      const weak = x.weakTopics[0]?.t;
+      const subj = SUBJECT[x.s];
+      const topic = weak ?? subj.topics[(i + k) % subj.topics.length];
+      const what = phase === 'Concept building' ? `Theory: ${topic} + 15 MCQ` : phase === 'Practice + PYQ' ? `PYQ/MCQ: ${topic} (timed)` : `Revise formulas + weak: ${topic}`;
+      blocks.push({ s: x.s, min, what });
+      recentHits[x.s] = i;
+    });
+    plan.push({ date, off, phase, blocks, mock, reviews: true });
+  }
+  const advice: string[] = [];
+  const weakest = stats.slice(0, 3).map((x) => SUBJECT[x.s].name);
+  advice.push(`सबसे ज़्यादा ध्यान: ${weakest.join(', ')} (exam weight × कमज़ोरी के आधार पर)`);
+  const slow = stats.filter((x) => x.avgSec > 90 && x.attempts >= 5);
+  if (slow.length) advice.push(`${slow.map((x) => SUBJECT[x.s].name).join(', ')} में speed कम है: timed sets लगाएँ`);
+  const untouched = stats.filter((x) => x.attempts === 0 && x.weight >= 5);
+  if (untouched.length) advice.push(`अभी शुरू नहीं किया: ${untouched.slice(0, 4).map((x) => SUBJECT[x.s].name).join(', ')}`);
+  if (st.mocks.length >= 2) {
+    const [a, b] = st.mocks.slice(-2);
+    const d = (b.score / b.max - a.score / a.max) * 100;
+    advice.push(`पिछले mock से ${d >= 0 ? '+' : ''}${d.toFixed(1)}% बदलाव`);
+  }
+  if (dte <= 30 && dte > 0) advice.push('नया topic शुरू न करें, revision और mocks पर टिकें');
+  return { phase, daysToExam: dte, plan, advice };
+}
+
+/** Build a mock: questions sampled by exam weight, harder first for strong subjects, weak subjects slightly over-sampled */
+export function buildMock(st: StudyState, count?: number): Question[] {
+  const exam = EXAM[st.examId] ?? EXAM.gate;
+  const n = count ?? exam.mock.questions;
+  const stats = subjectStats(st);
+  const pool: Question[] = [];
+  const used = new Set<string>();
+  const weights = stats.map((x) => ({ s: x.s, w: x.weight * (1 + (1 - x.mastery) * 0.5) }));
+  const tot = weights.reduce((s, x) => s + x.w, 0) || 1;
+  weights.forEach(({ s, w }) => {
+    const k = Math.round((n * w) / tot);
+    const qs = shuffle(QUESTIONS.filter((q) => q.s === s)).slice(0, k);
+    qs.forEach((q) => { pool.push(q); used.add(q.id); });
+  });
+  const extra = shuffle(QUESTIONS.filter((q) => !used.has(q.id) && exam.weights[q.s] !== undefined));
+  while (pool.length < n && extra.length) pool.push(extra.pop()!);
+  return shuffle(pool).slice(0, n);
+}
+export function scoreMock(exam: Exam, qs: Question[], answers: Record<string, number>) {
+  let correct = 0, wrong = 0;
+  qs.forEach((q) => { const a = answers[q.id]; if (a === undefined) return; if (a === q.a) correct++; else wrong++; });
+  const score = correct * exam.mock.marks - wrong * exam.mock.negative;
+  return { correct, wrong, skipped: qs.length - correct - wrong, score, max: qs.length * exam.mock.marks };
+}
+export function shuffle<T>(a: T[]): T[] {
+  const r = [...a];
+  for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+/** Practice set: due SRS first, then weak topics, then unseen */
+export function practiceSet(st: StudyState, s: SubjectId | 'smart', n = 10): Question[] {
+  const due = new Set(dueIds(st.srs));
+  const seen = new Set(st.attempts.map((a) => a.qid));
+  const pool = s === 'smart' ? QUESTIONS.filter((q) => (EXAM[st.examId]?.weights ?? {})[q.s] !== undefined) : QUESTIONS.filter((q) => q.s === s);
+  const stats = subjectStats(st);
+  const weakT = new Set(stats.flatMap((x) => x.weakTopics.map((w) => `${x.s}|${w.t}`)));
+  const rank = (q: Question) => (due.has(q.id) ? 0 : weakT.has(`${q.s}|${q.t}`) ? 1 : !seen.has(q.id) ? 2 : 3) + Math.random() * 0.9;
+  return [...pool].sort((a, b) => rank(a) - rank(b)).slice(0, n);
+}
+export function streak(studied: Record<string, number>): number {
+  let k = 0;
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(Date.now() - i * DAY).toISOString().slice(0, 10);
+    if ((studied[d] ?? 0) > 0) k++; else if (i > 0) break;
+  }
+  return k;
+}

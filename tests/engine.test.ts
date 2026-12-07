@@ -1,0 +1,116 @@
+import { analyzeBeam, analyzeTruss, prattPreset, iSec, rectSec } from '../src/eng/structural';
+import { designBeam, designShear, tauC, designSlab, designColumn, designFooting, devLength } from '../src/eng/rcc';
+import { compression, boltValue, filletWeld, tension } from '../src/eng/steel';
+import { concreteMaterials, NOMINAL_MIX, brickwork, mixDesign, cuttingLength, bbsCompute } from '../src/eng/quantity';
+import { pipeFlow, normalDepth, channel, hydraulicJump, criticalDepth } from '../src/eng/fluids';
+import { bcFactors, bearing, rankine, consolidation, phase } from '../src/eng/geotech';
+import { simpleCurve, riseFall, traverse, areaOffsets } from '../src/eng/survey';
+import { ssd, osd, minRadius, msa, webster } from '../src/eng/transport';
+import { populationForecast, bodT, waterDemand } from '../src/eng/env';
+import { bidCapacity, raBill, DEFAULT_DED, escalation, ld, cpm, evm, similarWorkCheck } from '../src/eng/works';
+
+let pass = 0, fail = 0;
+const near = (name: string, got: number, exp: number, tol = 0.02) => {
+  const ok = Math.abs(got - exp) <= Math.abs(exp) * tol + 1e-6;
+  ok ? pass++ : fail++;
+  console.log(`${ok ? '✓' : '✗'} ${name}: ${got.toFixed(4)} (exp ${exp})`);
+};
+const yes = (name: string, c: boolean) => { c ? pass++ : fail++; console.log(`${c ? '✓' : '✗'} ${name}`); };
+
+// ---- Beams
+let b = analyzeBeam({ supports: ['pin', 'pin'], spans: [{ L: 6, EI: 1e4, w: 10, points: [] }] });
+near('SS UDL Mmax', b.maxM.M, 45); near('SS UDL R', b.reactions[0].R, 30); near('SS UDL defl mm', -b.maxDefl.y, 16.875);
+b = analyzeBeam({ supports: ['fixed', 'free'], spans: [{ L: 3, EI: 1e4, w: 0, points: [{ P: 10, a: 3 }] }] });
+near('Cantilever M', b.minM.M, -30); near('Cantilever R', b.reactions[0].R, 10); near('Cantilever defl', -b.maxDefl.y, 9);
+b = analyzeBeam({ supports: ['pin', 'pin', 'pin'], spans: [{ L: 5, EI: 1e4, w: 12, points: [] }, { L: 5, EI: 1e4, w: 12, points: [] }] });
+near('2-span middle M = -wL²/8', b.minM.M, -37.5); near('2-span end R = 3wL/8', b.reactions[0].R, 22.5); near('2-span mid R = 10wL/8', b.reactions[1].R, 75);
+b = analyzeBeam({ supports: ['fixed', 'fixed'], spans: [{ L: 8, EI: 1e4, w: 0, points: [{ P: 40, a: 4 }] }] });
+near('FF centre P end M', b.minM.M, -40); near('FF centre P mid M', b.maxM.M, 40); near('FF defl PL³/192EI', -b.maxDefl.y, 40 * 512 / 192 / 1e4 * 1000);
+b = analyzeBeam({ supports: ['pin', 'free'], spans: [{ L: 4, EI: 1e4, w: 5, points: [] }] });
+yes('Mechanism detected', !b.ok);
+
+// ---- Truss
+const pr = prattPreset(4, 3, 3, 10);
+const t = analyzeTruss(pr.nodes, pr.members);
+yes('Truss solved', t.ok);
+near('Truss reaction', t.reactions[0].Ry, 15);
+const mid = pr.members.findIndex((m) => m.i === 1 && m.j === 2);
+near('Bottom chord panel-2 force (M/h)', t.forces[mid], 15);
+const topIdx = pr.members.findIndex((m) => m.i === 5 && m.j === 6);
+near('Top chord compression', t.forces[topIdx], -20);
+
+// ---- Sections
+near('Rect I', rectSec(200, 400).I, 200 * 400 ** 3 / 12);
+const I = iSec(140, 12.4, 275.2, 7.5); near('I-sec ~ISMB300 Ix', I.I, 86.04e6, 0.08);
+
+// ---- RCC
+const bd = designBeam(140.6, 230, 500, 50, 25, 500);
+near('Beam Ast', bd.Ast, 862, 0.02); yes('Singly', bd.type === 'Singly');
+const bd2 = designBeam(250, 230, 500, 50, 20, 415); yes('Doubly when Mu>Mulim', bd2.type === 'Doubly' && bd2.Asc > 0);
+near('τc M20 pt0.5', tauC(20, 0.5), 0.48, 0.03); near('τc M25 pt1.0', tauC(25, 1.0), 0.64, 0.03); near('τc M30 pt2', tauC(30, 2), 0.84, 0.03);
+const sh = designShear(150, 230, 450, 942, 20, 415); yes('Shear spacing sensible', sh.sv > 50 && sh.sv <= 300);
+near('Ld 16mm Fe500 M25', devLength(16, 500, 25), 777, 0.01);
+const sl = designSlab(4, 5, 150, 3, 1, 20, 415); yes('Two-way slab', sl.type.startsWith('Two') && sl.spacingX > 80);
+const col = designColumn(1500, 300, 450, 3, 25, 500); yes('Column steel ≥0.8%', col.pt >= 0.8 && col.ok);
+const ft = designFooting(800, 200, 400, 25, 500); yes(`Footing B=${ft.B} D=${ft.D}`, ft.B >= 2 && ft.oneWay[0] <= ft.oneWay[1] && ft.punching[0] <= ft.punching[1]);
+
+// ---- Steel
+near('fcd λ100 fy250 curve c', compression(1000, 100, 1, 250, 'c').fcd, 107, 0.03);
+near('fcd λ50 fy250 curve b', compression(1000, 50, 1, 250, 'b').fcd, 200, 0.03);
+yes('Bolt value', boltValue(20, 400, 410, 10, 40, 60).value > 40);
+near('Weld 6mm 100mm shop', filletWeld(6, 100, 410).capacity, 0.7 * 6 * 100 * 410 / (Math.sqrt(3) * 1.25) / 1000);
+near('Tension Tdg', tension(1000, 850, 250, 410).Tdg, 227.27);
+
+// ---- Quantities
+near('M20 cement bags/m³', concreteMaterials(1, NOMINAL_MIX.M20, 1.54, 0.5, 0).bags, 8.064);
+near('Bricks/m³', brickwork(1).perM3, 500);
+const md = mixDesign({ fck: 25, exposure: 'Moderate', wc: 0.45, maxAgg: 20, slump: 75, zone: 2 });
+near('Mix target', md.target, 31.6); near('Mix water', md.water, 191.58); yes('Mix FA/CA realistic', md.FA > 550 && md.FA < 800 && md.CA > 1000 && md.CA < 1300);
+near('Stirrup cut length 230x450 c25 8mm', cuttingLength('stirrup', 8, [230, 450, 25]), 2 * (172 + 392) + 160 - 48 - 48);
+const bb = bbsCompute([{ id: '1', member: 'B1', mark: 'a', shape: 'straight', dia: 16, dims: [4000, 0], nMembers: 2, nBars: 3 }]);
+near('BBS kg', bb.totalKg, 24 * 256 / 162);
+
+// ---- Fluids
+const pf = pipeFlow(0.05, 0.2, 500, 0.15); yes(`Pipe turbulent hf=${pf.hf.toFixed(2)}`, pf.regime === 'Turbulent' && pf.hf > 5.8 && pf.hf < 6.8);
+const yn = normalDepth(10, 4, 0, 0.015, 0.001); near('Normal depth back-check Q', channel(4, 0, yn, 0.015, 0.001).Q, 10);
+near('Critical depth rect', criticalDepth(10, 4, 0), Math.cbrt(2.5 ** 2 / 9.81));
+near('Jump y2', hydraulicJump(0.5, 6).y2, 1.682, 0.01);
+
+// ---- Geotech
+const bf = bcFactors(30); near('Nq30', bf.Nq, 18.4, 0.01); near('Nc30', bf.Nc, 30.14, 0.01); near('Ng30', bf.Ng, 22.4, 0.01);
+near('Nc φ=0', bcFactors(0).Nc, 5.14);
+yes('Bearing positive', bearing({ shape: 'square', B: 2, Df: 1.5, c: 0, phi: 30, gamma: 18 }).qsafe > 300);
+near('Ka30', rankine(30, 0, 18, 5).Ka, 1 / 3); near('Pa', rankine(30, 0, 18, 5).Pa, 75);
+near('Settlement', consolidation(0.3, 4, 0.9, 100, 50), 0.3 * 4 / 1.9 * Math.log10(1.5));
+near('γd', phase(2.7, 0.6, 0.15).gd, 2.7 * 9.81 / 1.6);
+
+// ---- Survey
+const sc = simpleCurve(300, 40, 1000, 20); near('Curve T', sc.T, 109.19, 0.005); near('Curve L', sc.L, 209.44, 0.005);
+near('Pegs total deflection = Δ/2', sc.pegs[sc.pegs.length - 1].totalDeg, 20, 0.003);
+const rf = riseFall([{ kind: 'BS', v: 1.5 }, { kind: 'IS', v: 1.2 }, { kind: 'FS', v: 0.9 }, { kind: 'BS', v: 1.8 }, { kind: 'FS', v: 2.1 }], 100);
+near('RF arithmetic check', rf.check[0], rf.check[1]); near('RF final RL', rf.rows[rf.rows.length - 1].rl, 100.3);
+const tr = traverse([[100, 0], [100, 90], [100, 180], [100.5, 270]]); yes(`Traverse error ${tr.err.toFixed(2)}`, Math.abs(tr.err - 0.5) < 0.01);
+near('Simpson area', areaOffsets([0, 2, 4, 2, 0], 10).simp, 10 / 3 * (0 + 8 + 8 + 8 + 0));
+
+// ---- Transport
+near('SSD 60', ssd(60), 82.2, 0.01); yes('OSD 80 ~ 470+', osd(80).osd > 400 && osd(80).osd < 600);
+near('Rmin 60', minRadius(60), 128.85, 0.01); yes('msa positive', msa(2000, 0.05, 2, 15) > 10);
+near('Webster C0', webster(10, [0.3, 0.25]).C0, (15 + 5) / 0.45);
+
+// ---- Env
+near('Arithmetic pop', populationForecast([100000, 120000, 145000], 1).arithmetic, 167500);
+near('BOD5', bodT(200, 0.1, 5), 200 * (1 - 10 ** -0.5));
+near('Water demand MLD', waterDemand(100000).avg, 13.5);
+
+// ---- Works
+near('Bid capacity', bidCapacity([10, 12, 15, 11, 9], 2, 5, 2, 0).capacity, 55);
+const ra = raBill(5e6, 3e6, DEFAULT_DED, 18); near('RA net', ra.net, 2e6 * 1.18 - 2e6 * 0.075);
+near('Escalation', escalation(1e6, [{ name: 'Labour', pct: 25, Po: 100, Pi: 110 }]).total, 25000);
+near('LD capped', ld(1e7, 700, 0.5, 'week').ld, 1e6);
+const c = cpm([{ id: 'A', name: '', dur: 3, preds: [] }, { id: 'B', name: '', dur: 2, preds: ['A'] }, { id: 'C', name: '', dur: 4, preds: ['A'] }, { id: 'D', name: '', dur: 1, preds: ['B', 'C'] }]);
+yes('CPM T=8 path A-C-D', c.ok && c.T === 8 && c.path.join('') === 'ACD');
+near('EVM CPI', evm(1e7, 50, 40, 5e6).cpi, 0.8);
+yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

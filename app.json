@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "CivilOne",
+    "slug": "civilone",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.civilone.app",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1B4DFF"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.civilone.app"
+    },
+    "plugins": [
+      "expo-status-bar"
+    ],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "backgroundColor": "#1B4DFF",
+      "image": "./assets/adaptive-icon.png",
+      "resizeMode": "contain"
+    }
+  }
+}

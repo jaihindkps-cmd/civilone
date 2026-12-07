@@ -1,0 +1,377 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Bar, Btn, Card, Chip, Chips, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T } from '../ui';
+import { useNav } from '../nav';
+import { useStore } from '../store';
+import { EXAM, EXAMS } from '../data/exams';
+import { SUBJECT, SUBJECTS, SubjectId } from '../data/subjects';
+import { QMAP, QUESTIONS, Question } from '../data/questions';
+import { CARDS } from '../data/flashcards';
+import { Attempt, buildMock, dueIds, practiceSet, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { Bars } from '../charts';
+import { f } from '../eng/core';
+import { C } from '../theme';
+
+function useStudy() {
+  const { state, update } = useStore();
+  const st = state.study;
+  const set = (fn: (s: StudyState) => Partial<StudyState>) => update((s) => ({ ...s, study: { ...s.study, ...fn(s.study) } }));
+  return { st, set };
+}
+
+export function StudyHome() {
+  const nav = useNav();
+  const { st, set } = useStudy();
+  const exam = EXAM[st.examId] ?? EXAM.gate;
+  const stats = useMemo(() => subjectStats(st), [st]);
+  const ready = readiness(stats);
+  const plan = useMemo(() => studyPlan(st, 1), [st]);
+  const due = dueIds(st.srs).length;
+  const todayPlan = plan.plan[0];
+  return (
+    <View>
+      <Header title="Exam Prep" sub="Adaptive: आपकी कमज़ोरी के हिसाब से plan बदलता है" />
+      <Card>
+        <Sub>Target exam</Sub>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set(() => ({ examId: e.id }))} />)}</View>
+        <Row><Half><Field label="Exam date (YYYY-MM-DD)" value={st.examDate} onChange={(v) => set(() => ({ examDate: v }))} /></Half><Half><NumField label="पढ़ाई घंटे/दिन" value={st.hoursPerDay} onChange={(v) => set(() => ({ hoursPerDay: v }))} /></Half></Row>
+      </Card>
+      <Card>
+        <Row>
+          <Stat label="Readiness" value={`${f(ready, 0)}%`} color={ready >= 60 ? C.good : ready >= 40 ? C.warn : C.bad} />
+          <Stat label="Exam में" value={plan.daysToExam > 0 ? `${plan.daysToExam} d` : '—'} />
+          <Stat label="Streak" value={`🔥 ${streak(st.studied)}`} />
+          <Stat label="Revision due" value={String(due)} />
+        </Row>
+        <Sub>Phase: {plan.phase} · {exam.name}</Sub>
+      </Card>
+      <Card style={{ backgroundColor: '#F4F7FF' }}>
+        <H>आज का plan</H>
+        {todayPlan?.off ? <Sub>आज छुट्टी: सिर्फ़ revision due cards करें।</Sub> : todayPlan?.blocks.map((b) => (
+          <Pressable key={b.s} onPress={() => nav.push('quiz', { ids: practiceSet(st, b.s, 10).map((q) => q.id), title: SUBJECT[b.s].name })}>
+            <Row style={{ paddingVertical: 6, alignItems: 'center' }}><Text style={{ fontSize: 18 }}>{SUBJECT[b.s].icon}</Text><View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: C.ink }}>{SUBJECT[b.s].name} · {b.min} min</Text><Sub>{b.what}</Sub></View><Text style={{ color: C.brand }}>शुरू ›</Text></Row>
+          </Pressable>
+        ))}
+        {due > 0 && <Btn kind="good" label={`🔁 ${due} revision questions (spaced repetition)`} onPress={() => nav.push('quiz', { ids: dueIds(st.srs).slice(0, 20), title: 'Revision' })} />}
+        {todayPlan?.mock && <Btn kind="ghost" label="📝 आज mock test है" onPress={() => nav.push('mock')} />}
+        {plan.advice.map((a) => <Note key={a}>• {a}</Note>)}
+      </Card>
+      <Row>
+        <Half><Btn label="⚡ Smart practice" onPress={() => nav.push('quiz', { ids: practiceSet(st, 'smart', 15).map((q) => q.id), title: 'Smart practice' })} /></Half>
+        <Half><Btn kind="ghost" label="📝 Mock test" onPress={() => nav.push('mock')} /></Half>
+      </Row>
+      <View style={{ height: 10 }} />
+      <Item icon="🗓" title="14-day adaptive plan" sub="Weak subjects × exam weight × spaced revisits" onPress={() => nav.push('plan')} />
+      <Item icon="📊" title="Analytics & कमज़ोरियाँ" sub="Subject/topic accuracy, speed, mock trend" onPress={() => nav.push('analytics')} />
+      <Item icon="🃏" title="Formula flashcards" sub={`${CARDS.length} cards · याद रखने के लिए SRS`} onPress={() => nav.push('cards')} />
+      <Item icon="📚" title="Subjects, syllabus, books, IS codes" sub={`${SUBJECTS.length} subjects · ${QUESTIONS.length} MCQs`} onPress={() => nav.push('subjects')} />
+      <Item icon="🏛" title="सभी civil exams की जानकारी" sub={EXAMS.map((e) => e.short).join(' · ')} onPress={() => nav.push('exams')} />
+      <Item icon="🔖" title="Bookmarked questions" sub={`${st.bookmarks.length} saved`} onPress={() => st.bookmarks.length && nav.push('quiz', { ids: st.bookmarks, title: 'Bookmarks' })} />
+      <Item icon="🤖" title="AI tutor (doubt / answer writing)" sub="Proxy server ज़रूरी" onPress={() => nav.tab('ai', { name: 'tutor' })} />
+    </View>
+  );
+}
+
+export function PlanScreen() {
+  const nav = useNav();
+  const { st, set } = useStudy();
+  const p = useMemo(() => studyPlan(st, 14), [st]);
+  const days = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'];
+  return (
+    <View>
+      <Header title="Adaptive study plan" sub={`${p.phase} · ${p.daysToExam > 0 ? `${p.daysToExam} दिन बाकी` : 'Exam date डालें'}`} onBack={nav.pop} />
+      <Card>
+        <Sub>साप्ताहिक छुट्टी</Sub>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}><Chip label="कोई नहीं" active={st.offDay === -1} onPress={() => set(() => ({ offDay: -1 }))} />{days.map((d, i) => <Chip key={d} label={d} active={st.offDay === i} onPress={() => set(() => ({ offDay: i }))} />)}</View>
+        {p.advice.map((a) => <Note key={a}>• {a}</Note>)}
+      </Card>
+      {p.plan.map((d) => (
+        <Card key={d.date}>
+          <Row style={{ justifyContent: 'space-between' }}><T>{d.date} · {days[new Date(d.date).getDay()]}</T>{d.mock && <Pill text="MOCK" color={C.bad} />}</Row>
+          {d.off ? <Sub>Off day: हल्का revision</Sub> : d.blocks.map((b) => <Sub key={b.s}>{SUBJECT[b.s].icon} {SUBJECT[b.s].name} · {b.min} min · {b.what}</Sub>)}
+          {!d.off && <Sub>🔁 20 min spaced-repetition revision</Sub>}
+        </Card>
+      ))}
+      <Note>Plan हर practice/mock के बाद अपने आप बदलता है।</Note>
+    </View>
+  );
+}
+
+export function QuizScreen() {
+  const nav = useNav();
+  const { st, set } = useStudy();
+  const ids: string[] = nav.route.params?.ids ?? [];
+  const qs = ids.map((id) => QMAP[id]).filter(Boolean) as Question[];
+  const [i, setI] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
+  const t0 = useRef(Date.now());
+  if (!qs.length) return <View><Header title="Practice" onBack={nav.pop} /><Empty text="इस set में questions नहीं हैं" /></View>;
+  if (i >= qs.length) {
+    return (
+      <View>
+        <Header title="Result" onBack={nav.pop} />
+        <Card><Row><Stat label="Score" value={`${score}/${qs.length}`} /><Stat label="Accuracy" value={`${f((score / qs.length) * 100, 0)}%`} /></Row>
+          <Note>गलत हुए questions spaced-repetition में जुड़ गए हैं: कल फिर आएँगे।</Note>
+          <Btn label="और practice" onPress={() => { nav.pop(); nav.push('quiz', { ids: practiceSet(st, 'smart', 15).map((q) => q.id), title: 'Smart practice' }); }} />
+        </Card>
+      </View>
+    );
+  }
+  const q = qs[i];
+  const answer = (k: number) => {
+    if (pick !== null) return;
+    setPick(k);
+    const ms = Date.now() - t0.current, ok = k === q.a;
+    if (ok) setScore(score + 1);
+    const att: Attempt = { qid: q.id, s: q.s, t: q.t, ok, ms, at: Date.now() };
+    set((s) => ({ attempts: [...s.attempts, att].slice(-3000), srs: { ...s.srs, [q.id]: srsUpdate(s.srs[q.id], qualityFrom(ok, ms)) }, studied: { ...s.studied, [today()]: (s.studied[today()] ?? 0) + Math.max(1, Math.round(ms / 60000)) } }));
+  };
+  const bm = st.bookmarks.includes(q.id);
+  return (
+    <View>
+      <Header title={nav.route.params?.title ?? 'Practice'} sub={`${i + 1}/${qs.length} · ${SUBJECT[q.s].name} · ${q.t}`} onBack={nav.pop}
+        right={<Pressable onPress={() => set((s) => ({ bookmarks: bm ? s.bookmarks.filter((x) => x !== q.id) : [...s.bookmarks, q.id] }))}><Text style={{ fontSize: 22 }}>{bm ? '🔖' : '📑'}</Text></Pressable>} />
+      <Bar pct={((i + (pick !== null ? 1 : 0)) / qs.length) * 100} />
+      <Card style={{ marginTop: 10 }}>
+        <Row><Pill text={['', 'Easy', 'Medium', 'Hard'][q.d]} color={q.d === 1 ? C.good : q.d === 2 ? C.warn : C.bad} /></Row>
+        <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23, marginTop: 6 }}>{q.q}</Text>
+        {q.o.map((o, k) => {
+          const show = pick !== null, right = k === q.a, mine = k === pick;
+          return (
+            <Pressable key={k} onPress={() => answer(k)} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: show && right ? C.good : show && mine ? C.bad : C.line, backgroundColor: show && right ? '#EEFBF3' : show && mine ? '#FFF1F0' : '#fff' }}>
+              <Text style={{ color: C.ink, fontSize: 15 }}>{String.fromCharCode(65 + k)}. {o}</Text>
+            </Pressable>
+          );
+        })}
+        {pick !== null && (
+          <View style={{ marginTop: 10, backgroundColor: '#F4F7FF', padding: 12, borderRadius: 12 }}>
+            <Text style={{ fontWeight: '800', color: pick === q.a ? C.good : C.bad }}>{pick === q.a ? '✓ सही' : `✗ सही उत्तर: ${String.fromCharCode(65 + q.a)}`}</Text>
+            <Sub style={{ marginTop: 4 }}>{q.e}</Sub>
+          </View>
+        )}
+      </Card>
+      {pick !== null && <Btn label={i + 1 < qs.length ? 'अगला →' : 'Result देखें'} onPress={() => { setI(i + 1); setPick(null); t0.current = Date.now(); }} />}
+      {pick !== null && <Btn small kind="ghost" label="🤖 AI से और समझें" onPress={() => nav.tab('ai', { name: 'tutor', params: { seed: `Explain in simple Hindi with formula and a numerical example:\n${q.q}\nOptions: ${q.o.join(' | ')}\nCorrect: ${q.o[q.a]}` } })} />}
+    </View>
+  );
+}
+
+export function MockScreen() {
+  const nav = useNav();
+  const { st, set } = useStudy();
+  const exam = EXAM[st.examId] ?? EXAM.gate;
+  const [qs, setQs] = useState<Question[] | null>(null);
+  const [ans, setAns] = useState<Record<string, number>>({});
+  const [i, setI] = useState(0);
+  const [left, setLeft] = useState(exam.mock.minutes * 60);
+  const [done, setDone] = useState(false);
+  const start = useRef(0);
+  useEffect(() => {
+    if (!qs || done) return;
+    const t = setInterval(() => setLeft((x) => { if (x <= 1) { clearInterval(t); setDone(true); return 0; } return x - 1; }), 1000);
+    return () => clearInterval(t);
+  }, [qs, done]);
+  useEffect(() => {
+    if (!done || !qs) return;
+    const r = scoreMock(exam, qs, ans);
+    const mins = Math.round((Date.now() - start.current) / 60000);
+    const per = Math.round((Date.now() - start.current) / Math.max(1, qs.length));
+    set((s) => ({
+      mocks: [...s.mocks, { at: Date.now(), exam: exam.id, score: r.score, max: r.max, correct: r.correct, wrong: r.wrong, skipped: r.skipped, minutes: mins }],
+      attempts: [...s.attempts, ...qs.filter((q) => ans[q.id] !== undefined).map((q) => ({ qid: q.id, s: q.s, t: q.t, ok: ans[q.id] === q.a, ms: per, at: Date.now() }))].slice(-3000),
+      srs: { ...s.srs, ...Object.fromEntries(qs.filter((q) => ans[q.id] !== undefined).map((q) => [q.id, srsUpdate(s.srs[q.id], ans[q.id] === q.a ? 4 : 1)])) },
+      studied: { ...s.studied, [today()]: (s.studied[today()] ?? 0) + mins },
+    }));
+  }, [done]);
+  if (!qs) {
+    return (
+      <View>
+        <Header title={`Mock: ${exam.short}`} onBack={nav.pop} />
+        <Card>
+          <Result rows={[['Questions', String(exam.mock.questions)], ['Time', `${exam.mock.minutes} min`], ['Marking', `+${f(exam.mock.marks, 0)} / −${f(exam.mock.negative, 2)}`]]} />
+          <Note>Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।</Note>
+          <Btn label="शुरू करें" onPress={() => { setQs(buildMock(st)); start.current = Date.now(); }} />
+        </Card>
+        {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${new Date(m.at).toISOString().slice(0, 10)} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
+      </View>
+    );
+  }
+  if (done) {
+    const r = scoreMock(exam, qs, ans);
+    return (
+      <View>
+        <Header title="Mock result" onBack={nav.pop} />
+        <Card>
+          <Row><Stat label="Score" value={`${f(r.score, 2)}/${r.max}`} /><Stat label="✓" value={String(r.correct)} color={C.good} /><Stat label="✗" value={String(r.wrong)} color={C.bad} /><Stat label="Skip" value={String(r.skipped)} /></Row>
+          <Note>Negative से गए marks: {f(r.wrong * exam.mock.negative, 2)}. Accuracy {f((r.correct / Math.max(1, r.correct + r.wrong)) * 100, 0)}%</Note>
+        </Card>
+        {qs.map((q, k) => (
+          <Card key={q.id}>
+            <Sub>{k + 1}. {SUBJECT[q.s].name}</Sub>
+            <Text style={{ color: C.ink, fontWeight: '600' }}>{q.q}</Text>
+            <Text style={{ color: ans[q.id] === q.a ? C.good : ans[q.id] === undefined ? C.sub : C.bad, marginTop: 4 }}>
+              {ans[q.id] === undefined ? 'Skipped' : ans[q.id] === q.a ? '✓ सही' : `✗ आपका: ${q.o[ans[q.id]]}`} · सही: {q.o[q.a]}
+            </Text>
+            <Sub>{q.e}</Sub>
+          </Card>
+        ))}
+      </View>
+    );
+  }
+  const q = qs[i];
+  const mm = Math.floor(left / 60), ss = left % 60;
+  return (
+    <View>
+      <Header title={`${exam.short} mock`} sub={`Q ${i + 1}/${qs.length} · ⏱ ${mm}:${String(ss).padStart(2, '0')}`} right={<Btn small kind="danger" label="Submit" onPress={() => setDone(true)} />} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
+        {qs.map((x, k) => <Pressable key={x.id} onPress={() => setI(k)} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] !== undefined ? C.good : '#E3E7EF' }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
+      </View>
+      <Card>
+        <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23 }}>{q.q}</Text>
+        {q.o.map((o, k) => (
+          <Pressable key={k} onPress={() => setAns({ ...ans, [q.id]: k })} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: ans[q.id] === k ? C.brand : C.line, backgroundColor: ans[q.id] === k ? '#EAF0FF' : '#fff' }}>
+            <Text style={{ color: C.ink }}>{String.fromCharCode(65 + k)}. {o}</Text>
+          </Pressable>
+        ))}
+      </Card>
+      <Row>
+        <Half><Btn kind="ghost" label="Clear" onPress={() => { const a = { ...ans }; delete a[q.id]; setAns(a); }} /></Half>
+        <Half><Btn label={i + 1 < qs.length ? 'Next →' : 'Submit'} onPress={() => (i + 1 < qs.length ? setI(i + 1) : setDone(true))} /></Half>
+      </Row>
+    </View>
+  );
+}
+
+export function CardsScreen() {
+  const nav = useNav();
+  const { st, set } = useStudy();
+  const [subj, setSubj] = useState<SubjectId | 'due' | 'all'>('due');
+  const pool = CARDS.filter((c) => (subj === 'all' ? true : subj === 'due' ? !st.srs[c.id] || st.srs[c.id].due <= Date.now() : c.s === subj));
+  const [k, setK] = useState(0);
+  const [flip, setFlip] = useState(false);
+  const card = pool[k % Math.max(1, pool.length)];
+  const rate = (qlt: number) => { if (!card) return; set((s) => ({ srs: { ...s.srs, [card.id]: srsUpdate(s.srs[card.id], qlt) }, studied: { ...s.studied, [today()]: (s.studied[today()] ?? 0) + 1 } })); setFlip(false); setK(subj === 'due' ? k : k + 1); };
+  return (
+    <View>
+      <Header title="Formula flashcards" sub={`${pool.length} cards`} onBack={nav.pop} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <Chip label="Due" active={subj === 'due'} onPress={() => { setSubj('due'); setK(0); }} /><Chip label="All" active={subj === 'all'} onPress={() => { setSubj('all'); setK(0); }} />
+        {[...new Set(CARDS.map((c) => c.s))].map((s) => <Chip key={s} label={SUBJECT[s].icon + ' ' + SUBJECT[s].name.split(' ')[0]} active={subj === s} onPress={() => { setSubj(s); setK(0); }} />)}
+      </View>
+      {!card ? <Empty text="🎉 आज के सभी cards हो गए" /> : (
+        <>
+          <Pressable onPress={() => setFlip(!flip)}>
+            <Card style={{ minHeight: 200, justifyContent: 'center', alignItems: 'center', backgroundColor: flip ? '#F0F4FF' : '#fff' }}>
+              <Sub>{SUBJECT[card.s].name}</Sub>
+              <Text style={{ fontSize: flip ? 17 : 20, fontWeight: '800', color: C.ink, textAlign: 'center', marginTop: 10, lineHeight: 26 }}>{flip ? card.b : card.f}</Text>
+              {!flip && <Sub style={{ marginTop: 14 }}>टैप करके उत्तर देखें</Sub>}
+            </Card>
+          </Pressable>
+          {flip && <Row><Half><Btn kind="danger" label="भूल गया" onPress={() => rate(1)} /></Half><Half><Btn kind="ghost" label="मुश्किल" onPress={() => rate(3)} /></Half><Half><Btn kind="good" label="आसान" onPress={() => rate(5)} /></Half></Row>}
+          <Note>याद करने का तरीका: पहले खुद से formula बोलें/लिखें, फिर flip करें। Spaced repetition से card 1 → 6 → 15… दिन बाद लौटता है।</Note>
+        </>
+      )}
+    </View>
+  );
+}
+
+export function SubjectsScreen() {
+  const nav = useNav();
+  const { st } = useStudy();
+  const stats = subjectStats(st);
+  return (
+    <View>
+      <Header title="Subjects" onBack={nav.pop} />
+      {SUBJECTS.map((s) => {
+        const x = stats.find((y) => y.s === s.id);
+        return <Item key={s.id} icon={s.icon} title={s.name} sub={`${s.hi} · ${QUESTIONS.filter((q) => q.s === s.id).length} MCQ${x ? ` · mastery ${f(x.mastery * 100, 0)}%` : ''}`} onPress={() => nav.push('subject', { s: s.id })} />;
+      })}
+    </View>
+  );
+}
+export function SubjectScreen() {
+  const nav = useNav();
+  const { st } = useStudy();
+  const s = SUBJECT[nav.route.params?.s as SubjectId];
+  const x = subjectStats({ ...st, examId: 'univ' }).find((y) => y.s === s.id);
+  return (
+    <View>
+      <Header title={`${s.icon} ${s.name}`} sub={s.hi} onBack={nav.pop} />
+      <Row><Half><Btn label="Practice" onPress={() => nav.push('quiz', { ids: practiceSet(st, s.id, 15).map((q) => q.id), title: s.name })} /></Half><Half><Btn kind="ghost" label="🤖 Notes बनवाएँ" onPress={() => nav.tab('ai', { name: 'tutor', params: { seed: `Make concise exam notes in Hindi-English for "${s.name}": key concepts, formulas, IS code values, common traps, and 5 PYQ-style questions with answers. Topics: ${s.topics.join(', ')}` } })} /></Half></Row>
+      <Card style={{ marginTop: 10 }}>
+        <T>Syllabus / topics</T>
+        {s.topics.map((t) => { const weak = x?.weakTopics.find((w) => w.t === t); return <Sub key={t}>• {t}{weak ? `  ⚠ ${f(weak.acc * 100, 0)}%` : ''}</Sub>; })}
+      </Card>
+      <Card><T>Standard books & resources</T>{s.books.map((b) => <Sub key={b}>📘 {b}</Sub>)}</Card>
+      {s.codes && <Card><T>IS / IRC codes</T>{s.codes.map((b) => <Sub key={b}>📏 {b}</Sub>)}</Card>}
+      <Card><T>याद रखने की tricks</T>{s.tips.map((b) => <Sub key={b}>💡 {b}</Sub>)}</Card>
+      {x && <Card><T>आपकी स्थिति</T><Result rows={[['Attempts (recent)', String(x.attempts)], ['Accuracy', `${f(x.acc * 100, 0)}%`], ['Coverage of bank', `${f(x.coverage * 100, 0)}%`], ['Avg time / Q', `${f(x.avgSec, 0)} s`]]} /></Card>}
+    </View>
+  );
+}
+
+export function ExamsScreen() {
+  const nav = useNav();
+  return (
+    <View>
+      <Header title="Civil engineering exams" sub="Pattern 2026–27 cycle · official notification ज़रूर देखें" onBack={nav.pop} />
+      {EXAMS.map((e) => <Item key={e.id} title={e.name} sub={`${e.body} · ${e.level}`} onPress={() => nav.push('exam', { id: e.id })} />)}
+    </View>
+  );
+}
+export function ExamScreen() {
+  const nav = useNav();
+  const { set } = useStudy();
+  const e = EXAM[nav.route.params?.id];
+  const w = Object.entries(e.weights) as [SubjectId, number][];
+  const tot = w.reduce((a, [, v]) => a + v, 0);
+  return (
+    <View>
+      <Header title={e.name} sub={`${e.body} · ${e.officialSite}`} onBack={nav.pop} />
+      {e.stages.map((s) => <Card key={s.name}><T>{s.name}</T><Sub>{s.detail}</Sub></Card>)}
+      <Card><T>Approx subject weightage</T><Bars rows={w.sort((a, b) => b[1] - a[1]).map(([s, v]) => ({ label: SUBJECT[s].name, v: (v / tot) * 100 }))} /><Note>पिछले papers के trend पर आधारित अनुमान।</Note></Card>
+      <Card><T>Strategy</T>{e.strategy.map((s) => <Sub key={s}>✅ {s}</Sub>)}</Card>
+      <Btn label="इसे मेरा target exam बनाएँ" onPress={() => { set(() => ({ examId: e.id })); nav.pop(); }} />
+    </View>
+  );
+}
+
+export function AnalyticsScreen() {
+  const nav = useNav();
+  const { st, set } = useStudy();
+  const stats = subjectStats(st);
+  const ready = readiness(stats);
+  const mocks = st.mocks.filter((m) => m.exam === st.examId);
+  const last14 = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10); return { d, m: st.studied[d] ?? 0 }; });
+  const maxM = Math.max(30, ...last14.map((x) => x.m));
+  return (
+    <View>
+      <Header title="Analytics" sub={`${st.attempts.length} attempts · readiness ${f(ready, 0)}%`} onBack={nav.pop} />
+      <Card>
+        <T>Mastery by subject (exam weight क्रम में priority)</T>
+        <Bars rows={stats.map((x) => ({ label: `${SUBJECT[x.s].name} (w ${f(x.weight, 0)})`, v: x.mastery * 100, color: x.mastery >= 0.6 ? C.good : x.mastery >= 0.4 ? C.warn : C.bad }))} />
+      </Card>
+      <Card>
+        <T>कमज़ोर topics</T>
+        {stats.flatMap((x) => x.weakTopics.map((w) => ({ ...w, s: x.s }))).sort((a, b) => a.acc - b.acc).slice(0, 10).map((w) => (
+          <Pressable key={w.s + w.t} onPress={() => nav.push('quiz', { ids: QUESTIONS.filter((q) => q.s === w.s && q.t === w.t).map((q) => q.id), title: w.t })}>
+            <Row style={{ paddingVertical: 5 }}><Text style={{ flex: 1, color: C.ink }}>{SUBJECT[w.s].icon} {w.t}</Text><Text style={{ color: C.bad }}>{f(w.acc * 100, 0)}% ({w.n})</Text></Row>
+          </Pressable>
+        ))}
+        {!stats.some((x) => x.weakTopics.length) && <Sub>अभी पर्याप्त data नहीं: practice करते रहें।</Sub>}
+      </Card>
+      <Card>
+        <T>पिछले 14 दिन पढ़ाई (min)</T>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 80 }}>
+          {last14.map((x) => <View key={x.d} style={{ flex: 1, marginHorizontal: 1, height: Math.max(2, (x.m / maxM) * 78), backgroundColor: x.m ? C.brand : '#E3E7EF', borderRadius: 3 }} />)}
+        </View>
+      </Card>
+      <Card>
+        <T>Mock trend</T>
+        {mocks.length === 0 ? <Sub>अभी कोई mock नहीं</Sub> : <Bars rows={mocks.slice(-8).map((m) => ({ label: new Date(m.at).toISOString().slice(5, 10), v: Math.max(0, (m.score / m.max) * 100) }))} />}
+      </Card>
+      <Btn small kind="danger" label="Progress reset करें" onPress={() => set(() => ({ attempts: [], srs: {}, mocks: [], studied: {} }))} />
+    </View>
+  );
+}
