@@ -1,62 +1,111 @@
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Card, Field, H, Item, Row, Stat, Sub } from '../ui';
+import { Bar, Card, Grid, Item, Row, Section, Stat, Sub, Tile, Tip } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { EXAM } from '../data/exams';
 import { SUBJECT } from '../data/subjects';
 import { dueIds, readiness, streak, studyPlan, subjectStats } from '../study';
 import { STAGES } from '../data/lifecycle';
-import { workAlerts } from './Works';
+import { workAlerts, stageProgress } from './Works';
 import { inr, f } from '../eng/core';
-import { C } from '../theme';
+import { AREA, C, SHADOW } from '../theme';
 
 export default function Home() {
   const nav = useNav();
-  const { state, update } = useStore();
+  const { state } = useStore();
   const st = state.study;
+  const role = state.profile.role;
   const stats = useMemo(() => subjectStats(st), [st]);
   const plan = useMemo(() => studyPlan(st, 1), [st]);
-  const active = state.works.filter((w) => STAGES.findIndex((s) => s.id === w.stage) <= 6);
-  const executing = state.works.filter((w) => STAGES.findIndex((s) => s.id === w.stage) >= 8);
-  const alerts = state.works.flatMap((w) => workAlerts(w).map((a) => ({ id: w.id, t: `${w.name}: ${a}` })));
+  const ready = readiness(stats);
+  const due = dueIds(st.srs).length;
+  const bidding = state.works.filter((w) => STAGES.findIndex((s) => s.id === w.stage) <= 6);
+  const running = state.works.filter((w) => STAGES.findIndex((s) => s.id === w.stage) >= 7);
+  const alerts = state.works.flatMap((w) => workAlerts(w).map((a) => ({ id: w.id, t: a, n: w.name })));
   const hr = new Date().getHours();
+  const greet = hr < 12 ? 'सुप्रभात' : hr < 17 ? 'नमस्ते' : 'शुभ संध्या';
+  const studentFirst = role === 'student';
+
+  const studyCard = (
+    <Pressable key="study" onPress={() => nav.tab('study')}>
+      <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.study.color }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink, flex: 1 }}>🎓 आज की पढ़ाई · {EXAM[st.examId]?.short}</Text>
+          <Text style={{ color: AREA.study.color, fontWeight: '800' }}>खोलें ›</Text>
+        </Row>
+        <Row style={{ marginTop: 6 }}>
+          <Stat label="तैयारी" value={`${f(ready, 0)}%`} color={ready >= 60 ? C.good : ready >= 35 ? C.warn : C.bad} />
+          <Stat label="लगातार दिन" value={`🔥 ${streak(st.studied)}`} />
+          <Stat label="दोहराना है" value={String(due)} />
+        </Row>
+        {plan.plan[0]?.blocks.slice(0, 2).map((b) => <Sub key={b.s}>▸ {SUBJECT[b.s].name}: {b.min} मिनट</Sub>)}
+      </Card>
+    </Pressable>
+  );
+  const worksCard = (
+    <Pressable key="works" onPress={() => nav.tab('works')}>
+      <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.works.color }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink, flex: 1 }}>🏗 मेरे Tender / काम</Text>
+          <Text style={{ color: AREA.works.color, fontWeight: '800' }}>खोलें ›</Text>
+        </Row>
+        {state.works.length === 0 ? <Sub style={{ marginTop: 6 }}>अभी कोई काम नहीं। Tap करके पहला tender जोड़ें या Demo देखें।</Sub> : (
+          <>
+            <Row style={{ marginTop: 6 }}><Stat label="Bid चल रही" value={String(bidding.length)} /><Stat label="Pipeline" value={inr(bidding.reduce((s, w) => s + w.estimate, 0))} /><Stat label="चालू काम" value={String(running.length)} /></Row>
+            {state.works.slice(0, 2).map((w) => { const si = STAGES.findIndex((s) => s.id === w.stage); return (
+              <View key={w.id} style={{ marginTop: 6 }}><Sub>{w.name} · चरण {si + 1}/13 {STAGES[si]?.name}</Sub><Bar pct={((si + stageProgress(w, w.stage).pct / 100) / 13) * 100} h={5} color={AREA.works.color} /></View>
+            ); })}
+          </>
+        )}
+      </Card>
+    </Pressable>
+  );
+  const quick: [string, () => void][] = studentFirst
+    ? [['▶ Practice', () => nav.tab('study')], ['📝 Mock test', () => nav.tab('study', { name: 'mock' })], ['🧮 Calculator', () => nav.tab('calc')]]
+    : [['+ नया Tender', () => nav.tab('works')], ['📏 BBS', () => nav.tab('calc', { name: 'bbs' })], ['🧮 Calculator', () => nav.tab('calc')]];
+
   return (
     <View>
-      <Card style={{ backgroundColor: C.brand, borderColor: C.brand }}>
-        <Pressable onPress={() => nav.push('settings')} style={{ position: 'absolute', right: 12, top: 10, zIndex: 2 }} hitSlop={10}><Text style={{ fontSize: 22 }}>⚙️</Text></Pressable>
-        <Text style={{ color: '#DCE5FF' }}>{hr < 12 ? 'सुप्रभात' : hr < 17 ? 'नमस्ते' : 'शुभ संध्या'}{state.name ? `, ${state.name}` : ''} 👷</Text>
-        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 2 }}>CivilOne</Text>
-        <Text style={{ color: '#DCE5FF', marginTop: 2 }}>Tender से CC तक · 50+ calculators · हर civil exam</Text>
-      </Card>
-      {!state.name && <Card><Field label="आपका नाम (optional)" value={state.name} onChange={(v) => update((s) => ({ ...s, name: v }))} /></Card>}
-      {!state.account.token && state.works.length + state.study.attempts.length > 5 && <Pressable onPress={() => nav.push('settings')}><Card style={{ backgroundColor: '#FFF8E6', borderColor: '#FFE3A3' }}><Sub>💾 आपका data सिर्फ़ इस फ़ोन में है। Backup लें या login करके cloud sync चालू करें ›</Sub></Card></Pressable>}
-
-      <Card>
-        <H>🏗 Works</H>
-        <Row><Stat label="Bidding" value={String(active.length)} /><Stat label="Pipeline" value={inr(active.reduce((s, w) => s + w.estimate, 0))} /><Stat label="Execution" value={String(executing.length)} /></Row>
-        {alerts.slice(0, 4).map((a) => <Pressable key={a.t} onPress={() => nav.tab('works', { name: 'work', params: { id: a.id } })}><Sub>{a.t}</Sub></Pressable>)}
-        {!alerts.length && <Sub>{state.works.length ? 'कोई alert नहीं ✅' : 'Works tab से पहला tender/work जोड़ें'}</Sub>}
-      </Card>
-
-      <Card>
-        <H>🎓 {EXAM[st.examId]?.short ?? 'Exam'} तैयारी</H>
-        <Row><Stat label="Readiness" value={`${f(readiness(stats), 0)}%`} /><Stat label="Streak" value={`🔥${streak(st.studied)}`} /><Stat label="Revision due" value={String(dueIds(st.srs).length)} /></Row>
-        {plan.plan[0]?.blocks.map((b) => <Sub key={b.s}>{SUBJECT[b.s].icon} {SUBJECT[b.s].name}: {b.min} min · {b.what}</Sub>)}
-        <Pressable onPress={() => nav.tab('study')}><Text style={{ color: C.brand, fontWeight: '700', marginTop: 6 }}>आज की पढ़ाई शुरू करें ›</Text></Pressable>
-      </Card>
-
-      <H>Quick tools</H>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-        {[['📏', 'BBS', 'bbs'], ['📊', 'Beam SFD/BMD', 'beam'], ['🔺', 'Truss', 'truss'], ['🧱', 'Concrete', 'calcForm:concrete'], ['🏢', 'Footing', 'calcForm:rccfoot'], ['🧪', 'Mix design', 'calcForm:mix'], ['📐', 'Levelling', 'calcForm:level'], ['🧾', 'Rate analysis', 'rate']].map(([i, l, r]) => (
-          <Pressable key={l} onPress={() => { const [name, id] = r.split(':'); nav.tab('calc', { name, params: id ? { id } : undefined }); }} style={{ width: '23%', backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', paddingVertical: 10 }}>
-            <Text style={{ fontSize: 22 }}>{i}</Text><Text style={{ fontSize: 11, color: C.ink, textAlign: 'center' }}>{l}</Text>
-          </Pressable>
-        ))}
+      <View style={{ backgroundColor: C.brand, borderRadius: 22, padding: 18, marginBottom: 14, ...SHADOW }}>
+        <Text style={{ color: '#C7D7FE', fontSize: 14 }}>{greet}{state.name ? `, ${state.name}` : ''} 👋</Text>
+        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900', marginTop: 2 }}>आज क्या करना है?</Text>
+        <View style={{ flexDirection: 'row', marginTop: 12, gap: 8 }}>
+          {quick.map(([l, fn]) => (
+            <Pressable key={l} onPress={fn} style={{ flex: 1, backgroundColor: '#ffffff26', borderRadius: 12, paddingVertical: 11, alignItems: 'center' }}>
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{l}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
-      <Item icon="🤖" title="Documents AI" sub="EOT, MoM, RFI, claims, reports" onPress={() => nav.tab('ai', { name: 'docgen' })} />
-      <Item icon="🏛" title="सभी civil exams" sub="GATE · ESE · SSC JE · RRB JE · State AE/JE · IAS optional · PSU" onPress={() => nav.tab('study', { name: 'exams' })} />
-      <Sub style={{ textAlign: 'center', marginTop: 8 }}>Calculations preliminary हैं: final design licensed engineer और current codes से।</Sub>
+
+      {alerts.length > 0 && (
+        <Card style={{ backgroundColor: C.warnSoft }}>
+          <Text style={{ fontWeight: '900', color: '#78350F', marginBottom: 4 }}>⚠️ ध्यान दें ({alerts.length})</Text>
+          {alerts.slice(0, 4).map((a) => <Pressable key={a.id + a.t} onPress={() => nav.tab('works', { name: 'work', params: { id: a.id } })}><Sub style={{ color: '#78350F' }}>• {a.n}: {a.t}</Sub></Pressable>)}
+        </Card>
+      )}
+      {!state.account.token && state.works.length + st.attempts.length > 5 && (
+        <Pressable onPress={() => nav.push('settings')}><Tip>आपका data सिर्फ़ इस फ़ोन में है। ⚙️ Settings में Backup लें या login करें ›</Tip></Pressable>
+      )}
+
+      {studentFirst ? [studyCard, worksCard] : [worksCard, studyCard]}
+
+      <Section>सबसे ज़्यादा इस्तेमाल</Section>
+      <Grid>
+        <Tile icon="📏" title="BBS" sub="सरियों की cutting length व वज़न" color={AREA.calc.color} onPress={() => nav.tab('calc', { name: 'bbs' })} />
+        <Tile icon="🧱" title="Concrete / ईंट" sub="Cement bags, रेत, गिट्टी" color={AREA.calc.color} onPress={() => nav.tab('calc', { name: 'calcForm', params: { id: 'concrete' } })} />
+        <Tile icon="📊" title="Beam diagram" sub="SFD, BMD, deflection" color={AREA.calc.color} onPress={() => nav.tab('calc', { name: 'beam' })} />
+        <Tile icon="🏢" title="Footing design" sub="IS 456: size, depth, steel" color={AREA.calc.color} onPress={() => nav.tab('calc', { name: 'calcForm', params: { id: 'rccfoot' } })} />
+        <Tile icon="🧾" title="Rate analysis" sub="किसी item का rate निकालें" color={AREA.works.color} onPress={() => nav.tab('calc', { name: 'rate' })} />
+        <Tile icon="✉️" title="Letter / Report" sub="EOT, MoM, RFI (AI)" color={AREA.ai.color} onPress={() => nav.tab('ai', { name: 'docgen' })} />
+      </Grid>
+
+      <Section>मदद</Section>
+      <Item icon="📖" tint={C.brand} title="शब्दकोश" sub="EMD, PG, EOT, LD, SPI, BBS… आसान भाषा में" onPress={() => nav.push('glossary')} />
+      <Item icon="🏛" tint={AREA.study.color} title="सभी civil exams" sub="GATE · ESE · SSC JE · RRB JE · State AE/JE · IAS optional" onPress={() => nav.tab('study', { name: 'exams' })} />
+      <Item icon="⚙️" tint={C.sub} title="Settings" sub="Backup, login/sync, reminders, role बदलें" onPress={() => nav.push('settings')} />
+      <Sub style={{ textAlign: 'center', marginTop: 8, color: C.mute }}>हर screen पर ऊपर ❓ दबाकर समझें कि वह क्या करती है।</Sub>
     </View>
   );
 }

@@ -42,6 +42,9 @@ export interface AppState {
   name: string;
   account: Account;
   reminders: Reminders;
+  profile: Profile;
 }
+export type Role = 'student' | 'engineer' | 'contractor' | 'consultant';
+export interface Profile { role: Role; onboarded: boolean }
 export interface Account { email: string; name: string; token: string; rev: number; lastSync: number; dirty: boolean }
 export interface Reminders { bids: boolean; study: boolean; hour: number; minute: number }

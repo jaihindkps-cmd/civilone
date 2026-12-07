@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { Bar, Btn, Card, Check, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T } from '../ui';
+import { Bar, Btn, Card, Check, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, Stat, Sub, T, Tip } from '../ui';
 import { Image, Alert } from 'react-native';
 import { workReportPdf, raBillPdf } from '../pdf';
 import { takePhoto, deletePhoto } from '../device';
@@ -51,7 +51,7 @@ export function WorksList() {
   const [open, setOpen] = useState(false);
   return (
     <View>
-      <Header title="Works: Tender से CC तक" sub="13 stages · हर stage का checklist और tools" right={<Btn small label={open ? 'बंद' : '+ नया'} onPress={() => setOpen(!open)} />} />
+      <Header title="Tender / काम" sub="Tender देखने से CC और पैसा वापस मिलने तक, 13 चरणों में" right={<Btn small label={open ? 'बंद' : '+ नया'} onPress={() => setOpen(!open)} />} />
       {open && (
         <Card>
           <Field label="Work का नाम" value={name} onChange={setName} placeholder="जैसे: C/o 2-lane road, km 12–18" />
@@ -61,9 +61,11 @@ export function WorksList() {
       )}
       {state.works.length === 0 && !open && (
         <Card>
-          <H>शुरुआत कैसे करें</H>
-          <Sub>1. “+ नया” से tender/work जोड़ें{'\n'}2. Stage-wise checklist पूरा करें{'\n'}3. हर stage के tools: eligibility, BOQ pricing, L1, RA bill, EOT, LD…{'\n'}4. Documents AI से letters/MoM/reports</Sub>
-          <Btn kind="ghost" label="Demo work देखें" onPress={() => {
+          <H>3 आसान कदम</H>
+          {[['1', 'ऊपर “+ नया” दबाएँ', 'सिर्फ़ काम का नाम लिखें, बाकी बाद में'], ['2', 'चरण खोलें', 'जो हो गया उस पर ✓ लगाएँ'], ['3', 'Tools चलाएँ', 'Bid capacity, BOQ rate, L1, RA bill, EOT, LD: सब अपने-आप हिसाब']].map(([n, t, d]) => (
+            <Row key={n} style={{ alignItems: 'center', marginBottom: 8 }}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '900' }}>{n}</Text></View><View style={{ flex: 1 }}><Text style={{ fontWeight: '800', color: C.ink }}>{t}</Text><Sub>{d}</Sub></View></Row>
+          ))}
+          <Btn kind="ghost" label="👀 पहले Demo work देखें" onPress={() => {
             const w = newWork({ name: 'Demo: C/o community hall (G+1)', client: 'PWD Division-II', estimate: 24500000, emd: 490000, periodMonths: 10, stage: 'execute', contractValue: 23200000, start: new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), end: new Date(Date.now() + 180 * 864e5).toISOString().slice(0, 10), actualPct: 31, spent: 8100000,
               risks: [{ id: uid(), title: 'Steel rate बढ़ना', prob: 4, impact: 4 }, { id: uid(), title: 'मानसून में excavation रुकना', prob: 3, impact: 3 }],
               boq: [{ id: uid(), desc: 'Earthwork in excavation', unit: 'm³', qty: 850, estRate: 310, myRate: 285, doneQty: 850 }, { id: uid(), desc: 'RCC M25 (excluding steel)', unit: 'm³', qty: 420, estRate: 9800, myRate: 9350, doneQty: 160 }, { id: uid(), desc: 'Reinforcement Fe500D', unit: 'kg', qty: 52000, estRate: 92, myRate: 88, doneQty: 21000 }, { id: uid(), desc: 'Brickwork 1:6', unit: 'm³', qty: 310, estRate: 7600, myRate: 7200, doneQty: 40 }] });
@@ -104,7 +106,20 @@ export function WorkDetail() {
         {si >= 9 && w.end !== '' && <Row><Stat label="SPI" value={f(e.spi)} color={e.spi >= 0.95 ? C.good : C.bad} /><Stat label="CPI" value={w.spent ? f(e.cpi) : '—'} color={e.cpi >= 0.95 ? C.good : C.bad} /><Stat label="EAC" value={w.spent ? inr(e.eac) : '—'} /></Row>}
         {alerts.map((a) => <Sub key={a}>{a}</Sub>)}
       </Card>
-      <T>Lifecycle</T>
+      {(() => {
+        const cur = STAGES[si];
+        if (!cur) return null;
+        const todo = cur.checklist.filter((c) => !w.checks[cur.id]?.[c]).slice(0, 3);
+        return (
+          <Card style={{ borderLeftWidth: 5, borderLeftColor: C.accent }}>
+            <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>👉 अभी यह करें · चरण {cur.n}: {cur.name}</Text>
+            <Sub style={{ marginBottom: 6 }}>{cur.goal}</Sub>
+            {todo.length ? todo.map((c) => <Check key={c} label={c} on={false} onPress={() => patch((x) => ({ checks: { ...x.checks, [cur.id]: { ...(x.checks[cur.id] ?? {}), [c]: true } } }))} />) : <Sub>✅ इस चरण की checklist पूरी। अगले चरण पर जाएँ।</Sub>}
+            <Row><Half><Btn small kind="ghost" label="चरण खोलें" onPress={() => nav.push('stage', { id: w.id, stage: cur.id })} /></Half>{cur.tools[0] && <Half><Btn small kind="ghost" label={TOOL_LABEL[cur.tools[0]]} onPress={() => nav.push('tool', { id: w.id, tool: cur.tools[0] })} /></Half>}</Row>
+          </Card>
+        );
+      })()}
+      <Section>सभी 13 चरण</Section>
       {STAGES.map((s, i) => {
         const p = stageProgress(w, s.id);
         const cur = s.id === w.stage;
@@ -141,19 +156,19 @@ export function StageScreen() {
     <View>
       <Header title={`${st.n}. ${st.name}`} sub={`${st.who} · ${st.goal}`} onBack={nav.pop} />
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}><T>Checklist</T><Sub>{p.done}/{p.total}</Sub></Row>
+        <Row style={{ justifyContent: 'space-between' }}><T>① क्या-क्या करना है</T><Sub>{p.done}/{p.total} पूरे</Sub></Row>
         <Bar pct={p.pct} color={p.pct === 100 ? C.good : C.brand} />
         {st.checklist.map((c) => <Check key={c} label={c} on={!!w.checks[st.id]?.[c]} onPress={() => patch((x) => ({ checks: { ...x.checks, [st.id]: { ...(x.checks[st.id] ?? {}), [c]: !x.checks[st.id]?.[c] } } }))} />)}
       </Card>
       {st.tools.length > 0 && (
         <Card>
-          <T>Tools</T>
+          <T>② हिसाब के tools</T>
           {st.tools.map((t) => <Item key={t} title={TOOL_LABEL[t]} onPress={() => nav.push('tool', { id: w.id, tool: t })} />)}
         </Card>
       )}
       {st.docs.length > 0 && (
         <Card>
-          <T>Documents (AI draft)</T>
+          <T>③ Letters / documents (AI)</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{st.docs.map((d) => <Chip key={d} label={d} onPress={() => nav.tab('ai', { name: 'docgen', params: { workId: w.id, kind: d } })} />)}</View>
         </Card>
       )}

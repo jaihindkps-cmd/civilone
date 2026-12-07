@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
-import { C, R } from './theme';
+import { KeyboardTypeOptions, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { C, R, SHADOW } from './theme';
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => <View style={[s.card, style]}>{children}</View>;
 export const H = ({ children }: { children: React.ReactNode }) => <Text style={s.h}>{children}</Text>;
@@ -8,35 +8,45 @@ export const T = ({ children, style }: { children: React.ReactNode; style?: obje
 export const Sub = ({ children, style }: { children: React.ReactNode; style?: object }) => <Text style={[s.sub, style]}>{children}</Text>;
 export const Row = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => <View style={[{ flexDirection: 'row', gap: 8 }, style]}>{children}</View>;
 export const Half = ({ children }: { children: React.ReactNode }) => <View style={{ flex: 1 }}>{children}</View>;
+export const Section = ({ children }: { children: React.ReactNode }) => <Text style={s.section}>{children}</Text>;
 
 export const Btn = ({ label, onPress, kind = 'primary', small, disabled }: {
   label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'good'; small?: boolean; disabled?: boolean;
 }) => (
-  <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [
+  <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [
     s.btn, small && s.btnSm,
     kind === 'primary' && { backgroundColor: C.brand }, kind === 'good' && { backgroundColor: C.good },
-    kind === 'ghost' && { backgroundColor: '#EAEFFF' }, kind === 'danger' && { backgroundColor: '#FDECEA' },
+    kind === 'ghost' && { backgroundColor: C.brandSoft }, kind === 'danger' && { backgroundColor: C.badSoft },
     (pressed || disabled) && { opacity: 0.6 },
   ]}>
-    <Text style={[s.btnT, kind === 'ghost' && { color: C.brand }, kind === 'danger' && { color: C.bad }]}>{label}</Text>
+    <Text style={[s.btnT, small && { fontSize: 13 }, kind === 'ghost' && { color: C.brand }, kind === 'danger' && { color: C.bad }]}>{label}</Text>
   </Pressable>
 );
 
-export const Field = ({ label, value, onChange, kb = 'default', placeholder, multiline }: {
-  label: string; value: string; onChange: (v: string) => void; kb?: KeyboardTypeOptions; placeholder?: string; multiline?: boolean;
+export const Field = ({ label, value, onChange, kb = 'default', placeholder, multiline, unit }: {
+  label: string; value: string; onChange: (v: string) => void; kb?: KeyboardTypeOptions; placeholder?: string; multiline?: boolean; unit?: string;
 }) => (
-  <View style={{ marginBottom: 10 }}>
+  <View style={{ marginBottom: 12 }}>
     {!!label && <Text style={s.label}>{label}</Text>}
-    <TextInput value={value} onChangeText={onChange} keyboardType={kb} placeholder={placeholder} placeholderTextColor="#9AA3B5"
-      multiline={multiline} style={[s.input, multiline && { minHeight: 100, textAlignVertical: 'top' }]} />
+    <View style={[s.inputWrap, multiline && { alignItems: 'flex-start' }]}>
+      <TextInput value={value} onChangeText={onChange} keyboardType={kb} placeholder={placeholder} placeholderTextColor={C.mute}
+        multiline={multiline} style={[s.input, multiline && { minHeight: 100, textAlignVertical: 'top' }]} />
+      {!!unit && <Text style={s.unit}>{unit}</Text>}
+    </View>
   </View>
 );
 
-/** Numeric field that keeps the typed text (so "1." or "" work) and reports numbers */
+/** "Load w (kN/m)" → ["Load w", "kN/m"] so units sit inside the input box */
+export const splitUnit = (label: string): [string, string] => {
+  const m = label.match(/^(.*?)\s*\(([^()]{1,18})\)\s*$/);
+  return m ? [m[1], m[2]] : [label, ''];
+};
+
 export function NumField({ label, value, onChange, placeholder }: { label: string; value: number; onChange: (n: number) => void; placeholder?: string }) {
   const [txt, setTxt] = useState(value ? String(value) : '');
   useEffect(() => { const p = parseFloat(txt); if ((Number.isFinite(p) ? p : 0) !== value) setTxt(value ? String(value) : ''); }, [value]);
-  return <Field label={label} value={txt} kb="decimal-pad" placeholder={placeholder ?? '0'} onChange={(t) => { setTxt(t); const p = parseFloat(t.replace(/,/g, '')); onChange(Number.isFinite(p) ? p : 0); }} />;
+  const [l, u] = splitUnit(label);
+  return <Field label={l} unit={u} value={txt} kb="decimal-pad" placeholder={placeholder ?? '0'} onChange={(t) => { setTxt(t); const p = parseFloat(t.replace(/,/g, '')); onChange(Number.isFinite(p) ? p : 0); }} />;
 }
 
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) => (
@@ -49,8 +59,8 @@ export const Chips = ({ options, value, onChange }: { options: string[]; value: 
 );
 export const Check = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
   <Pressable onPress={onPress} style={s.row}>
-    <View style={[s.box, on && { backgroundColor: C.good, borderColor: C.good }]}>{on && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>✓</Text>}</View>
-    <Text style={[s.rowT, on && { color: C.sub }]}>{label}</Text>
+    <View style={[s.box, on && { backgroundColor: C.good, borderColor: C.good }]}>{on && <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>✓</Text>}</View>
+    <Text style={[s.rowT, on && { color: C.mute }]}>{label}</Text>
   </Pressable>
 );
 export const Bar = ({ pct, color = C.brand, h = 8 }: { pct: number; color?: string; h?: number }) => (
@@ -59,79 +69,92 @@ export const Bar = ({ pct, color = C.brand, h = 8 }: { pct: number; color?: stri
 export const Stat = ({ label, value, color }: { label: string; value: string; color?: string }) => (
   <View style={s.stat}><Text style={[s.statV, color ? { color } : null]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text><Text style={s.statL}>{label}</Text></View>
 );
-export const Result = ({ rows, ok }: { rows: [string, string][]; ok?: boolean }) => (
-  <View style={[s.result, ok === false && { backgroundColor: '#FFF1F0' }, ok === true && { backgroundColor: '#EEFBF3' }]}>
-    {rows.map(([k, v], i) => (
-      <View key={k + i} style={s.resRow}><Text style={s.resK}>{k}</Text><Text style={s.resV} selectable>{v}</Text></View>
-    ))}
-  </View>
-);
+/** First row is the main answer (big); the rest are details */
+export const Result = ({ rows, ok }: { rows: [string, string][]; ok?: boolean }) => {
+  if (!rows.length) return null;
+  const [hk, hv] = rows[0];
+  const tone = ok === false ? C.bad : ok === true ? C.good : C.brand;
+  return (
+    <View style={[s.result, { borderColor: tone + '33' }]}>
+      <View style={[s.hero, { backgroundColor: ok === false ? C.badSoft : ok === true ? C.goodSoft : C.brandSoft }]}>
+        <Text style={s.heroK}>{hk}</Text>
+        <Text style={[s.heroV, { color: tone }]} selectable>{hv}</Text>
+        {ok !== undefined && <Text style={{ color: tone, fontWeight: '800', fontSize: 12, marginTop: 2 }}>{ok ? '✓ ठीक है' : '✗ जाँचें / बदलें'}</Text>}
+      </View>
+      {rows.slice(1).map(([k, v], i) => (
+        <View key={k + i} style={[s.resRow, i % 2 === 1 && { backgroundColor: '#F8FAFC' }]}><Text style={s.resK}>{k}</Text><Text style={s.resV} selectable>{v}</Text></View>
+      ))}
+    </View>
+  );
+};
 export const Pill = ({ text, color }: { text: string; color: string }) => (
-  <View style={[s.pill, { backgroundColor: color + '22' }]}><Text style={[s.pillT, { color }]}>{text}</Text></View>
+  <View style={[s.pill, { backgroundColor: color + '1F' }]}><Text style={[s.pillT, { color }]}>{text}</Text></View>
 );
+
+export function HelpSheet({ visible, onClose, title, lines, onGlossary }: { visible: boolean; onClose: () => void; title: string; lines: string[]; onGlossary?: () => void }) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.backdrop} onPress={onClose} />
+      <View style={s.sheet}>
+        <View style={s.grab} />
+        <Text style={s.h}>❓ {title}</Text>
+        <ScrollView style={{ maxHeight: 420 }}>
+          {lines.map((l, i) => <Text key={i} style={[s.helpLine, i === 0 && { fontWeight: '700' }]}>{l}</Text>)}
+        </ScrollView>
+        <Row>
+          {onGlossary && <Half><Btn kind="ghost" label="📖 शब्दकोश" onPress={() => { onClose(); onGlossary(); }} /></Half>}
+          <Half><Btn label="समझ गया" onPress={onClose} /></Half>
+        </Row>
+      </View>
+    </Modal>
+  );
+}
+
 export const Header = ({ title, sub, onBack, right }: { title: string; sub?: string; onBack?: () => void; right?: React.ReactNode }) => (
   <View style={s.header}>
-    {onBack && <Pressable onPress={onBack} hitSlop={12} style={{ paddingRight: 10 }}><Text style={{ fontSize: 22, color: C.brand }}>‹</Text></Pressable>}
-    <View style={{ flex: 1 }}><Text style={s.hT} numberOfLines={2}>{title}</Text>{!!sub && <Text style={s.sub}>{sub}</Text>}</View>
+    {onBack && <Pressable onPress={onBack} hitSlop={12} style={s.back} accessibilityLabel="वापस"><Text style={{ fontSize: 24, color: C.ink, marginTop: -3 }}>‹</Text></Pressable>}
+    <View style={{ flex: 1 }}><Text style={s.hT} numberOfLines={2}>{title}</Text>{!!sub && <Text style={[s.sub, { marginTop: 2 }]}>{sub}</Text>}</View>
     {right}
   </View>
 );
-export const Item = ({ title, sub, right, icon, onPress }: { title: string; sub?: string; right?: React.ReactNode; icon?: string; onPress?: () => void }) => (
-  <Pressable onPress={onPress} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}>
-    {!!icon && <Text style={{ fontSize: 22, marginRight: 10 }}>{icon}</Text>}
-    <View style={{ flex: 1 }}><Text style={s.itemT}>{title}</Text>{!!sub && <Text style={s.sub} numberOfLines={2}>{sub}</Text>}</View>
-    {right}{onPress && <Text style={{ color: '#B8C0D0', fontSize: 20, marginLeft: 6 }}>›</Text>}
+export const Item = ({ title, sub, right, icon, onPress, tint }: { title: string; sub?: string; right?: React.ReactNode; icon?: string; onPress?: () => void; tint?: string }) => (
+  <Pressable onPress={onPress} style={({ pressed }) => [s.item, pressed && { opacity: 0.75 }]}>
+    {!!icon && <View style={[s.ico, { backgroundColor: (tint ?? C.brand) + '1A' }]}><Text style={{ fontSize: 20 }}>{icon}</Text></View>}
+    <View style={{ flex: 1 }}><Text style={s.itemT}>{title}</Text>{!!sub && <Text style={[s.sub, { marginTop: 2 }]} numberOfLines={3}>{sub}</Text>}</View>
+    {right}{onPress && <Text style={{ color: C.mute, fontSize: 22, marginLeft: 6 }}>›</Text>}
   </Pressable>
 );
-export const Empty = ({ text }: { text: string }) => <Text style={[s.sub, { textAlign: 'center', marginVertical: 24 }]}>{text}</Text>;
+export const Tile = ({ icon, title, sub, onPress, color = C.brand }: { icon: string; title: string; sub?: string; onPress: () => void; color?: string }) => (
+  <Pressable onPress={onPress} style={({ pressed }) => [s.tile, pressed && { opacity: 0.8 }]}>
+    <View style={[s.ico, { backgroundColor: color + '1A', marginBottom: 8 }]}><Text style={{ fontSize: 22 }}>{icon}</Text></View>
+    <Text style={s.tileT} numberOfLines={2}>{title}</Text>
+    {!!sub && <Text style={s.tileS} numberOfLines={2}>{sub}</Text>}
+  </Pressable>
+);
+export const Grid = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 4 }}>{children}</View>;
+export const Empty = ({ text, icon = '📭' }: { text: string; icon?: string }) => (
+  <View style={{ alignItems: 'center', marginVertical: 28 }}><Text style={{ fontSize: 36 }}>{icon}</Text><Text style={[s.sub, { textAlign: 'center', marginTop: 6 }]}>{text}</Text></View>
+);
 export const Note = ({ children }: { children: React.ReactNode }) => <Text style={s.note}>{children}</Text>;
+export const Tip = ({ children }: { children: React.ReactNode }) => (
+  <View style={s.tip}><Text style={{ fontSize: 16, marginRight: 8 }}>💡</Text><Text style={[s.sub, { flex: 1, color: '#78350F' }]}>{children}</Text></View>
+);
 
-const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: C.line },
-  h: { fontSize: 17, fontWeight: '800', color: C.ink, marginBottom: 6 },
-  t: { fontSize: 14, fontWeight: '700', color: C.ink, marginVertical: 6 },
-  sub: { fontSize: 13, color: C.sub, lineHeight: 19 },
-  note: { fontSize: 12, color: C.sub, lineHeight: 17, marginTop: 6, fontStyle: 'italic' },
-  btn: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', marginTop: 6 },
-  btnSm: { paddingVertical: 8, paddingHorizontal: 12 },
-  btnT: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  label: { fontSize: 12, color: C.sub, marginBottom: 4, fontWeight: '600' },
-  input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 15, color: C.ink, backgroundColor: '#FAFBFD' },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: C.line, marginRight: 8, marginBottom: 8, backgroundColor: '#fff' },
-  chipT: { fontSize: 13, color: C.ink, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7 },
-  rowT: { flex: 1, fontSize: 14, color: C.ink, marginLeft: 10, lineHeight: 19 },
-  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: '#B8C0D0', alignItems: 'center', justifyContent: 'center' },
-  barBg: { backgroundColor: '#E8ECF4', borderRadius: 6, overflow: 'hidden' },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 6, paddingHorizontal: 2 },
-  statV: { fontSize: 19, fontWeight: '800', color: C.ink },
-  statL: { fontSize: 11, color: C.sub, marginTop: 2, textAlign: 'center' },
-  result: { backgroundColor: '#F0F4FF', borderRadius: 12, padding: 12, marginTop: 6 },
-  resRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, gap: 10 },
-  resK: { color: C.sub, fontSize: 13, flex: 1 },
-  resV: { color: C.ink, fontWeight: '800', fontSize: 14, flexShrink: 1, textAlign: 'right' },
-  pill: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, marginRight: 6 },
-  pillT: { fontSize: 11, fontWeight: '800' },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  hT: { fontSize: 20, fontWeight: '800', color: C.ink },
-  item: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.line },
-  itemT: { fontSize: 15, fontWeight: '700', color: C.ink },
-});
-
-/** Date input with validation and quick buttons (YYYY-MM-DD) */
 export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const valid = !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)));
   const shift = (days: number) => { const base = valid && value ? Date.parse(value) : Date.now(); onChange(new Date(base + days * 864e5).toISOString().slice(0, 10)); };
   return (
-    <View style={{ marginBottom: 10 }}>
+    <View style={{ marginBottom: 12 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput value={value} onChangeText={(t) => onChange(t.replace(/[^\d-]/g, '').slice(0, 10))} placeholder="YYYY-MM-DD" placeholderTextColor="#9AA3B5" keyboardType="numbers-and-punctuation"
-        style={[s.input, !valid && { borderColor: C.bad }]} />
-      {!valid && <Text style={{ color: C.bad, fontSize: 11, marginTop: 2 }}>फ़ॉर्मेट YYYY-MM-DD रखें</Text>}
-      <View style={{ flexDirection: 'row', marginTop: 4 }}>
-        {[['आज', 0], ['+7', 7], ['+30', 30], ['−1', -1]].map(([l, d]) => (
-          <Pressable key={String(l)} onPress={() => (d === 0 ? onChange(new Date().toISOString().slice(0, 10)) : shift(d as number))} style={{ paddingHorizontal: 8, paddingVertical: 3, marginRight: 6, borderRadius: 8, backgroundColor: '#EEF2FF' }}>
-            <Text style={{ fontSize: 11, color: C.brand, fontWeight: '700' }}>{l}</Text>
+      <View style={[s.inputWrap, !valid && { borderColor: C.bad }]}>
+        <TextInput value={value} onChangeText={(t) => onChange(t.replace(/[^\d-]/g, '').slice(0, 10))} placeholder="YYYY-MM-DD" placeholderTextColor={C.mute} keyboardType="numbers-and-punctuation" style={s.input} />
+        <Text style={s.unit}>📅</Text>
+      </View>
+      {!valid && <Text style={{ color: C.bad, fontSize: 11, marginTop: 2 }}>तारीख ऐसे लिखें: 2026-12-31</Text>}
+      <View style={{ flexDirection: 'row', marginTop: 6, flexWrap: 'wrap' }}>
+        {[['आज', 0], ['+7 दिन', 7], ['+30 दिन', 30], ['−1 दिन', -1]].map(([l, d]) => (
+          <Pressable key={String(l)} onPress={() => (d === 0 ? onChange(new Date().toISOString().slice(0, 10)) : shift(d as number))} style={s.mini}>
+            <Text style={{ fontSize: 11.5, color: C.brand, fontWeight: '700' }}>{l}</Text>
           </Pressable>
         ))}
       </View>
@@ -139,14 +162,13 @@ export function DateField({ label, value, onChange }: { label: string; value: st
   );
 }
 
-/** Keeps one broken screen from crashing the whole app */
 export class ErrorBoundary extends React.Component<{ children: React.ReactNode; onReset: () => void }, { err: Error | null }> {
   state = { err: null as Error | null };
   static getDerivedStateFromError(err: Error) { return { err }; }
   render() {
     if (!this.state.err) return this.props.children;
     return (
-      <View style={[s.card, { borderColor: C.bad }]}>
+      <View style={[s.card, { borderWidth: 1, borderColor: C.bad }]}>
         <Text style={s.h}>⚠️ यह screen खुल नहीं पाई</Text>
         <Text style={s.sub}>आपका data सुरक्षित है। वापस जाकर फिर कोशिश करें।{'\n'}{String(this.state.err.message).slice(0, 200)}</Text>
         <Btn label="वापस जाएँ" onPress={() => { this.setState({ err: null }); this.props.onReset(); }} />
@@ -154,3 +176,52 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode; 
     );
   }
 }
+
+const s = StyleSheet.create({
+  card: { backgroundColor: C.card, borderRadius: R, padding: 16, marginBottom: 12, ...SHADOW },
+  h: { fontSize: 18, fontWeight: '800', color: C.ink, marginBottom: 8 },
+  t: { fontSize: 15, fontWeight: '700', color: C.ink, marginTop: 8, marginBottom: 6 },
+  sub: { fontSize: 13.5, color: C.sub, lineHeight: 20 },
+  section: { fontSize: 12, fontWeight: '800', color: C.mute, letterSpacing: 0.8, marginTop: 10, marginBottom: 8, marginLeft: 4 },
+  note: { fontSize: 12, color: C.mute, lineHeight: 17, marginTop: 8 },
+  btn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  btnSm: { minHeight: 38, paddingHorizontal: 12, borderRadius: 10 },
+  btnT: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  label: { fontSize: 13, color: C.sub, marginBottom: 6, fontWeight: '700' },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: '#CBD5E1', borderRadius: 12, backgroundColor: '#fff', paddingRight: 10 },
+  input: { flex: 1, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, color: C.ink },
+  unit: { fontSize: 12, color: C.mute, fontWeight: '700', marginLeft: 6 },
+  chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#CBD5E1', marginRight: 8, marginBottom: 8, backgroundColor: '#fff' },
+  chipT: { fontSize: 13, color: C.ink, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
+  rowT: { flex: 1, fontSize: 14.5, color: C.ink, marginLeft: 12, lineHeight: 20 },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: '#94A3B8', alignItems: 'center', justifyContent: 'center' },
+  barBg: { backgroundColor: '#E2E8F0', borderRadius: 6, overflow: 'hidden' },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 2 },
+  statV: { fontSize: 20, fontWeight: '800', color: C.ink },
+  statL: { fontSize: 11.5, color: C.sub, marginTop: 2, textAlign: 'center' },
+  result: { borderRadius: 14, marginTop: 8, overflow: 'hidden', borderWidth: 1, backgroundColor: '#fff' },
+  hero: { padding: 14 },
+  heroK: { fontSize: 12.5, color: C.sub, fontWeight: '700' },
+  heroV: { fontSize: 24, fontWeight: '900', marginTop: 2 },
+  resRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, paddingHorizontal: 14, gap: 10 },
+  resK: { color: C.sub, fontSize: 13.5, flex: 1 },
+  resV: { color: C.ink, fontWeight: '800', fontSize: 14, flexShrink: 1, textAlign: 'right' },
+  pill: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, marginRight: 6 },
+  pillT: { fontSize: 11.5, fontWeight: '800' },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, marginTop: 2 },
+  back: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginRight: 10, ...SHADOW },
+  hT: { fontSize: 22, fontWeight: '900', color: C.ink },
+  item: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R, padding: 14, marginBottom: 10, ...SHADOW },
+  ico: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  itemT: { fontSize: 15.5, fontWeight: '800', color: C.ink },
+  tile: { width: '48.5%', backgroundColor: C.card, borderRadius: R, padding: 14, marginBottom: 10, minHeight: 118, ...SHADOW },
+  tileT: { fontSize: 15, fontWeight: '800', color: C.ink },
+  tileS: { fontSize: 12, color: C.sub, marginTop: 3, lineHeight: 16 },
+  tip: { flexDirection: 'row', backgroundColor: C.accentSoft, borderRadius: 12, padding: 12, marginBottom: 12, alignItems: 'flex-start' },
+  mini: { paddingHorizontal: 10, paddingVertical: 5, marginRight: 6, marginBottom: 4, borderRadius: 10, backgroundColor: C.brandSoft },
+  backdrop: { flex: 1, backgroundColor: '#0F172A66' },
+  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 30 },
+  grab: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#CBD5E1', alignSelf: 'center', marginBottom: 12 },
+  helpLine: { fontSize: 14.5, color: C.ink, lineHeight: 22, marginBottom: 8 },
+});

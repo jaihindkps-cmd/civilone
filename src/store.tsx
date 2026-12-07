@@ -12,6 +12,7 @@ export const EMPTY: AppState = {
   v: 2, works: [], bbs: [], rates: [], study: EMPTY_STUDY, proxyUrl: '', name: '',
   account: { email: '', name: '', token: '', rev: 0, lastSync: 0, dirty: false },
   reminders: { bids: true, study: false, hour: 7, minute: 30 },
+  profile: { role: 'engineer', onboarded: false },
 };
 
 export function newWork(p: Partial<Work> = {}): Work {
@@ -43,6 +44,7 @@ export function normalize(s: any): AppState {
     study: { ...EMPTY_STUDY, ...(o.study ?? {}), custom: Array.isArray(o.study?.custom) ? o.study.custom : [] },
     account: { ...EMPTY.account, ...(o.account ?? {}) },
     reminders: { ...EMPTY.reminders, ...(o.reminders ?? {}) },
+    profile: { ...EMPTY.profile, ...(o.profile ?? {}), onboarded: o.profile?.onboarded ?? (Array.isArray(o.works) && o.works.length > 0) },
   };
 }
 
@@ -93,7 +95,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!s.account.token || !s.proxyUrl || syncing.current) return;
     syncing.current = true;
     setSync({ state: 'syncing', msg: 'Sync हो रहा है…' });
-    const apply = (data: API.SyncData, rev: number) => update((x) => normalize({ ...x, ...data, account: { ...x.account, rev, lastSync: Date.now(), dirty: false }, proxyUrl: x.proxyUrl, reminders: x.reminders }), { silent: true });
+    const apply = (data: API.SyncData, rev: number) => update((x) => normalize({ ...x, ...data, account: { ...x.account, rev, lastSync: Date.now(), dirty: false }, proxyUrl: x.proxyUrl, reminders: x.reminders, profile: x.profile }), { silent: true });
     const mark = (rev: number) => update((x) => ({ ...x, account: { ...x.account, rev, lastSync: Date.now(), dirty: false } }), { silent: true });
     try {
       if (mode === 'takeServer') {

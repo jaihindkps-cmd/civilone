@@ -41,6 +41,13 @@ export default function Settings() {
       {!!msg && <Card style={{ backgroundColor: msg.startsWith('⚠') ? '#FFF1F0' : '#EEFBF3' }}><Sub>{msg}</Sub></Card>}
 
       <Card>
+        <H>👤 आपकी भूमिका</H>
+        <Chips options={['student', 'engineer', 'contractor', 'consultant']} value={state.profile.role} onChange={(v) => update((s) => ({ ...s, profile: { ...s.profile, role: v as typeof s.profile.role } }), { silent: true })} />
+        <Field label="नाम" value={state.name} onChange={(v) => update((s) => ({ ...s, name: v }))} />
+        <Btn small kind="ghost" label="Welcome screens फिर से देखें" onPress={() => update((s) => ({ ...s, profile: { ...s.profile, onboarded: false } }), { silent: true })} />
+      </Card>
+
+      <Card>
         <H>☁️ Server</H>
         <Field label="Server URL" value={state.proxyUrl} onChange={(v) => update((s) => ({ ...s, proxyUrl: v.trim() }), { silent: true })} placeholder="https://civilone-server.onrender.com" />
         <Btn small kind="ghost" label={busy === 'health' ? 'जाँच रहा हूँ…' : 'Connection जाँचें'} onPress={() => run('health', async () => { const h = await API.health(state.proxyUrl); setMsg(`✅ Server v${h.version} चालू · AI ${h.ai ? 'उपलब्ध' : 'set नहीं'}`); })} />

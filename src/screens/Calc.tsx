@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { Btn, Card, Check, Chip, Chips, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Sub, T } from '../ui';
+import { Btn, Card, Check, Chip, Chips, Empty, Field, Grid, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, splitUnit, Sub, T, Tile } from '../ui';
+import { AREA } from '../theme';
 import { CALC, CALCS, CATS, CUSTOM, In } from '../calcs';
 import { useNav } from '../nav';
 import { useStore, uid } from '../store';
@@ -18,23 +19,26 @@ export function CalcHome() {
   const hits = q.trim() ? [...CALCS.map((c) => ({ id: c.id, title: c.title, cat: c.cat, custom: false })), ...CUSTOM.map((c) => ({ id: c.id, title: c.title, cat: c.cat, custom: true }))].filter((c) => c.title.toLowerCase().includes(q.toLowerCase())) : [];
   return (
     <View>
-      <Header title="Engineering Calculators" sub={`${CALCS.length + CUSTOM.length} tools · IS/IRC आधारित preliminary design`} />
+      <Header title="Calculator" sub={`${CALCS.length + CUSTOM.length} हिसाब: values डालें, उत्तर तुरंत`} />
       <Field label="" value={q} onChange={setQ} placeholder="🔎 खोजें: BBS, footing, SSD, bearing…" />
       {hits.map((h) => <Item key={h.id} title={h.title} sub={CATS.find((c) => c.id === h.cat)?.name} onPress={() => (h.custom ? nav.push(h.id) : nav.push('calcForm', { id: h.id }))} />)}
       {!q && (
         <>
           <Card style={{ backgroundColor: '#FFF8E6', borderColor: '#FFE3A3' }}>
-            <T>⭐ सबसे उपयोगी</T>
+            <T>⭐ सबसे ज़्यादा इस्तेमाल होने वाले</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {[['bbs', 'BBS'], ['beam', 'Beam SFD/BMD'], ['truss', 'Truss'], ['concrete', 'Concrete qty'], ['mix', 'Mix design'], ['rccfoot', 'Footing'], ['level', 'Levelling'], ['bearing', 'Bearing']].map(([id, l]) => (
                 <Chip key={id} label={l} onPress={() => (CUSTOM.some((c) => c.id === id) ? nav.push(id) : nav.push('calcForm', { id }))} />
               ))}
             </View>
           </Card>
-          {CATS.map((c) => {
-            const count = CALCS.filter((x) => x.cat === c.id).length + CUSTOM.filter((x) => x.cat === c.id).length;
-            return <Item key={c.id} icon={c.icon} title={c.name} sub={`${count} tools`} onPress={() => nav.push('calcCat', { cat: c.id })} />;
-          })}
+          <Section>विषय चुनें</Section>
+          <Grid>
+            {CATS.map((c) => {
+              const count = CALCS.filter((x) => x.cat === c.id).length + CUSTOM.filter((x) => x.cat === c.id).length;
+              return <Tile key={c.id} icon={c.icon} title={c.name} sub={`${count} calculators`} color={AREA.calc.color} onPress={() => nav.push('calcCat', { cat: c.id })} />;
+            })}
+          </Grid>
         </>
       )}
     </View>
@@ -61,21 +65,24 @@ export function CalcForm() {
   const share = () => Share.share({ message: `${def.title}\n${def.inputs.map((i) => `${i.label}: ${v[i.k]}`).join('\n')}\n—\n${out.rows.map(([a, b]) => `${a}: ${b}`).join('\n')}\n(CivilOne, preliminary)` });
   const field = (i: In) => i.opts ? (
     <View key={i.k} style={{ marginBottom: 8 }}><Sub>{i.label}</Sub><Chips options={i.opts} value={v[i.k]} onChange={(x) => setV({ ...v, [i.k]: x })} /></View>
-  ) : <Field key={i.k} label={i.label} value={v[i.k]} kb={i.text ? 'default' : 'decimal-pad'} multiline={i.text && v[i.k].length > 40} onChange={(x) => setV({ ...v, [i.k]: x })} />;
+  ) : (() => { const [l, u] = i.text ? [i.label, ''] : splitUnit(i.label); return <Field key={i.k} label={l} unit={u} value={v[i.k]} kb={i.text ? 'default' : 'decimal-pad'} multiline={i.text && v[i.k].length > 40} onChange={(x) => setV({ ...v, [i.k]: x })} />; })();
   const plain = def.inputs.filter((i) => !i.opts && !i.text), other = def.inputs.filter((i) => i.opts || i.text);
   return (
     <View>
       <Header title={def.title} sub={def.desc} onBack={nav.pop} />
       <Card>
+        <T style={{ marginTop: 0 }}>① अपने values डालें</T>
+        <Sub style={{ marginBottom: 10 }}>पहले से भरे values सिर्फ़ उदाहरण हैं।</Sub>
         {other.map(field)}
         {Array.from({ length: Math.ceil(plain.length / 2) }, (_, r) => (
           <Row key={r}>{plain.slice(r * 2, r * 2 + 2).map((i) => <Half key={i.k}>{field(i)}</Half>)}{plain.length % 2 === 1 && r === Math.ceil(plain.length / 2) - 1 && <Half><View /></Half>}</Row>
         ))}
       </Card>
       <Card>
-        <H>Result</H>
+        <T style={{ marginTop: 0 }}>② उत्तर</T>
         <Result rows={out.rows} ok={out.ok} />
         {out.notes?.map((n) => <Note key={n}>• {n}</Note>)}
+        <Btn small kind="ghost" label="↺ उदाहरण values वापस" onPress={() => setV(Object.fromEntries(def.inputs.map((i) => [i.k, String(i.def)])))} />
         <Row><Half><Btn kind="ghost" small label="📤 Share" onPress={share} /></Half><Half><Btn kind="ghost" small label="📄 PDF" onPress={() => calcPdf(def.title, def.inputs.map((i) => [i.label, v[i.k]] as [string, string]), out.rows, out.notes).catch(() => {})} /></Half></Row>
       </Card>
       <Note>Preliminary result: final design हमेशा current IS/IRC code और licensed engineer की जाँच से।</Note>
