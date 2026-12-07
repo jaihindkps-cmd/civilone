@@ -8,20 +8,25 @@ import { NavProvider, Route, TABS } from './src/nav';
 import Home from './src/screens/Home';
 import { WorksList, WorkDetail, StageScreen, ToolScreen } from './src/screens/Works';
 import { CalcHome, CalcCat, CalcForm, BbsList, BbsDocScreen, RateList, RateDocScreen, BeamTool, TrussTool, CpmTool } from './src/screens/Calc';
-import { StudyHome, PlanScreen, QuizScreen, MockScreen, CardsScreen, SubjectsScreen, SubjectScreen, ExamsScreen, ExamScreen, AnalyticsScreen } from './src/screens/Study';
+import { StudyHome, PlanScreen, QuizScreen, MockScreen, CardsScreen, SubjectsScreen, SubjectScreen, ExamsScreen, ExamScreen, AnalyticsScreen, AiGenScreen } from './src/screens/Study';
 import { AiHome, DocGen, Tutor } from './src/screens/AI';
+import Settings from './src/screens/Settings';
+import { ErrorBoundary } from './src/ui';
+import { rescheduleReminders } from './src/device';
 import { C } from './src/theme';
 
 const SCREENS: Record<string, React.ComponentType> = {
-  home: Home,
+  home: Home, settings: Settings,
   works: WorksList, work: WorkDetail, stage: StageScreen, tool: ToolScreen,
   calc: CalcHome, calcCat: CalcCat, calcForm: CalcForm, bbs: BbsList, bbsDoc: BbsDocScreen, rate: RateList, rateDoc: RateDocScreen, beam: BeamTool, truss: TrussTool, cpm: CpmTool,
-  study: StudyHome, plan: PlanScreen, quiz: QuizScreen, mock: MockScreen, cards: CardsScreen, subjects: SubjectsScreen, subject: SubjectScreen, exams: ExamsScreen, exam: ExamScreen, analytics: AnalyticsScreen,
+  study: StudyHome, plan: PlanScreen, quiz: QuizScreen, mock: MockScreen, cards: CardsScreen, subjects: SubjectsScreen, subject: SubjectScreen, exams: ExamsScreen, exam: ExamScreen, analytics: AnalyticsScreen, aigen: AiGenScreen,
   ai: AiHome, docgen: DocGen, tutor: Tutor,
 };
 
 function Shell() {
-  const { ready } = useStore();
+  const { ready, state } = useStore();
+  const remKey = state.works.map((w) => `${w.id}${w.bidDue}${w.end}${w.stage}`).join('|') + JSON.stringify(state.reminders);
+  useEffect(() => { if (ready) { const t = setTimeout(() => rescheduleReminders(state).catch(() => {}), 2000); return () => clearTimeout(t); } }, [ready, remKey]);
   const [tab, setTab] = useState('home');
   const [stacks, setStacks] = useState<Record<string, Route[]>>(() => Object.fromEntries(TABS.map((t) => [t.key, [{ name: t.root }]])));
   const scroll = useRef<ScrollViewInstance>(null);
@@ -52,7 +57,7 @@ function Shell() {
     <NavProvider value={{ push, pop, tab: goTab, route }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-          <Screen key={`${tab}-${stack.length}-${route.name}`} />
+          <ErrorBoundary key={`${tab}-${stack.length}-${route.name}`} onReset={pop}><Screen /></ErrorBoundary>
         </ScrollView>
       </KeyboardAvoidingView>
       <View style={s.bar}>

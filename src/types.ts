@@ -3,7 +3,7 @@ import { BillDeductions, Act } from './eng/works';
 import { StudyState } from './study';
 
 export interface Task { id: string; title: string; done: boolean }
-export interface Log { id: string; date: string; text: string; manpower: number; qty?: string }
+export interface Log { id: string; date: string; text: string; manpower: number; qty?: string; photos?: string[] }
 export interface Risk { id: string; title: string; prob: number; impact: number; plan?: string }
 export interface BoqItem { id: string; desc: string; unit: string; qty: number; estRate: number; myRate: number; doneQty: number }
 export interface Bill { id: string; no: number; date: string; cumGross: number; esc: number }
@@ -38,6 +38,10 @@ export interface AppState {
   v: 2;
   works: Work[]; bbs: BbsDoc[]; rates: RateDoc[];
   study: StudyState;
-  proxyUrl: string;
+  proxyUrl: string;          // server URL (v3 server or legacy proxy)
   name: string;
+  account: Account;
+  reminders: Reminders;
 }
+export interface Account { email: string; name: string; token: string; rev: number; lastSync: number; dirty: boolean }
+export interface Reminders { bids: boolean; study: boolean; hour: number; minute: number }

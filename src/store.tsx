@@ -1,13 +1,18 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Work } from './types';
 import { EMPTY_STUDY } from './study';
 import { DEFAULT_DED } from './eng/works';
+import * as API from './api';
 
 const KEY = 'civilone:v2';
 const OLD = 'civilone:v1';
-export const uid = () => Math.random().toString(36).slice(2, 10);
-const EMPTY: AppState = { v: 2, works: [], bbs: [], rates: [], study: EMPTY_STUDY, proxyUrl: '', name: '' };
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const EMPTY: AppState = {
+  v: 2, works: [], bbs: [], rates: [], study: EMPTY_STUDY, proxyUrl: '', name: '',
+  account: { email: '', name: '', token: '', rev: 0, lastSync: 0, dirty: false },
+  reminders: { bids: true, study: false, hour: 7, minute: 30 },
+};
 
 export function newWork(p: Partial<Work> = {}): Work {
   return {
@@ -28,7 +33,19 @@ export function newWork(p: Partial<Work> = {}): Work {
   };
 }
 
-/** v1 → v2 migration (tenders + projects become works) */
+/** Normalise any loaded/imported/synced object into a valid AppState (defensive against old or partial data) */
+export function normalize(s: any): AppState {
+  const o = s && typeof s === 'object' ? s : {};
+  return {
+    ...EMPTY, ...o, v: 2,
+    works: Array.isArray(o.works) ? o.works.map((w: Work) => newWork(w)) : [],
+    bbs: Array.isArray(o.bbs) ? o.bbs : [], rates: Array.isArray(o.rates) ? o.rates : [],
+    study: { ...EMPTY_STUDY, ...(o.study ?? {}), custom: Array.isArray(o.study?.custom) ? o.study.custom : [] },
+    account: { ...EMPTY.account, ...(o.account ?? {}) },
+    reminders: { ...EMPTY.reminders, ...(o.reminders ?? {}) },
+  };
+}
+
 function migrate(old: any): Partial<AppState> {
   const works: Work[] = [];
   (old.tenders ?? []).forEach((t: any) => {
@@ -41,44 +58,92 @@ function migrate(old: any): Partial<AppState> {
   return { works, proxyUrl: old.proxyUrl ?? '' };
 }
 
-interface Ctx { state: AppState; update: (fn: (s: AppState) => AppState) => void; ready: boolean }
-const StoreCtx = createContext<Ctx>({ state: EMPTY, update: () => {}, ready: false });
+export type SyncStatus = { state: 'idle' | 'syncing' | 'ok' | 'conflict' | 'error'; msg: string; server?: { data: API.SyncData | null; rev: number; updated?: number; device?: string } };
+interface Ctx {
+  state: AppState; ready: boolean; sync: SyncStatus;
+  update: (fn: (s: AppState) => AppState, opt?: { silent?: boolean }) => void;
+  syncNow: (mode?: 'auto' | 'keepLocal' | 'takeServer') => Promise<void>;
+}
+const StoreCtx = createContext<Ctx>({ state: EMPTY, ready: false, sync: { state: 'idle', msg: '' }, update: () => {}, syncNow: async () => {} });
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(EMPTY);
   const [ready, setReady] = useState(false);
+  const [sync, setSync] = useState<SyncStatus>({ state: 'idle', msg: '' });
   const latest = useRef(state);
   latest.current = state;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncing = useRef(false);
+
+  const persist = () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(latest.current)).catch(() => {}); }, 300);
+  };
+  const update = useCallback((fn: (s: AppState) => AppState, opt: { silent?: boolean } = {}) => {
+    let next = fn(latest.current);
+    if (!opt.silent && next.account.token && !next.account.dirty) next = { ...next, account: { ...next.account, dirty: true } };
+    latest.current = next;
+    setState(next);
+    persist();
+  }, []);
+
+  const syncNow = useCallback(async (mode: 'auto' | 'keepLocal' | 'takeServer' = 'auto') => {
+    const s = latest.current;
+    if (!s.account.token || !s.proxyUrl || syncing.current) return;
+    syncing.current = true;
+    setSync({ state: 'syncing', msg: 'Sync हो रहा है…' });
+    const apply = (data: API.SyncData, rev: number) => update((x) => normalize({ ...x, ...data, account: { ...x.account, rev, lastSync: Date.now(), dirty: false }, proxyUrl: x.proxyUrl, reminders: x.reminders }), { silent: true });
+    const mark = (rev: number) => update((x) => ({ ...x, account: { ...x.account, rev, lastSync: Date.now(), dirty: false } }), { silent: true });
+    try {
+      if (mode === 'takeServer') {
+        const r = await API.pull(s.proxyUrl, s.account.token);
+        if (r.data) apply(r.data, r.rev); else mark(r.rev);
+      } else if (mode === 'keepLocal' || s.account.dirty) {
+        const r = await API.push(s.proxyUrl, s.account.token, s.account.rev, API.syncable(s), mode === 'keepLocal');
+        if (r.conflict) {
+          setSync({ state: 'conflict', msg: 'दूसरे device पर भी बदलाव हुए हैं: चुनें कौन सा data रखना है', server: { data: r.data ?? null, rev: r.rev, updated: r.updated, device: r.device } });
+          syncing.current = false; return;
+        }
+        mark(r.rev);
+      } else {
+        const r = await API.pull(s.proxyUrl, s.account.token);
+        if (r.rev > s.account.rev && r.data) apply(r.data, r.rev); else mark(r.rev || s.account.rev);
+      }
+      setSync({ state: 'ok', msg: `Synced ${new Date().toLocaleTimeString()}` });
+    } catch (e) {
+      if (e instanceof API.ApiError && e.status === 401) update((x) => ({ ...x, account: { ...x.account, token: '' } }), { silent: true });
+      setSync({ state: 'error', msg: (e as Error).message });
+    }
+    syncing.current = false;
+  }, [update]);
 
   useEffect(() => {
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(KEY);
-        if (raw) {
-          const s = JSON.parse(raw);
-          setState({ ...EMPTY, ...s, study: { ...EMPTY_STUDY, ...(s.study ?? {}) }, works: (s.works ?? []).map((w: Work) => newWork(w)) });
-        } else {
+        if (raw) setState((latest.current = normalize(JSON.parse(raw))));
+        else {
           const old = await AsyncStorage.getItem(OLD);
-          if (old) setState({ ...EMPTY, ...migrate(JSON.parse(old)) });
+          if (old) setState((latest.current = normalize({ ...EMPTY, ...migrate(JSON.parse(old)) })));
         }
-      } catch { /* start fresh */ }
+      } catch { /* corrupted storage: start fresh rather than crash */ }
       setReady(true);
+      setTimeout(() => syncNow('auto'), 1500);
     })();
   }, []);
 
-  const update = (fn: (s: AppState) => AppState) => {
-    const next = fn(latest.current);
-    latest.current = next;
-    setState(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(latest.current)).catch(() => {}); }, 300);
-  };
-  return <StoreCtx.Provider value={{ state, update, ready }}>{children}</StoreCtx.Provider>;
+  // auto-sync 20 s after the last change while logged in
+  useEffect(() => {
+    if (!ready || !state.account.token || !state.account.dirty) return;
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => syncNow('auto'), 20000);
+  }, [state, ready]);
+
+  return <StoreCtx.Provider value={{ state, update, ready, sync, syncNow }}>{children}</StoreCtx.Provider>;
 }
 export const useStore = () => useContext(StoreCtx);
 
-/** Helper hook for one work */
 export function useWork(id: string) {
   const { state, update } = useStore();
   const work = state.works.find((w) => w.id === id);

@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Btn, Card, Chip, Chips, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T } from '../ui';
+import { Bar, Btn, Card, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { EXAM, EXAMS } from '../data/exams';
 import { SUBJECT, SUBJECTS, SubjectId } from '../data/subjects';
 import { QMAP, QUESTIONS, Question } from '../data/questions';
 import { CARDS } from '../data/flashcards';
-import { Attempt, buildMock, dueIds, practiceSet, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { allQuestions, Attempt, buildMock, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { aiMcq } from '../api';
+import { uid } from '../store';
+import { ActivityIndicator } from 'react-native';
 import { Bars } from '../charts';
 import { f } from '../eng/core';
 import { C } from '../theme';
@@ -34,7 +37,7 @@ export function StudyHome() {
       <Card>
         <Sub>Target exam</Sub>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set(() => ({ examId: e.id }))} />)}</View>
-        <Row><Half><Field label="Exam date (YYYY-MM-DD)" value={st.examDate} onChange={(v) => set(() => ({ examDate: v }))} /></Half><Half><NumField label="पढ़ाई घंटे/दिन" value={st.hoursPerDay} onChange={(v) => set(() => ({ hoursPerDay: v }))} /></Half></Row>
+        <Row><Half><DateField label="Exam date" value={st.examDate} onChange={(v) => set(() => ({ examDate: v }))} /></Half><Half><NumField label="पढ़ाई घंटे/दिन" value={st.hoursPerDay} onChange={(v) => set(() => ({ hoursPerDay: v }))} /></Half></Row>
       </Card>
       <Card>
         <Row>
@@ -63,8 +66,9 @@ export function StudyHome() {
       <View style={{ height: 10 }} />
       <Item icon="🗓" title="14-day adaptive plan" sub="Weak subjects × exam weight × spaced revisits" onPress={() => nav.push('plan')} />
       <Item icon="📊" title="Analytics & कमज़ोरियाँ" sub="Subject/topic accuracy, speed, mock trend" onPress={() => nav.push('analytics')} />
+      <Item icon="✨" title="AI से नए questions बनवाएँ" sub={`कमज़ोर topics पर unlimited practice · ${st.custom.length} saved`} onPress={() => nav.push('aigen')} />
       <Item icon="🃏" title="Formula flashcards" sub={`${CARDS.length} cards · याद रखने के लिए SRS`} onPress={() => nav.push('cards')} />
-      <Item icon="📚" title="Subjects, syllabus, books, IS codes" sub={`${SUBJECTS.length} subjects · ${QUESTIONS.length} MCQs`} onPress={() => nav.push('subjects')} />
+      <Item icon="📚" title="Subjects, syllabus, books, IS codes" sub={`${SUBJECTS.length} subjects · ${allQuestions(st).length} MCQs`} onPress={() => nav.push('subjects')} />
       <Item icon="🏛" title="सभी civil exams की जानकारी" sub={EXAMS.map((e) => e.short).join(' · ')} onPress={() => nav.push('exams')} />
       <Item icon="🔖" title="Bookmarked questions" sub={`${st.bookmarks.length} saved`} onPress={() => st.bookmarks.length && nav.push('quiz', { ids: st.bookmarks, title: 'Bookmarks' })} />
       <Item icon="🤖" title="AI tutor (doubt / answer writing)" sub="Proxy server ज़रूरी" onPress={() => nav.tab('ai', { name: 'tutor' })} />
@@ -101,7 +105,7 @@ export function QuizScreen() {
   const nav = useNav();
   const { st, set } = useStudy();
   const ids: string[] = nav.route.params?.ids ?? [];
-  const qs = ids.map((id) => QMAP[id]).filter(Boolean) as Question[];
+  const qs = ids.map((id) => qById(st, id)).filter(Boolean) as Question[];
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -285,7 +289,7 @@ export function SubjectsScreen() {
       <Header title="Subjects" onBack={nav.pop} />
       {SUBJECTS.map((s) => {
         const x = stats.find((y) => y.s === s.id);
-        return <Item key={s.id} icon={s.icon} title={s.name} sub={`${s.hi} · ${QUESTIONS.filter((q) => q.s === s.id).length} MCQ${x ? ` · mastery ${f(x.mastery * 100, 0)}%` : ''}`} onPress={() => nav.push('subject', { s: s.id })} />;
+        return <Item key={s.id} icon={s.icon} title={s.name} sub={`${s.hi} · ${allQuestions(st).filter((q) => q.s === s.id).length} MCQ${x ? ` · mastery ${f(x.mastery * 100, 0)}%` : ''}`} onPress={() => nav.push('subject', { s: s.id })} />;
       })}
     </View>
   );
@@ -355,7 +359,7 @@ export function AnalyticsScreen() {
       <Card>
         <T>कमज़ोर topics</T>
         {stats.flatMap((x) => x.weakTopics.map((w) => ({ ...w, s: x.s }))).sort((a, b) => a.acc - b.acc).slice(0, 10).map((w) => (
-          <Pressable key={w.s + w.t} onPress={() => nav.push('quiz', { ids: QUESTIONS.filter((q) => q.s === w.s && q.t === w.t).map((q) => q.id), title: w.t })}>
+          <Pressable key={w.s + w.t} onPress={() => nav.push('quiz', { ids: allQuestions(st).filter((q) => q.s === w.s && q.t === w.t).map((q) => q.id), title: w.t })}>
             <Row style={{ paddingVertical: 5 }}><Text style={{ flex: 1, color: C.ink }}>{SUBJECT[w.s].icon} {w.t}</Text><Text style={{ color: C.bad }}>{f(w.acc * 100, 0)}% ({w.n})</Text></Row>
           </Pressable>
         ))}
@@ -372,6 +376,60 @@ export function AnalyticsScreen() {
         {mocks.length === 0 ? <Sub>अभी कोई mock नहीं</Sub> : <Bars rows={mocks.slice(-8).map((m) => ({ label: new Date(m.at).toISOString().slice(5, 10), v: Math.max(0, (m.score / m.max) * 100) }))} />}
       </Card>
       <Btn small kind="danger" label="Progress reset करें" onPress={() => set(() => ({ attempts: [], srs: {}, mocks: [], studied: {} }))} />
+    </View>
+  );
+}
+
+export function AiGenScreen() {
+  const nav = useNav();
+  const { state } = useStore();
+  const { st, set } = useStudy();
+  const stats = subjectStats(st);
+  const exam = EXAM[st.examId] ?? EXAM.gate;
+  const subjects = stats.map((x) => x.s).filter((x) => !['gk', 'reason', 'ga'].includes(x));
+  const [sid, setSid] = useState<SubjectId>(subjects[0] ?? 'rcc');
+  const subj = SUBJECT[sid];
+  const weak = stats.find((x) => x.s === sid)?.weakTopics.map((w) => w.t) ?? [];
+  const [topic, setTopic] = useState<string>(weak[0] ?? subj.topics[0]);
+  const [count, setCount] = useState('5');
+  const [level, setLevel] = useState('Medium');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [newIds, setNewIds] = useState<string[]>([]);
+  const gen = async () => {
+    if (!state.account.token) { setMsg('पहले Settings में login करें'); return; }
+    setBusy(true); setMsg('');
+    try {
+      const r = await aiMcq(state.proxyUrl, state.account.token, { subject: subj.name, topic, count: Number(count), level: ['Easy', 'Medium', 'Hard'].indexOf(level) + 1, exam: exam.name });
+      const items: Question[] = r.items.map((x) => ({ id: `ai-${uid()}`, s: sid, t: topic, d: (['Easy', 'Medium', 'Hard'].indexOf(level) + 1) as 1 | 2 | 3, q: x.q, o: x.o, a: x.a, e: x.e }));
+      set((s) => ({ custom: [...(s.custom ?? []), ...items].slice(-1500) }));
+      setNewIds(items.map((x) => x.id));
+      setMsg(`✅ ${items.length} नए questions जुड़े · आज ${r.left} AI requests बाकी`);
+    } catch (e) { setMsg(`⚠ ${(e as Error).message}`); }
+    setBusy(false);
+  };
+  return (
+    <View>
+      <Header title="AI question generator" sub={`${exam.short} level · आपकी कमज़ोरी पर`} onBack={nav.pop} />
+      <Card>
+        <T>Subject</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{subjects.map((x) => <Chip key={x} label={`${SUBJECT[x].icon} ${SUBJECT[x].name.split(' ')[0]}`} active={sid === x} onPress={() => { setSid(x); setTopic(SUBJECT[x].topics[0]); }} />)}</View>
+        <T>Topic {weak.length ? '(⚠ = कमज़ोर)' : ''}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{subj.topics.map((t) => <Chip key={t} label={`${weak.includes(t) ? '⚠ ' : ''}${t}`} active={topic === t} onPress={() => setTopic(t)} />)}</View>
+        <Row><Half><Sub>Questions</Sub><Chips options={['5', '10']} value={count} onChange={setCount} /></Half><Half><Sub>Level</Sub><Chips options={['Easy', 'Medium', 'Hard']} value={level} onChange={setLevel} /></Half></Row>
+        <Btn label={busy ? 'बना रहा हूँ…' : '✨ Generate'} onPress={gen} disabled={busy} />
+        {busy && <ActivityIndicator color={C.brand} style={{ marginTop: 8 }} />}
+        {!!msg && <Sub style={{ marginTop: 8 }}>{msg}</Sub>}
+        {newIds.length > 0 && <Btn kind="good" label="अभी practice करें" onPress={() => nav.push('quiz', { ids: newIds, title: topic })} />}
+        <Note>AI questions server पर format के लिए जाँचे जाते हैं, फिर भी कोई गलत लगे तो standard book से मिलाएँ।</Note>
+      </Card>
+      {st.custom.length > 0 && (
+        <Card>
+          <T>Saved AI questions</T>
+          <Bars suffix="" max={Math.max(...SUBJECTS.map((x) => st.custom.filter((q) => q.s === x.id).length), 1)} rows={SUBJECTS.filter((x) => st.custom.some((q) => q.s === x.id)).map((x) => ({ label: x.name, v: st.custom.filter((q) => q.s === x.id).length }))} />
+          <Btn small kind="danger" label="सभी AI questions हटाएँ" onPress={() => set(() => ({ custom: [] }))} />
+        </Card>
+      )}
     </View>
   );
 }

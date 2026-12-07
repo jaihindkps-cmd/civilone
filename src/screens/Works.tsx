@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { Bar, Btn, Card, Check, Chip, Chips, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T } from '../ui';
+import { Bar, Btn, Card, Check, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T } from '../ui';
+import { Image, Alert } from 'react-native';
+import { workReportPdf, raBillPdf } from '../pdf';
+import { takePhoto, deletePhoto } from '../device';
 import { useNav } from '../nav';
 import { newWork, useStore, useWork, uid } from '../store';
 import { STAGES, ToolId, cubeSamples, QUALITY_TESTS } from '../data/lifecycle';
@@ -91,7 +94,7 @@ export function WorkDetail() {
   const alerts = workAlerts(w);
   return (
     <View>
-      <Header title={w.name} sub={w.client} onBack={nav.pop} />
+      <Header title={w.name} sub={w.client} onBack={nav.pop} right={<Btn small kind="ghost" label="📄 Report" onPress={() => workReportPdf(w).catch((e) => Alert.alert('PDF', String(e?.message ?? e)))} />} />
       <Card>
         <Row>
           <Stat label="Estimate" value={inr(w.estimate)} />
@@ -218,7 +221,7 @@ function Nit({ w, patch }: TP) {
       <Row><Half><NumField label="Estimated cost ₹" value={w.estimate} onChange={(v) => patch({ estimate: v })} /></Half><Half><NumField label="EMD ₹" value={w.emd} onChange={(v) => patch({ emd: v })} /></Half></Row>
       {w.estimate > 0 && !w.emd && <Btn small kind="ghost" label={`EMD 2% = ${inr(w.estimate * 0.02)} भरें (NIT से मिलाएँ)`} onPress={() => patch({ emd: Math.round(w.estimate * 0.02) })} />}
       <Row><Half><NumField label="Tender fee ₹" value={w.fee} onChange={(v) => patch({ fee: v })} /></Half><Half><NumField label="Completion period (months)" value={w.periodMonths} onChange={(v) => patch({ periodMonths: v })} /></Half></Row>
-      <Field label="Bid due date (YYYY-MM-DD)" value={w.bidDue} onChange={(v) => patch({ bidDue: v })} />
+      <DateField label="Bid due date" value={w.bidDue} onChange={(v) => patch({ bidDue: v })} />
       <Row><Half><NumField label="LD rate %" value={w.ldRate} onChange={(v) => patch({ ldRate: v })} /></Half><Half><NumField label="LD cap %" value={w.ldCap} onChange={(v) => patch({ ldCap: v })} /></Half></Row>
       <Chips options={['day', 'week', 'month']} value={w.ldPer} onChange={(v) => patch({ ldPer: v as Work['ldPer'] })} />
       <Row><Half><NumField label="Security deposit %" value={w.ded.sdPct} onChange={(v) => patch((x) => ({ ded: { ...x.ded, sdPct: v } }))} /></Half><Half><NumField label="GST on works %" value={w.gstWorks} onChange={(v) => patch({ gstWorks: v })} /></Half></Row>
@@ -350,7 +353,7 @@ function Evm({ w, patch }: TP) {
     <View>
       <Card>
         <NumField label="Contract value ₹" value={w.contractValue} onChange={(v) => patch({ contractValue: v })} />
-        <Row><Half><Field label="Start (YYYY-MM-DD)" value={w.start} onChange={(v) => patch({ start: v })} /></Half><Half><Field label="End (stipulated)" value={w.end} onChange={(v) => patch({ end: v })} /></Half></Row>
+        <Row><Half><DateField label="Start" value={w.start} onChange={(v) => patch({ start: v })} /></Half><Half><DateField label="End (stipulated)" value={w.end} onChange={(v) => patch({ end: v })} /></Half></Row>
         <Row><Half><NumField label="Physical progress %" value={w.actualPct} onChange={(v) => patch({ actualPct: Math.min(100, v) })} /></Half><Half><NumField label="Actual cost to date ₹" value={w.spent} onChange={(v) => patch({ spent: v })} /></Half></Row>
       </Card>
       <Card>
@@ -365,14 +368,23 @@ function Evm({ w, patch }: TP) {
 }
 function Dpr({ w, patch }: TP) {
   const [text, setText] = useState(''); const [men, setMen] = useState(0); const [qty, setQty] = useState(''); const [task, setTask] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const add = async (cam: boolean) => { try { const u = await takePhoto(cam); if (u) setPhotos((p) => [...p, u]); } catch (e) { Alert.alert('Photo', (e as Error).message); } };
   return (
     <View>
       <Card>
         <H>Daily Progress Report</H>
         <Field label="आज का काम" value={text} onChange={setText} multiline placeholder="जैसे: Slab casting GF grid A–C, 28 m³ M25" />
         <Row><Half><NumField label="Manpower" value={men} onChange={setMen} /></Half><Half><Field label="Quantity (optional)" value={qty} onChange={setQty} /></Half></Row>
-        <Btn label="Save DPR" onPress={() => { if (!text.trim()) return; patch((x) => ({ logs: [{ id: uid(), date: new Date().toISOString().slice(0, 10), text: text.trim(), manpower: men, qty }, ...x.logs] })); setText(''); setMen(0); setQty(''); }} />
-        {w.logs.slice(0, 10).map((l) => <Sub key={l.id} style={{ marginTop: 6 }}>{l.date} · {l.manpower} लोग{l.qty ? ` · ${l.qty}` : ''} · {l.text}</Sub>)}
+        <Row><Half><Btn small kind="ghost" label="📷 Camera" onPress={() => add(true)} /></Half><Half><Btn small kind="ghost" label="🖼 Gallery" onPress={() => add(false)} /></Half></Row>
+        {photos.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 70, height: 70, borderRadius: 8, marginRight: 6, marginBottom: 6 }} />)}</View>}
+        <Btn label="Save DPR" onPress={() => { if (!text.trim() && !photos.length) return; patch((x) => ({ logs: [{ id: uid(), date: new Date().toISOString().slice(0, 10), text: text.trim(), manpower: men, qty, photos }, ...x.logs] })); setText(''); setMen(0); setQty(''); setPhotos([]); }} />
+        {w.logs.slice(0, 10).map((l) => (
+          <View key={l.id} style={{ marginTop: 8, borderTopWidth: 1, borderColor: C.line, paddingTop: 6 }}>
+            <Row style={{ justifyContent: 'space-between' }}><Sub style={{ flex: 1 }}>{l.date} · {l.manpower} लोग{l.qty ? ` · ${l.qty}` : ''} · {l.text}</Sub><Text style={{ color: C.bad }} onPress={() => { (l.photos ?? []).forEach(deletePhoto); patch((x) => ({ logs: x.logs.filter((y) => y.id !== l.id) })); }}>✕</Text></Row>
+            {!!l.photos?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{l.photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 56, height: 56, borderRadius: 6, marginRight: 5, marginTop: 4 }} />)}</View>}
+          </View>
+        ))}
         {w.logs.length > 0 && <Btn small kind="ghost" label="📤 Share last 7 days" onPress={() => Share.share({ message: `${w.name}: DPR\n${w.logs.slice(0, 7).map((l) => `${l.date}: ${l.text} (${l.manpower} लोग${l.qty ? `, ${l.qty}` : ''})`).join('\n')}` })} />}
       </Card>
       <Card>
@@ -433,7 +445,7 @@ function RaBills({ w, patch }: TP) {
           <Card key={b.id}>
             <Row style={{ justifyContent: 'space-between' }}><T>RA Bill {b.no} · {b.date}</T><Pressable onPress={() => patch((x) => ({ bills: x.bills.filter((y) => y.id !== b.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
             <Result rows={[['This bill (gross + esc.)', inr(r.gross)], ['GST', inr(r.gst)], ['Invoice value', inr(r.invoice)], ['Total deductions', inr(r.totalDed)], ['Net payable', inr(r.net)]]} />
-            <Btn small kind="ghost" label="📤 Share" onPress={() => Share.share({ message: msg })} />
+            <Row><Half><Btn small kind="ghost" label="📤 Share" onPress={() => Share.share({ message: msg })} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => raBillPdf(w, b.id).catch(() => {})} /></Half></Row>
           </Card>
         );
       })}
@@ -470,8 +482,8 @@ function Ld({ w, patch }: TP) {
   const r = WK.ld(w.contractValue || w.estimate, net, w.ldRate, w.ldPer, w.ldCap);
   return (
     <Card>
-      <Field label="Stipulated completion (YYYY-MM-DD)" value={w.end} onChange={(v) => patch({ end: v })} />
-      <Field label="Actual completion (खाली = आज)" value={w.completedOn} onChange={(v) => patch({ completedOn: v })} />
+      <DateField label="Stipulated completion" value={w.end} onChange={(v) => patch({ end: v })} />
+      <DateField label="Actual completion (खाली = आज)" value={w.completedOn} onChange={(v) => patch({ completedOn: v })} />
       <Row><Half><NumField label="LD rate %" value={w.ldRate} onChange={(v) => patch({ ldRate: v })} /></Half><Half><NumField label="Cap %" value={w.ldCap} onChange={(v) => patch({ ldCap: v })} /></Half></Row>
       <Chips options={['day', 'week', 'month']} value={w.ldPer} onChange={(v) => patch({ ldPer: v as Work['ldPer'] })} />
       <Result ok={net === 0} rows={[['Total delay', `${Number.isFinite(delay) ? delay : 0} दिन`], ['Hindrance days (register से)', `${hind} दिन`], ['Net delay (contractor के खाते)', `${net} दिन`], ['LD (uncapped)', inr(r.raw)], ['LD payable', `${inr(r.ld)}${r.capped ? ' (cap लगा)' : ''}`]]} />
@@ -493,7 +505,7 @@ function Eot({ w, patch }: TP) {
     <View>
       <Card>
         <H>Hindrance register</H>
-        <Row><Half><Field label="From (YYYY-MM-DD)" value={h.from} onChange={(v) => setH({ ...h, from: v })} /></Half><Half><Field label="To" value={h.to} onChange={(v) => setH({ ...h, to: v })} /></Half></Row>
+        <Row><Half><DateField label="From" value={h.from} onChange={(v) => setH({ ...h, from: v })} /></Half><Half><DateField label="To" value={h.to} onChange={(v) => setH({ ...h, to: v })} /></Half></Row>
         <Field label="कारण" value={h.text} onChange={(v) => setH({ ...h, text: v })} placeholder="Drawing नहीं मिली / site पर अतिक्रमण / भारी वर्षा" />
         <Btn label="+ Hindrance" onPress={() => { if (!h.from || !h.text) return; patch((x) => ({ hindrances: [...x.hindrances, { ...h, id: uid() }] })); setH({ from: '', to: '', text: '' }); }} />
       </Card>

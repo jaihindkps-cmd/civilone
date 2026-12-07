@@ -10,6 +10,7 @@ import { Act, cpm } from '../eng/works';
 import { f, inr, num } from '../eng/core';
 import { BeamSketch, Diagram, TrussDraw } from '../charts';
 import { C } from '../theme';
+import { bbsPdf, calcPdf, ratePdf } from '../pdf';
 
 export function CalcHome() {
   const nav = useNav();
@@ -75,7 +76,7 @@ export function CalcForm() {
         <H>Result</H>
         <Result rows={out.rows} ok={out.ok} />
         {out.notes?.map((n) => <Note key={n}>• {n}</Note>)}
-        <Btn kind="ghost" small label="📤 Share result" onPress={share} />
+        <Row><Half><Btn kind="ghost" small label="📤 Share" onPress={share} /></Half><Half><Btn kind="ghost" small label="📄 PDF" onPress={() => calcPdf(def.title, def.inputs.map((i) => [i.label, v[i.k]] as [string, string]), out.rows, out.notes).catch(() => {})} /></Half></Row>
       </Card>
       <Note>Preliminary result: final design हमेशा current IS/IRC code और licensed engineer की जाँच से।</Note>
     </View>
@@ -119,7 +120,7 @@ export function BbsDocScreen() {
   return (
     <View>
       <Header title={doc.name} sub={`कुल ${f(r.totalKg, 1)} kg steel`} onBack={nav.pop}
-        right={<Btn small kind="ghost" label="📤 CSV" onPress={() => Share.share({ message: bbsCsv(doc.rows), title: `${doc.name}.csv` })} />} />
+        right={<Row><Btn small kind="ghost" label="CSV" onPress={() => Share.share({ message: bbsCsv(doc.rows), title: `${doc.name}.csv` })} /><Btn small kind="ghost" label="PDF" onPress={() => bbsPdf(doc).catch(() => {})} /></Row>} />
       <Card>
         <H>Bar जोड़ें</H>
         <Sub>Shape</Sub>
@@ -209,6 +210,7 @@ export function RateDocScreen() {
             </Row>
           ))}
           <Result rows={[['Material', inr(r.mat)], ['Labour', inr(r.lab)], ['Machinery', inr(r.mach)], ['T&P (1% labour)', inr(r.tp)], ['Water charges (1%)', inr(r.water)], [`Profit + OH (${doc.ohp}%)`, inr(r.ohp)], ['Total', inr(r.total)], [`Rate per ${doc.unit}`, inr(r.perUnit)]]} />
+          <Btn small kind="ghost" label="📄 PDF" onPress={() => ratePdf(doc).catch(() => {})} />
           <Btn small kind="ghost" label="📤 Share" onPress={() => Share.share({ message: `${doc.name}\n${doc.lines.map((l) => `${l.kind}: ${l.name} ${l.qty} ${l.unit} @ ₹${l.rate} = ${inr(l.qty * l.rate)}`).join('\n')}\nRate per ${doc.unit}: ${inr(r.perUnit)}` })} />
         </Card>
       )}

@@ -1,4 +1,4 @@
-# CivilOne v2 — Civil Engineer का one-stop app
+# CivilOne v3 — Civil Engineer का one-stop app
 
 Tender से Completion Certificate तक · 50+ engineering calculators · हर civil exam की adaptive तैयारी · AI documents & tutor.
 
@@ -6,7 +6,7 @@ Tender से Completion Certificate तक · 50+ engineering calculators · �
 1. `npm install`
 2. `npx expo start` → फ़ोन पर Expo Go से QR scan
 3. Tests: `npm test` (77 engineering checks textbook मानों से)
-4. AI (optional): `ANTHROPIC_API_KEY=... npm run proxy` → app के AI tab में proxy URL डालें। `APP_TOKEN` से proxy सुरक्षित कर सकते हैं।
+4. Server (optional, cloud sync + AI): `JWT_SECRET=<random> ANTHROPIC_API_KEY=... npm run server` → app में ⚙️ Settings → Server URL → account बनाएँ।
 5. Play Store build: `npx eas build -p android` (EAS account ज़रूरी)
 
 ## Modules
@@ -30,3 +30,19 @@ Login + cloud sync/team sharing, PDF export, MCQ bank का विस्ता�
 फ़ोन पर: repo → Releases → latest → `CivilOne-vN.apk` → install (Unknown apps की अनुमति दें)।
 Actions tab से "Build Android APK" → Run workflow से manually भी चला सकते हैं।
 Note: APK debug key से signed है (sideload के लिए ठीक)। Play Store के लिए अपनी upload keystore बनाएँ।
+
+## v3 में नया
+- **Backend v3** (`server/`, zero npm dependencies, Node 22+): email/password accounts (scrypt), signed tokens, cloud sync with revision-based conflict detection, server-owned AI prompts, AI MCQ generator with JSON validation, per-user daily AI quota, per-IP rate limit, SQLite storage, Dockerfile + `render.yaml`. Tests: `npm run test:server`.
+- **Cloud sync**: कई फ़ोन पर वही data; बदलाव 20 s में auto-sync; conflict होने पर चुनें (इस फ़ोन / server)।
+- **Backup/restore**: पूरा data एक JSON file में (बिना internet)।
+- **PDF reports**: Work report (photos सहित), RA bill abstract, BBS, rate analysis, calculator results, AI documents।
+- **Site photos** DPR में (camera/gallery)।
+- **Reminders**: bid due / completion date (3 और 1 दिन पहले), रोज़ पढ़ाई।
+- **AI question generator**: कमज़ोर topic पर नए MCQs, practice/mock/SRS में अपने-आप शामिल।
+- **Robustness**: हर screen पर error boundary, validated date fields, corrupted-storage recovery, request timeouts।
+
+## Server deploy (Render उदाहरण)
+1. Render → New → Blueprint → यह repo चुनें (`render.yaml`)।
+2. `ANTHROPIC_API_KEY` डालें (JWT_SECRET अपने-आप बनता है)।
+3. Deploy के बाद URL (जैसे `https://civilone-server.onrender.com`) app → Settings में डालें।
+Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v civdata:/data -e JWT_SECRET=... -e ANTHROPIC_API_KEY=... civilone-server`

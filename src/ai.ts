@@ -5,6 +5,7 @@
 import { Work } from './types';
 import { inr } from './eng/core';
 import { STAGES } from './data/lifecycle';
+import { aiChat } from './api';
 
 export type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -17,8 +18,13 @@ export const TUTOR_SYSTEM = `You are CivilOne Tutor, a top civil-engineering pro
 Explain step by step in simple Hindi-English mix, show formulas with units, give a small numerical example, mention relevant IS/IRC code clauses only if sure (else say "verify in code"), and end with 2 quick self-check questions.
 For answer-writing evaluation: give marks out of the stated maximum, strengths, missing points, and a model answer outline.`;
 
-export async function chat(proxyUrl: string, system: string, messages: Msg[]): Promise<{ text: string; ok: boolean }> {
+/** Logged in → server v3 (server-owned prompts, quota). Otherwise → legacy /api/claude proxy. */
+export async function chat(proxyUrl: string, system: string, messages: Msg[], token = ''): Promise<{ text: string; ok: boolean; error?: string }> {
   if (!proxyUrl.trim()) return { text: '', ok: false };
+  if (token) {
+    try { const r = await aiChat(proxyUrl, token, system === DOC_SYSTEM ? 'doc' : 'tutor', messages); return { text: r.text, ok: !!r.text }; }
+    catch (e) { return { text: '', ok: false, error: (e as Error).message }; }
+  }
   try {
     const res = await fetch(proxyUrl.replace(/\/$/, '') + '/api/claude', {
       method: 'POST', headers: { 'content-type': 'application/json' },

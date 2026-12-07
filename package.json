@@ -7,12 +7,20 @@
     "start": "expo start",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "proxy": "node server/proxy.js",
-    "test": "tsx tests/engine.test.ts"
+    "proxy": "node server/index.js",
+    "test": "tsx tests/engine.test.ts",
+    "server": "node server/index.js",
+    "test:server": "node server/test.js"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "^58.1.1",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
+    "expo-notifications": "~58.1.11",
+    "expo-print": "~58.0.9",
+    "expo-sharing": "~58.0.24",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
     "react-native": "0.88.1",

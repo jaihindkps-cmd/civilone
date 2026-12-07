@@ -11,10 +11,14 @@ export interface StudyState {
   attempts: Attempt[]; srs: Record<string, SrsItem>; mocks: MockResult[];
   studied: Record<string, number>;   // 'YYYY-MM-DD' → minutes
   bookmarks: string[];
+  custom: Question[];                // AI-generated questions
 }
-export const EMPTY_STUDY: StudyState = { examId: 'gate', examDate: '', hoursPerDay: 4, offDay: -1, attempts: [], srs: {}, mocks: [], studied: {}, bookmarks: [] };
+export const EMPTY_STUDY: StudyState = { examId: 'gate', examDate: '', hoursPerDay: 4, offDay: -1, attempts: [], srs: {}, mocks: [], studied: {}, bookmarks: [], custom: [] };
 
 const DAY = 86400000;
+/** Built-in bank + user's AI-generated questions */
+export const allQuestions = (st: StudyState): Question[] => (st.custom?.length ? [...QUESTIONS, ...st.custom] : QUESTIONS);
+export const qById = (st: StudyState, id: string): Question | undefined => QUESTIONS.find((q) => q.id === id) ?? st.custom?.find((q) => q.id === id);
 export const today = () => new Date().toISOString().slice(0, 10);
 
 /** SM-2 update. quality 0–5 */
@@ -42,7 +46,7 @@ export function subjectStats(st: StudyState): SubjectStat[] {
   return examWeights(exam).map(([s, weight]) => {
     const recent = st.attempts.filter((a) => a.s === s).slice(-60);
     const correct = recent.filter((a) => a.ok).length, attempts = recent.length;
-    const bank = QUESTIONS.filter((q) => q.s === s).length || 1;
+    const bank = allQuestions(st).filter((q) => q.s === s).length || 1;
     const distinct = new Set(st.attempts.filter((a) => a.s === s).map((a) => a.qid)).size;
     const coverage = Math.min(1, distinct / bank);
     const acc = attempts ? correct / attempts : 0;
@@ -127,10 +131,10 @@ export function buildMock(st: StudyState, count?: number): Question[] {
   const tot = weights.reduce((s, x) => s + x.w, 0) || 1;
   weights.forEach(({ s, w }) => {
     const k = Math.round((n * w) / tot);
-    const qs = shuffle(QUESTIONS.filter((q) => q.s === s)).slice(0, k);
+    const qs = shuffle(allQuestions(st).filter((q) => q.s === s)).slice(0, k);
     qs.forEach((q) => { pool.push(q); used.add(q.id); });
   });
-  const extra = shuffle(QUESTIONS.filter((q) => !used.has(q.id) && exam.weights[q.s] !== undefined));
+  const extra = shuffle(allQuestions(st).filter((q) => !used.has(q.id) && exam.weights[q.s] !== undefined));
   while (pool.length < n && extra.length) pool.push(extra.pop()!);
   return shuffle(pool).slice(0, n);
 }
@@ -149,7 +153,8 @@ export function shuffle<T>(a: T[]): T[] {
 export function practiceSet(st: StudyState, s: SubjectId | 'smart', n = 10): Question[] {
   const due = new Set(dueIds(st.srs));
   const seen = new Set(st.attempts.map((a) => a.qid));
-  const pool = s === 'smart' ? QUESTIONS.filter((q) => (EXAM[st.examId]?.weights ?? {})[q.s] !== undefined) : QUESTIONS.filter((q) => q.s === s);
+  const all = allQuestions(st);
+  const pool = s === 'smart' ? all.filter((q) => (EXAM[st.examId]?.weights ?? {})[q.s] !== undefined) : all.filter((q) => q.s === s);
   const stats = subjectStats(st);
   const weakT = new Set(stats.flatMap((x) => x.weakTopics.map((w) => `${x.s}|${w.t}`)));
   const rank = (q: Question) => (due.has(q.id) ? 0 : weakT.has(`${q.s}|${q.t}`) ? 1 : !seen.has(q.id) ? 2 : 3) + Math.random() * 0.9;

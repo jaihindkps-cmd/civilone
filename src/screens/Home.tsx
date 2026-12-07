@@ -24,11 +24,13 @@ export default function Home() {
   return (
     <View>
       <Card style={{ backgroundColor: C.brand, borderColor: C.brand }}>
+        <Pressable onPress={() => nav.push('settings')} style={{ position: 'absolute', right: 12, top: 10, zIndex: 2 }} hitSlop={10}><Text style={{ fontSize: 22 }}>⚙️</Text></Pressable>
         <Text style={{ color: '#DCE5FF' }}>{hr < 12 ? 'सुप्रभात' : hr < 17 ? 'नमस्ते' : 'शुभ संध्या'}{state.name ? `, ${state.name}` : ''} 👷</Text>
         <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 2 }}>CivilOne</Text>
         <Text style={{ color: '#DCE5FF', marginTop: 2 }}>Tender से CC तक · 50+ calculators · हर civil exam</Text>
       </Card>
       {!state.name && <Card><Field label="आपका नाम (optional)" value={state.name} onChange={(v) => update((s) => ({ ...s, name: v }))} /></Card>}
+      {!state.account.token && state.works.length + state.study.attempts.length > 5 && <Pressable onPress={() => nav.push('settings')}><Card style={{ backgroundColor: '#FFF8E6', borderColor: '#FFE3A3' }}><Sub>💾 आपका data सिर्फ़ इस फ़ोन में है। Backup लें या login करके cloud sync चालू करें ›</Sub></Card></Pressable>}
 
       <Card>
         <H>🏗 Works</H>

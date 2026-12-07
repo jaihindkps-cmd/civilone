@@ -117,3 +117,40 @@ const s = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.line },
   itemT: { fontSize: 15, fontWeight: '700', color: C.ink },
 });
+
+/** Date input with validation and quick buttons (YYYY-MM-DD) */
+export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const valid = !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)));
+  const shift = (days: number) => { const base = valid && value ? Date.parse(value) : Date.now(); onChange(new Date(base + days * 864e5).toISOString().slice(0, 10)); };
+  return (
+    <View style={{ marginBottom: 10 }}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput value={value} onChangeText={(t) => onChange(t.replace(/[^\d-]/g, '').slice(0, 10))} placeholder="YYYY-MM-DD" placeholderTextColor="#9AA3B5" keyboardType="numbers-and-punctuation"
+        style={[s.input, !valid && { borderColor: C.bad }]} />
+      {!valid && <Text style={{ color: C.bad, fontSize: 11, marginTop: 2 }}>फ़ॉर्मेट YYYY-MM-DD रखें</Text>}
+      <View style={{ flexDirection: 'row', marginTop: 4 }}>
+        {[['आज', 0], ['+7', 7], ['+30', 30], ['−1', -1]].map(([l, d]) => (
+          <Pressable key={String(l)} onPress={() => (d === 0 ? onChange(new Date().toISOString().slice(0, 10)) : shift(d as number))} style={{ paddingHorizontal: 8, paddingVertical: 3, marginRight: 6, borderRadius: 8, backgroundColor: '#EEF2FF' }}>
+            <Text style={{ fontSize: 11, color: C.brand, fontWeight: '700' }}>{l}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Keeps one broken screen from crashing the whole app */
+export class ErrorBoundary extends React.Component<{ children: React.ReactNode; onReset: () => void }, { err: Error | null }> {
+  state = { err: null as Error | null };
+  static getDerivedStateFromError(err: Error) { return { err }; }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <View style={[s.card, { borderColor: C.bad }]}>
+        <Text style={s.h}>⚠️ यह screen खुल नहीं पाई</Text>
+        <Text style={s.sub}>आपका data सुरक्षित है। वापस जाकर फिर कोशिश करें।{'\n'}{String(this.state.err.message).slice(0, 200)}</Text>
+        <Btn label="वापस जाएँ" onPress={() => { this.setState({ err: null }); this.props.onReset(); }} />
+      </View>
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Share, Text, View } from 'react-native';
-import { Btn, Card, Chip, Chips, Field, H, Header, Item, Note, Sub, T } from '../ui';
+import { Btn, Card, Chip, Chips, Field, H, Half, Header, Item, Note, Row, Sub, T } from '../ui';
+import { textPdf } from '../pdf';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { chat, DOC_KINDS, DOC_SYSTEM, Msg, offlineDoc, TUTOR_SYSTEM, workContext } from '../ai';
@@ -8,18 +9,15 @@ import { C } from '../theme';
 
 export function AiHome() {
   const nav = useNav();
-  const { state, update } = useStore();
+  const { state } = useStore();
   return (
     <View>
       <Header title="AI Assistant" sub={state.proxyUrl ? '🟢 AI server जुड़ा है' : '⚪ Offline: templates चलेंगे'} />
       <Item icon="📝" title="Documents generator" sub={`${DOC_KINDS.length} प्रकार: MoM, EOT, RFI, claims, letters, reports…`} onPress={() => nav.push('docgen')} />
       <Item icon="🎓" title="AI tutor: doubt solving" sub="किसी भी civil topic पर step-by-step" onPress={() => nav.push('tutor')} />
       <Item icon="✍️" title="Answer writing review (ESE/IAS mains)" sub="आपका उत्तर → marks, कमियाँ, model outline" onPress={() => nav.push('tutor', { mode: 'answer' })} />
-      <Card>
-        <H>AI server setup</H>
-        <Sub>1. किसी computer/server पर: ANTHROPIC_API_KEY=… node server/proxy.js{'\n'}2. उसका URL यहाँ डालें (जैसे http://192.168.1.5:8787 या आपका HTTPS domain){'\n'}API key कभी app के अंदर न रखें।</Sub>
-        <Field label="Proxy URL" value={state.proxyUrl} onChange={(v) => update((s) => ({ ...s, proxyUrl: v.trim() }))} placeholder="https://…" />
-      </Card>
+      <Item icon="⚙️" title="Server, login और sync" sub={state.account.token ? `✅ ${state.account.email}` : 'Server URL और account यहाँ set करें'} onPress={() => nav.tab('home', { name: 'settings' })} />
+      <Note>Login होने पर AI server के secure prompts और आपकी daily limit के साथ चलता है।</Note>
     </View>
   );
 }
@@ -38,9 +36,9 @@ export function DocGen() {
   const run = async () => {
     const ctx = workContext(work);
     setBusy(true);
-    const r = await chat(state.proxyUrl, DOC_SYSTEM, [{ role: 'user', content: `Document type: ${kind}\n\nProject data:\n${ctx || '(none)'}\n\nMy notes:\n${input || '(none)'}` }]);
+    const r = await chat(state.proxyUrl, DOC_SYSTEM, [{ role: 'user', content: `Document type: ${kind}\n\nProject data:\n${ctx || '(none)'}\n\nMy notes:\n${input || '(none)'}` }], state.account.token);
     if (r.ok) { setOut(r.text); setNote('AI draft: भेजने से पहले तथ्य, तारीखें और राशि जाँचें'); }
-    else { setOut(offlineDoc(kind, input, ctx)); setNote(state.proxyUrl ? '⚠ AI server नहीं मिला: offline template' : 'Offline template ([__] भरें)'); }
+    else { setOut(offlineDoc(kind, input, ctx)); setNote(r.error ? `⚠ ${r.error}: offline template` : state.proxyUrl ? '⚠ AI server नहीं मिला: offline template' : 'Offline template ([__] भरें)'); }
     setBusy(false);
   };
   return (
@@ -58,7 +56,7 @@ export function DocGen() {
         <Card>
           <Sub>{note}</Sub>
           <Text selectable style={{ marginTop: 8, color: C.ink, lineHeight: 21 }}>{out}</Text>
-          <Btn small kind="ghost" label="📤 Share / copy" onPress={() => Share.share({ message: out })} />
+          <Row><Half><Btn small kind="ghost" label="📤 Share / copy" onPress={() => Share.share({ message: out })} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => textPdf(kind, out).catch(() => {})} /></Half></Row>
         </Card>
       )}
     </View>
@@ -77,8 +75,8 @@ export function Tutor() {
     if (!text.trim()) return;
     const next: Msg[] = [...msgs, { role: 'user', content: text }];
     setMsgs(next); setInput(''); setBusy(true);
-    const r = await chat(state.proxyUrl, TUTOR_SYSTEM, next);
-    setMsgs([...next, { role: 'assistant', content: r.ok ? r.text : state.proxyUrl ? '⚠ AI server से जवाब नहीं मिला। URL/नेटवर्क जाँचें।' : 'AI tutor के लिए AI tab में proxy URL डालें। तब तक: Study → Subjects में notes, flashcards और explanations देखें।' }]);
+    const r = await chat(state.proxyUrl, TUTOR_SYSTEM, next, state.account.token);
+    setMsgs([...next, { role: 'assistant', content: r.ok ? r.text : r.error ? `⚠ ${r.error}` : state.proxyUrl ? '⚠ AI server से जवाब नहीं मिला। URL/नेटवर्क जाँचें।' : 'AI tutor के लिए AI tab में proxy URL डालें। तब तक: Study → Subjects में notes, flashcards और explanations देखें।' }]);
     setBusy(false);
   };
   return (
