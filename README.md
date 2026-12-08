@@ -56,3 +56,8 @@ Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v ci
 - **GS subjects**: Polity, History, Geography, Economy, Environment, Science & Tech with 75 MCQs; new exam “IAS Prelims” with weighted mocks (+2/−⅔).
 - **44 full offline lessons** (Hinglish, worked examples) for the highest-yield civil chapters; any AI lecture can be saved to its chapter for offline reading.
 - **Certificates**: subject completion (80% chapters + 60% test) and mock score certificates as PDF (self-assessment, not accredited).
+
+## v3.5 — Every chapter readable offline, exam analysis
+- **All 348 Library chapters have offline lessons** (B.Tech/Diploma core, M.Tech specializations, PhD, MBA, IAS optional & GS roadmap, ESE GS, IS/IRC codes, site handbook): concept, key points, worked example, exam angle.
+- **Exam analysis screen** (Study → 🎯): subject weightage for GATE/ESE/SSC JE/State exams, your priority list (weight × weakness), ~120 most-repeated concepts with ★ frequency, direct links to lessons and practice, one-attempt method.
+- **512 MCQs** (+172 new exam-style questions on high-yield topics), every question mapped to a syllabus topic for weakness analytics.

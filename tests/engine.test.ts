@@ -118,6 +118,9 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const { QUESTIONS } = require('../src/data/questions');
   const ids = new Set<string>();
   const okBank = QUESTIONS.every((q: any) => { const u = !ids.has(q.id); ids.add(q.id); return u && q.o.length === 4 && q.a >= 0 && q.a <= 3 && new Set(q.o).size === 4 && q.e; });
+  const { SUBJECT } = require('../src/data/subjects');
+  const offTopic = QUESTIONS.filter((q: any) => !SUBJECT[q.s]?.topics.includes(q.t)).map((q: any) => q.id);
+  yes(`Every question topic is a syllabus topic (off: ${offTopic.length})`, offTopic.length === 0);
   yes(`Question bank valid (${QUESTIONS.length})`, okBank && QUESTIONS.length >= 250);
 }
 // ---- Library & lessons integrity

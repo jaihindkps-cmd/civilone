@@ -1,4 +1,5 @@
 import { SubjectId } from './subjects';
+import { MORE } from './questions_b2';
 
 export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string }
 type Raw = [string, 1 | 2 | 3, string, string[], number, string];
@@ -437,5 +438,7 @@ export const QUESTIONS: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]]
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-x${i + 1}`, s, t, d, q, o, a, e })),
 )).concat((Object.entries(GS) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-g${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-y${i + 1}`, s, t, d, q, o, a, e })),
 ));
 export const QMAP = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
