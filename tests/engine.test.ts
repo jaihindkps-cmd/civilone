@@ -112,5 +112,18 @@ yes('CPM T=8 path A-C-D', c.ok && c.T === 8 && c.path.join('') === 'ACD');
 near('EVM CPI', evm(1e7, 50, 40, 5e6).cpi, 0.8);
 yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
 
+// ---- Question bank integrity
+{
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { QUESTIONS } = require('../src/data/questions');
+  const ids = new Set<string>();
+  const okBank = QUESTIONS.every((q: any) => { const u = !ids.has(q.id); ids.add(q.id); return u && q.o.length === 4 && q.a >= 0 && q.a <= 3 && new Set(q.o).size === 4 && q.e; });
+  yes(`Question bank valid (${QUESTIONS.length})`, okBank && QUESTIONS.length >= 250);
+}
+// ---- Local date helpers
+import { ymd, parseYmd } from '../src/eng/core';
+yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');
+yes('parseYmd local midnight', new Date(parseYmd('2026-03-10')).getHours() === 0 && Number.isNaN(parseYmd('2026-02-31')));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

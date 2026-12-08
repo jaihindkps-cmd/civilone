@@ -46,6 +46,11 @@ function createApp(cfg = {}) {
     userByEmail: db.prepare('SELECT * FROM users WHERE email = ?'),
     userById: db.prepare('SELECT id, email, name, created FROM users WHERE id = ?'),
     addUser: db.prepare('INSERT INTO users (id, email, name, salt, hash, created) VALUES (?, ?, ?, ?, ?, ?)'),
+    userFull: db.prepare('SELECT * FROM users WHERE id = ?'),
+    setPw: db.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?'),
+    delUser: db.prepare('DELETE FROM users WHERE id = ?'),
+    delState: db.prepare('DELETE FROM states WHERE user_id = ?'),
+    delUsage: db.prepare('DELETE FROM ai_usage WHERE user_id = ?'),
     getState: db.prepare('SELECT rev, data, updated, device FROM states WHERE user_id = ?'),
     putState: db.prepare('INSERT INTO states (user_id, rev, data, updated, device) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET rev = excluded.rev, data = excluded.data, updated = excluded.updated, device = excluded.device'),
     usage: db.prepare('SELECT n FROM ai_usage WHERE user_id = ? AND day = ?'),
@@ -143,6 +148,25 @@ function createApp(cfg = {}) {
       return issue(u);
     },
     'GET /api/me': async (req) => ({ user: authed(req) }),
+    'POST /api/auth/password': async (req) => {
+      const u = authed(req);
+      const { oldPassword, newPassword } = await body(req, 10000);
+      const full = q.userFull.get(u.id);
+      if (!crypto.timingSafeEqual(Buffer.from(hashPw(String(oldPassword || ''), full.salt), 'hex'), Buffer.from(full.hash, 'hex'))) throw Object.assign(new Error('पुराना password गलत है'), { status: 401 });
+      if (String(newPassword || '').length < 8) throw Object.assign(new Error('नया password कम से कम 8 अक्षर'), { status: 400 });
+      const salt = crypto.randomBytes(16).toString('hex');
+      q.setPw.run(salt, hashPw(String(newPassword), salt), u.id);
+      return { ok: true };
+    },
+    // Permanent account + data deletion (required by app-store policies)
+    'POST /api/account/delete': async (req) => {
+      const u = authed(req);
+      const { password } = await body(req, 10000);
+      const full = q.userFull.get(u.id);
+      if (!crypto.timingSafeEqual(Buffer.from(hashPw(String(password || ''), full.salt), 'hex'), Buffer.from(full.hash, 'hex'))) throw Object.assign(new Error('Password गलत है'), { status: 401 });
+      q.delState.run(u.id); q.delUsage.run(u.id); q.delUser.run(u.id);
+      return { ok: true, deleted: true };
+    },
     'GET /api/state': async (req) => {
       const u = authed(req);
       const s = q.getState.get(u.id);

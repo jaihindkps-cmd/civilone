@@ -27,7 +27,7 @@ const SCREENS: Record<string, React.ComponentType> = {
 };
 
 function Shell() {
-  const { ready, state } = useStore();
+  const { ready, state, saveError } = useStore();
   const remKey = state.works.map((w) => `${w.id}${w.bidDue}${w.end}${w.stage}`).join('|') + JSON.stringify(state.reminders);
   useEffect(() => { if (ready) { const t = setTimeout(() => rescheduleReminders(state).catch(() => {}), 2000); return () => clearTimeout(t); } }, [ready, remKey]);
   const [tab, setTab] = useState('home');
@@ -68,6 +68,7 @@ function Shell() {
         <Pressable hitSlop={10} onPress={() => setHelp(true)} style={[s.topBtn, { backgroundColor: area.soft }]}><Text style={{ fontWeight: '900', color: area.color }}>?</Text></Pressable>
         <Pressable hitSlop={10} onPress={() => goTab('home', { name: 'settings' })} style={s.topBtn}><Text>⚙️</Text></Pressable>
       </View>
+      {!!saveError && <View style={{ backgroundColor: C.badSoft, paddingHorizontal: 16, paddingVertical: 8 }}><Text style={{ color: C.bad, fontWeight: '700', fontSize: 12.5 }}>⚠️ {saveError}</Text></View>}
       {h && <HelpSheet visible={help} onClose={() => setHelp(false)} title={h.title} lines={h.lines} onGlossary={() => goTab('home', { name: 'glossary' })} />}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Switch, Text, View } from 'react-native';
-import { Btn, Card, Chips, Field, H, Half, Header, Note, Result, Row, Sub } from '../ui';
+import { Btn, Card, Chips, confirm, Field, H, Half, Header, Note, Result, Row, Sub } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import * as API from '../api';
@@ -12,6 +12,7 @@ export default function Settings() {
   const { state, update, sync, syncNow } = useStore();
   const [email, setEmail] = useState(state.account.email);
   const [pw, setPw] = useState('');
+  const [newPw, setNewPw] = useState('');
   const [name, setName] = useState(state.name);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
@@ -66,8 +67,14 @@ export default function Settings() {
                 <Row><Half><Btn kind="ghost" label="इस फ़ोन का रखें" onPress={() => syncNow('keepLocal')} /></Half><Half><Btn kind="ghost" label="Server का लें" onPress={() => Alert.alert('पक्का?', 'इस फ़ोन का unsynced data बदल जाएगा। पहले backup लेना बेहतर है।', [{ text: 'रद्द' }, { text: 'हाँ, लें', onPress: () => syncNow('takeServer') }])} /></Half></Row>
               </View>
             )}
-            <Row><Half><Btn label="🔄 Sync now" onPress={() => syncNow('auto')} /></Half><Half><Btn kind="danger" label="Logout" onPress={() => update((s) => ({ ...s, account: { ...s.account, token: '', rev: 0, dirty: false } }), { silent: true })} /></Half></Row>
+            <Row><Half><Btn label="🔄 Sync now" onPress={() => syncNow('auto')} /></Half><Half><Btn kind="danger" label="Logout" onPress={() => confirm('Logout करें?', 'इस फ़ोन का data बना रहेगा; sync रुक जाएगा।', () => update((s) => ({ ...s, account: { ...s.account, token: '', rev: 0, dirty: false } }), { silent: true }), 'Logout')} /></Half></Row>
             <Note>बदलाव 20 सेकंड बाद अपने-आप sync होते हैं। Photos सिर्फ़ इसी फ़ोन में रहती हैं।</Note>
+            <Field label="Password (बदलने / account हटाने के लिए)" value={pw} onChange={setPw} />
+            {pw.length > 0 && <Field label="नया password (8+ अक्षर)" value={newPw} onChange={setNewPw} />}
+            <Row>
+              <Half><Btn small kind="ghost" label="Password बदलें" disabled={!pw || newPw.length < 8} onPress={() => run('pw', async () => { await API.changePassword(state.proxyUrl, acc.token, pw, newPw); setPw(''); setNewPw(''); setMsg('✅ Password बदल गया'); })} /></Half>
+              <Half><Btn small kind="danger" label="Account हटाएँ" disabled={!pw} onPress={() => confirm('Account हमेशा के लिए हटाएँ?', 'Server से आपका account और cloud data मिट जाएगा। इस फ़ोन का data बना रहेगा।', () => run('del', async () => { await API.deleteAccount(state.proxyUrl, acc.token, pw); update((s) => ({ ...s, account: { email: '', name: '', token: '', rev: 0, lastSync: 0, dirty: false } }), { silent: true }); setPw(''); setMsg('✅ Account और cloud data हटा दिए गए'); }))} /></Half>
+            </Row>
           </>
         ) : (
           <>

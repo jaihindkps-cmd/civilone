@@ -1,6 +1,7 @@
+import { ymd } from '../eng/core';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Btn, Card, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T } from '../ui';
+import { Bar, Btn, Card, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T, confirm } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { EXAM, EXAMS } from '../data/exams';
@@ -33,7 +34,7 @@ export function StudyHome() {
   const todayPlan = plan.plan[0];
   return (
     <View>
-      <Header title="Exam Prep" sub="Adaptive: आपकी कमज़ोरी के हिसाब से plan बदलता है" />
+      <Header title="पढ़ाई" sub="आपकी कमज़ोरी और exam के हिसाब से रोज़ का plan" />
       <Card>
         <Sub>Target exam</Sub>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set(() => ({ examId: e.id }))} />)}</View>
@@ -41,12 +42,14 @@ export function StudyHome() {
       </Card>
       <Card>
         <Row>
-          <Stat label="Readiness" value={`${f(ready, 0)}%`} color={ready >= 60 ? C.good : ready >= 40 ? C.warn : C.bad} />
-          <Stat label="Exam में" value={plan.daysToExam > 0 ? `${plan.daysToExam} d` : '—'} />
+          <Stat label="तैयारी" value={st.attempts.length >= 10 ? `${f(ready, 0)}%` : '—'} color={st.attempts.length < 10 ? C.mute : ready >= 60 ? C.good : ready >= 40 ? C.warn : C.bad} />
+          <Stat label="Exam में" value={st.examDate && plan.daysToExam > 0 ? `${plan.daysToExam} दिन` : '—'} />
           <Stat label="Streak" value={`🔥 ${streak(st.studied)}`} />
           <Stat label="Revision due" value={String(due)} />
         </Row>
         <Sub>Phase: {plan.phase} · {exam.name}</Sub>
+        {st.attempts.length < 10 && <Sub style={{ color: C.warn }}>तैयारी का % कम से कम 10 सवाल हल करने के बाद दिखेगा।</Sub>}
+        {!st.examDate && <Sub style={{ color: C.warn }}>Exam date डालें: plan उसी हिसाब से phase बदलेगा।</Sub>}
       </Card>
       <Card style={{ backgroundColor: '#F4F7FF' }}>
         <H>आज का plan</H>
@@ -173,7 +176,11 @@ export function MockScreen() {
   const start = useRef(0);
   useEffect(() => {
     if (!qs || done) return;
-    const t = setInterval(() => setLeft((x) => { if (x <= 1) { clearInterval(t); setDone(true); return 0; } return x - 1; }), 1000);
+    // wall-clock based: keeps correct time even if the phone sleeps or app goes to background
+    const endAt = start.current + exam.mock.minutes * 60000;
+    const tick = () => { const l = Math.max(0, Math.round((endAt - Date.now()) / 1000)); setLeft(l); if (l <= 0) setDone(true); };
+    tick();
+    const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, [qs, done]);
   useEffect(() => {
@@ -197,7 +204,7 @@ export function MockScreen() {
           <Note>Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।</Note>
           <Btn label="शुरू करें" onPress={() => { setQs(buildMock(st)); start.current = Date.now(); }} />
         </Card>
-        {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${new Date(m.at).toISOString().slice(0, 10)} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
+        {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${ymd(new Date(m.at))} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
       </View>
     );
   }
@@ -227,7 +234,7 @@ export function MockScreen() {
   const mm = Math.floor(left / 60), ss = left % 60;
   return (
     <View>
-      <Header title={`${exam.short} mock`} sub={`Q ${i + 1}/${qs.length} · ⏱ ${mm}:${String(ss).padStart(2, '0')}`} right={<Btn small kind="danger" label="Submit" onPress={() => setDone(true)} />} />
+      <Header title={`${exam.short} mock`} sub={`Q ${i + 1}/${qs.length} · ⏱ ${mm}:${String(ss).padStart(2, '0')}`} right={<Btn small kind="danger" label="Submit" onPress={() => confirm('Test submit करें?', `${Object.keys(ans).length}/${qs.length} उत्तर दिए हैं।`, () => setDone(true), 'Submit')} />} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
         {qs.map((x, k) => <Pressable key={x.id} onPress={() => setI(k)} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] !== undefined ? C.good : '#E3E7EF' }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
       </View>
@@ -347,7 +354,7 @@ export function AnalyticsScreen() {
   const stats = subjectStats(st);
   const ready = readiness(stats);
   const mocks = st.mocks.filter((m) => m.exam === st.examId);
-  const last14 = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10); return { d, m: st.studied[d] ?? 0 }; });
+  const last14 = Array.from({ length: 14 }, (_, i) => { const d = ymd(new Date(Date.now() - (13 - i) * 864e5)); return { d, m: st.studied[d] ?? 0 }; });
   const maxM = Math.max(30, ...last14.map((x) => x.m));
   return (
     <View>
@@ -373,9 +380,9 @@ export function AnalyticsScreen() {
       </Card>
       <Card>
         <T>Mock trend</T>
-        {mocks.length === 0 ? <Sub>अभी कोई mock नहीं</Sub> : <Bars rows={mocks.slice(-8).map((m) => ({ label: new Date(m.at).toISOString().slice(5, 10), v: Math.max(0, (m.score / m.max) * 100) }))} />}
+        {mocks.length === 0 ? <Sub>अभी कोई mock नहीं</Sub> : <Bars rows={mocks.slice(-8).map((m) => ({ label: ymd(new Date(m.at)).slice(5), v: Math.max(0, (m.score / m.max) * 100) }))} />}
       </Card>
-      <Btn small kind="danger" label="Progress reset करें" onPress={() => set(() => ({ attempts: [], srs: {}, mocks: [], studied: {} }))} />
+      <Btn small kind="danger" label="Progress reset करें" onPress={() => confirm('पूरी progress मिटाएँ?', 'सभी attempts, mocks, revision schedule और streak हट जाएँगे। यह वापस नहीं आएगा।', () => set(() => ({ attempts: [], srs: {}, mocks: [], studied: {} })), 'हाँ, मिटाएँ')} />
     </View>
   );
 }
@@ -427,7 +434,7 @@ export function AiGenScreen() {
         <Card>
           <T>Saved AI questions</T>
           <Bars suffix="" max={Math.max(...SUBJECTS.map((x) => st.custom.filter((q) => q.s === x.id).length), 1)} rows={SUBJECTS.filter((x) => st.custom.some((q) => q.s === x.id)).map((x) => ({ label: x.name, v: st.custom.filter((q) => q.s === x.id).length }))} />
-          <Btn small kind="danger" label="सभी AI questions हटाएँ" onPress={() => set(() => ({ custom: [] }))} />
+          <Btn small kind="danger" label="सभी AI questions हटाएँ" onPress={() => confirm('AI questions हटाएँ?', `${st.custom.length} saved questions हट जाएँगे।`, () => set(() => ({ custom: [] })))} />
         </Card>
       )}
     </View>

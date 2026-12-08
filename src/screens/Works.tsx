@@ -1,6 +1,7 @@
+import { ymd, parseYmd } from '../eng/core';
 import React, { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { Bar, Btn, Card, Check, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, Stat, Sub, T, Tip } from '../ui';
+import { Bar, Btn, Card, Check, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, Stat, Sub, T, Tip, confirm } from '../ui';
 import { Image, Alert } from 'react-native';
 import { workReportPdf, raBillPdf } from '../pdf';
 import { takePhoto, deletePhoto } from '../device';
@@ -49,6 +50,7 @@ export function WorksList() {
   const [name, setName] = useState('');
   const [client, setClient] = useState('');
   const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
   return (
     <View>
       <Header title="Tender / काम" sub="Tender देखने से CC और पैसा वापस मिलने तक, 13 चरणों में" right={<Btn small label={open ? 'बंद' : '+ नया'} onPress={() => setOpen(!open)} />} />
@@ -66,19 +68,20 @@ export function WorksList() {
             <Row key={n} style={{ alignItems: 'center', marginBottom: 8 }}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '900' }}>{n}</Text></View><View style={{ flex: 1 }}><Text style={{ fontWeight: '800', color: C.ink }}>{t}</Text><Sub>{d}</Sub></View></Row>
           ))}
           <Btn kind="ghost" label="👀 पहले Demo work देखें" onPress={() => {
-            const w = newWork({ name: 'Demo: C/o community hall (G+1)', client: 'PWD Division-II', estimate: 24500000, emd: 490000, periodMonths: 10, stage: 'execute', contractValue: 23200000, start: new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), end: new Date(Date.now() + 180 * 864e5).toISOString().slice(0, 10), actualPct: 31, spent: 8100000,
+            const w = newWork({ name: 'Demo: C/o community hall (G+1)', client: 'PWD Division-II', estimate: 24500000, emd: 490000, periodMonths: 10, stage: 'execute', contractValue: 23200000, start: ymd(new Date(Date.now() - 120 * 864e5)), end: ymd(new Date(Date.now() + 180 * 864e5)), actualPct: 31, spent: 8100000,
               risks: [{ id: uid(), title: 'Steel rate बढ़ना', prob: 4, impact: 4 }, { id: uid(), title: 'मानसून में excavation रुकना', prob: 3, impact: 3 }],
               boq: [{ id: uid(), desc: 'Earthwork in excavation', unit: 'm³', qty: 850, estRate: 310, myRate: 285, doneQty: 850 }, { id: uid(), desc: 'RCC M25 (excluding steel)', unit: 'm³', qty: 420, estRate: 9800, myRate: 9350, doneQty: 160 }, { id: uid(), desc: 'Reinforcement Fe500D', unit: 'kg', qty: 52000, estRate: 92, myRate: 88, doneQty: 21000 }, { id: uid(), desc: 'Brickwork 1:6', unit: 'm³', qty: 310, estRate: 7600, myRate: 7200, doneQty: 40 }] });
             update((s) => ({ ...s, works: [w, ...s.works] }));
           }} />
         </Card>
       )}
-      {state.works.map((w) => {
+      {state.works.length > 4 && <Field label="" value={q} onChange={setQ} placeholder="🔎 Work खोजें (नाम / विभाग)" />}
+      {state.works.filter((w) => !q || `${w.name} ${w.client}`.toLowerCase().includes(q.toLowerCase())).map((w) => {
         const si = STAGES.findIndex((s) => s.id === w.stage);
         const al = workAlerts(w);
         return (
           <Item key={w.id} title={w.name} sub={`${w.client || '—'} · ${inr(w.contractValue || w.estimate)}\nStage ${si + 1}/13: ${STAGES[si]?.name}${al.length ? `\n${al[0]}` : ''}`}
-            right={<Pill text={`${Math.round(((si + 1) / STAGES.length) * 100)}%`} color={al.length ? C.warn : C.good} />} onPress={() => nav.push('work', { id: w.id })} />
+            right={<Pill text={`चरण ${si + 1}/13`} color={al.length ? C.warn : C.good} />} onPress={() => nav.push('work', { id: w.id })} />
         );
       })}
     </View>
@@ -138,7 +141,10 @@ export function WorkDetail() {
           </Pressable>
         );
       })}
-      <Btn kind="danger" small label="Work हटाएँ" onPress={() => { update((s) => ({ ...s, works: s.works.filter((x) => x.id !== w.id) })); nav.pop(); }} />
+      <Row>
+        <Half><Btn kind="ghost" small label="📋 Copy बनाएँ" onPress={() => { const c = newWork({ ...JSON.parse(JSON.stringify(w)), id: uid(), name: `${w.name} (copy)`, createdAt: Date.now(), logs: [], bills: [], hindrances: [], bids: [], actualPct: 0, spent: 0, completedOn: '' }); update((s) => ({ ...s, works: [c, ...s.works] })); nav.pop(); nav.push('work', { id: c.id }); }} /></Half>
+        <Half><Btn kind="danger" small label="Work हटाएँ" onPress={() => confirm('Work हटाएँ?', `"${w.name}" का सारा data (BOQ, bills, DPR, photos) हट जाएगा।`, () => { update((s) => ({ ...s, works: s.works.filter((x) => x.id !== w.id) })); nav.pop(); })} /></Half>
+      </Row>
       <Note>Stage बदलने के लिए stage खोलकर “इसे current stage बनाएँ” दबाएँ।</Note>
       {si < 0 && <Btn label="Reset stage" onPress={() => patch({ stage: 'pretender' })} />}
     </View>
@@ -337,7 +343,7 @@ function L1({ w, patch }: TP) {
           {ranked.map((r) => <Row key={r.name} style={{ paddingVertical: 6, alignItems: 'center' }}><Pill text={r.rank} color={r.rank === 'L1' ? C.good : C.sub} /><Text style={{ flex: 1, color: C.ink, fontWeight: r.name.startsWith('★') ? '800' : '500' }}>{r.name}</Text><Text style={{ color: C.ink }}>{inr(r.amount)} ({r.vsEst >= 0 ? '+' : ''}{f(r.vsEst, 1)}%)</Text></Row>)}
           {ours && l1 && ours !== l1 && <Note>L1 से {inr(ours.amount - l1.amount)} ({f(((ours.amount - l1.amount) / l1.amount) * 100, 2)}%) ज़्यादा। अगली बार rate analysis में यह gap देखें।</Note>}
           {ours && ours === l1 && <Note>🎉 आप L1 हैं। Abnormally low rate पर clarification के लिए rate analysis तैयार रखें।</Note>}
-          <Btn small kind="danger" label="Bidders साफ़ करें" onPress={() => patch({ bids: [] })} />
+          <Btn small kind="danger" label="Bidders साफ़ करें" onPress={() => confirm('सभी bidders हटाएँ?', 'L1 सूची खाली हो जाएगी।', () => patch({ bids: [] }))} />
         </Card>
       )}
     </View>
@@ -360,9 +366,9 @@ function Evm({ w, patch }: TP) {
   const val = w.contractValue || w.estimate;
   const plan = WK.plannedPctS(w.start, w.end);
   const e = WK.evm(val, plan, w.actualPct, w.spent);
-  const months = Math.max(2, Math.round((Date.parse(w.end) - Date.parse(w.start)) / (30 * 864e5)) || 12);
+  const months = Math.max(2, Math.round((parseYmd(w.end) - parseYmd(w.start)) / (30 * 864e5)) || 12);
   const planned = Array.from({ length: months + 1 }, (_, i) => { const t = i / months; const sig = (x: number) => 1 / (1 + Math.exp(-8 * (x - 0.5))); return ((sig(t) - sig(0)) / (sig(1) - sig(0))) * 100; });
-  const elapsed = Math.min(months, Math.max(0, Math.round((Date.now() - Date.parse(w.start)) / (30 * 864e5))));
+  const elapsed = Math.min(months, Math.max(0, Math.round((Date.now() - parseYmd(w.start)) / (30 * 864e5))));
   const actual = Number.isFinite(elapsed) ? Array.from({ length: elapsed + 1 }, (_, i) => (w.actualPct * i) / Math.max(1, elapsed)) : [];
   return (
     <View>
@@ -374,7 +380,7 @@ function Evm({ w, patch }: TP) {
       <Card>
         <Row><Stat label="Planned (S-curve)" value={`${f(plan, 0)}%`} /><Stat label="Actual" value={`${w.actualPct}%`} /><Stat label="SPI" value={f(e.spi)} color={e.spi >= 0.95 ? C.good : C.bad} /><Stat label="CPI" value={w.spent ? f(e.cpi) : '—'} color={e.cpi >= 0.95 ? C.good : C.bad} /></Row>
         <SCurve planned={planned} actual={actual} />
-        <Result rows={[['PV (planned value)', inr(e.pv)], ['EV (earned value)', inr(e.ev)], ['AC (actual cost)', inr(e.ac)], ['EAC (forecast final cost)', w.spent ? inr(e.eac) : '—'], ['VAC', w.spent ? inr(e.vac) : '—'], ['TCPI (needed efficiency)', Number.isFinite(e.tcpi) ? f(e.tcpi) : '—'], ['Forecast finish (at current SPI)', w.end && e.spi > 0 ? new Date(Date.parse(w.start) + (Date.parse(w.end) - Date.parse(w.start)) / e.spi).toISOString().slice(0, 10) : '—']]} />
+        <Result rows={[['PV (planned value)', inr(e.pv)], ['EV (earned value)', inr(e.ev)], ['AC (actual cost)', inr(e.ac)], ['EAC (forecast final cost)', w.spent ? inr(e.eac) : '—'], ['VAC', w.spent ? inr(e.vac) : '—'], ['TCPI (needed efficiency)', Number.isFinite(e.tcpi) ? f(e.tcpi) : '—'], ['Forecast finish (at current SPI)', w.end && e.spi > 0 ? ymd(new Date(parseYmd(w.start) + (parseYmd(w.end) - parseYmd(w.start)) / e.spi)) : '—']]} />
         {e.spi < 0.9 && <Note>⏱ Schedule पीछे: critical path activities पर resources बढ़ाएँ, hindrances दर्ज करें (EOT के लिए)।</Note>}
         {w.spent > 0 && e.cpi < 0.9 && <Note>💸 लागत ज़्यादा: wastage, idle machinery, subcontract rates जाँचें।</Note>}
       </Card>
@@ -393,10 +399,10 @@ function Dpr({ w, patch }: TP) {
         <Row><Half><NumField label="Manpower" value={men} onChange={setMen} /></Half><Half><Field label="Quantity (optional)" value={qty} onChange={setQty} /></Half></Row>
         <Row><Half><Btn small kind="ghost" label="📷 Camera" onPress={() => add(true)} /></Half><Half><Btn small kind="ghost" label="🖼 Gallery" onPress={() => add(false)} /></Half></Row>
         {photos.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 70, height: 70, borderRadius: 8, marginRight: 6, marginBottom: 6 }} />)}</View>}
-        <Btn label="Save DPR" onPress={() => { if (!text.trim() && !photos.length) return; patch((x) => ({ logs: [{ id: uid(), date: new Date().toISOString().slice(0, 10), text: text.trim(), manpower: men, qty, photos }, ...x.logs] })); setText(''); setMen(0); setQty(''); setPhotos([]); }} />
+        <Btn label="Save DPR" onPress={() => { if (!text.trim() && !photos.length) return; patch((x) => ({ logs: [{ id: uid(), date: ymd(), text: text.trim(), manpower: men, qty, photos }, ...x.logs] })); setText(''); setMen(0); setQty(''); setPhotos([]); }} />
         {w.logs.slice(0, 10).map((l) => (
           <View key={l.id} style={{ marginTop: 8, borderTopWidth: 1, borderColor: C.line, paddingTop: 6 }}>
-            <Row style={{ justifyContent: 'space-between' }}><Sub style={{ flex: 1 }}>{l.date} · {l.manpower} लोग{l.qty ? ` · ${l.qty}` : ''} · {l.text}</Sub><Text style={{ color: C.bad }} onPress={() => { (l.photos ?? []).forEach(deletePhoto); patch((x) => ({ logs: x.logs.filter((y) => y.id !== l.id) })); }}>✕</Text></Row>
+            <Row style={{ justifyContent: 'space-between' }}><Sub style={{ flex: 1 }}>{l.date} · {l.manpower} लोग{l.qty ? ` · ${l.qty}` : ''} · {l.text}</Sub><Text style={{ color: C.bad }} onPress={() => confirm('यह DPR हटाएँ?', `${l.date} की entry और उसकी photos हट जाएँगी।`, () => { (l.photos ?? []).forEach(deletePhoto); patch((x) => ({ logs: x.logs.filter((y) => y.id !== l.id) })); })}>✕</Text></Row>
             {!!l.photos?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{l.photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 56, height: 56, borderRadius: 6, marginRight: 5, marginTop: 4 }} />)}</View>}
           </View>
         ))}
@@ -450,7 +456,7 @@ function RaBills({ w, patch }: TP) {
         <NumField label="Cumulative gross value of work done to date ₹" value={cum} onChange={setCum} />
         {t.done > 0 && <Btn small kind="ghost" label={`BOQ executed value ${inr(t.done)} लें`} onPress={() => setCum(t.done)} />}
         <NumField label="Escalation in this bill ₹" value={esc} onChange={setEsc} />
-        <Btn label={`+ RA bill ${sorted.length + 1}`} onPress={() => { patch((x) => ({ bills: [...x.bills, { id: uid(), no: x.bills.length + 1, date: new Date().toISOString().slice(0, 10), cumGross: cum, esc }] })); setEsc(0); }} />
+        <Btn label={`+ RA bill ${sorted.length + 1}`} onPress={() => { patch((x) => ({ bills: [...x.bills, { id: uid(), no: x.bills.length + 1, date: ymd(), cumGross: cum, esc }] })); setEsc(0); }} />
       </Card>
       {sorted.map((b, i) => {
         const prev = i ? sorted[i - 1].cumGross : 0;
@@ -458,7 +464,7 @@ function RaBills({ w, patch }: TP) {
         const msg = `${w.name}\nRA Bill ${b.no} (${b.date})\nCumulative ${inr(b.cumGross)}, previous ${inr(prev)}\nThis bill ${inr(r.gross)} + GST ${inr(r.gst)} = ${inr(r.invoice)}\nDeductions: SD ${inr(r.sd)}, IT ${inr(r.it)}, GST-TDS ${inr(r.gtds)}, Cess ${inr(r.cess)}, Mob ${inr(r.mob)}\nNet payable ${inr(r.net)}`;
         return (
           <Card key={b.id}>
-            <Row style={{ justifyContent: 'space-between' }}><T>RA Bill {b.no} · {b.date}</T><Pressable onPress={() => patch((x) => ({ bills: x.bills.filter((y) => y.id !== b.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
+            <Row style={{ justifyContent: 'space-between' }}><T>RA Bill {b.no} · {b.date}</T><Pressable hitSlop={10} onPress={() => confirm(`RA Bill ${b.no} हटाएँ?`, 'बाद के bills का हिसाब बदल जाएगा।', () => patch((x) => ({ bills: x.bills.filter((y) => y.id !== b.id) })))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
             <Result rows={[['This bill (gross + esc.)', inr(r.gross)], ['GST', inr(r.gst)], ['Invoice value', inr(r.invoice)], ['Total deductions', inr(r.totalDed)], ['Net payable', inr(r.net)]]} />
             <Row><Half><Btn small kind="ghost" label="📤 Share" onPress={() => Share.share({ message: msg })} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => raBillPdf(w, b.id).catch(() => {})} /></Half></Row>
           </Card>
@@ -491,7 +497,7 @@ function Escalation({ w, patch }: TP) {
   );
 }
 function Ld({ w, patch }: TP) {
-  const delay = Math.max(0, WK.daysBetween(w.end, w.completedOn || new Date().toISOString().slice(0, 10)));
+  const delay = Math.max(0, WK.daysBetween(w.end, w.completedOn || ymd()));
   const hind = hindranceDays(w);
   const net = Math.max(0, delay - hind);
   const r = WK.ld(w.contractValue || w.estimate, net, w.ldRate, w.ldPer, w.ldCap);
@@ -507,7 +513,7 @@ function Ld({ w, patch }: TP) {
   );
 }
 function hindranceDays(w: Work) {
-  const iv = w.hindrances.map((h) => [Date.parse(h.from), Date.parse(h.to || h.from)]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b >= a).sort((a, b) => a[0] - b[0]);
+  const iv = w.hindrances.map((h) => [parseYmd(h.from), parseYmd(h.to || h.from)]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b >= a).sort((a, b) => a[0] - b[0]);
   let total = 0, cur: number[] | null = null;
   for (const it of iv) { if (!cur || it[0] > cur[1]) { if (cur) total += cur[1] - cur[0] + 864e5; cur = [...it]; } else cur[1] = Math.max(cur[1], it[1]); }
   if (cur) total += cur[1] - cur[0] + 864e5;

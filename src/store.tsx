@@ -1,11 +1,38 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { File, Paths } from 'expo-file-system';
 import { AppState, Work } from './types';
 import { EMPTY_STUDY } from './study';
 import { DEFAULT_DED } from './eng/works';
 import * as API from './api';
 
 const KEY = 'civilone:v2';
+/* Primary storage = JSON file in app documents (no 2 MB AsyncStorage row limit), written atomically via a temp file.
+   AsyncStorage is kept as a fallback (and for web). */
+const MAIN = 'civilone-state.json', TMP = 'civilone-state.tmp.json';
+const fileOk = (() => { try { return !!Paths.document?.uri; } catch { return false; } })();
+async function readSaved(): Promise<string | null> {
+  if (fileOk) {
+    for (const n of [MAIN, TMP]) {
+      try { const f = new File(Paths.document, n); if (f.exists) { const t = await f.text(); if (t) { JSON.parse(t); return t; } } } catch { /* corrupted → try next */ }
+    }
+  }
+  return AsyncStorage.getItem(KEY);
+}
+async function writeSaved(json: string): Promise<void> {
+  if (fileOk) {
+    try {
+      const tmp = new File(Paths.document, TMP);
+      if (tmp.exists) tmp.delete();
+      tmp.create(); tmp.write(json);
+      const main = new File(Paths.document, MAIN);
+      if (main.exists) main.delete();
+      tmp.move(main);
+      return;
+    } catch { /* fall through */ }
+  }
+  await AsyncStorage.setItem(KEY, json);
+}
 const OLD = 'civilone:v1';
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 export const EMPTY: AppState = {
@@ -13,6 +40,7 @@ export const EMPTY: AppState = {
   account: { email: '', name: '', token: '', rev: 0, lastSync: 0, dirty: false },
   reminders: { bids: true, study: false, hour: 7, minute: 30 },
   profile: { role: 'engineer', onboarded: false },
+  calcMem: {}, recent: [],
 };
 
 export function newWork(p: Partial<Work> = {}): Work {
@@ -44,6 +72,7 @@ export function normalize(s: any): AppState {
     study: { ...EMPTY_STUDY, ...(o.study ?? {}), custom: Array.isArray(o.study?.custom) ? o.study.custom : [] },
     account: { ...EMPTY.account, ...(o.account ?? {}) },
     reminders: { ...EMPTY.reminders, ...(o.reminders ?? {}) },
+    calcMem: o.calcMem && typeof o.calcMem === 'object' ? o.calcMem : {}, recent: Array.isArray(o.recent) ? o.recent.slice(0, 12) : [],
     profile: { ...EMPTY.profile, ...(o.profile ?? {}), onboarded: o.profile?.onboarded ?? (Array.isArray(o.works) && o.works.length > 0) },
   };
 }
@@ -62,16 +91,17 @@ function migrate(old: any): Partial<AppState> {
 
 export type SyncStatus = { state: 'idle' | 'syncing' | 'ok' | 'conflict' | 'error'; msg: string; server?: { data: API.SyncData | null; rev: number; updated?: number; device?: string } };
 interface Ctx {
-  state: AppState; ready: boolean; sync: SyncStatus;
+  state: AppState; ready: boolean; sync: SyncStatus; saveError: string;
   update: (fn: (s: AppState) => AppState, opt?: { silent?: boolean }) => void;
   syncNow: (mode?: 'auto' | 'keepLocal' | 'takeServer') => Promise<void>;
 }
-const StoreCtx = createContext<Ctx>({ state: EMPTY, ready: false, sync: { state: 'idle', msg: '' }, update: () => {}, syncNow: async () => {} });
+const StoreCtx = createContext<Ctx>({ state: EMPTY, ready: false, saveError: '', sync: { state: 'idle', msg: '' }, update: () => {}, syncNow: async () => {} });
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(EMPTY);
   const [ready, setReady] = useState(false);
   const [sync, setSync] = useState<SyncStatus>({ state: 'idle', msg: '' });
+  const [saveError, setSaveError] = useState('');
   const latest = useRef(state);
   latest.current = state;
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -80,7 +110,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const persist = () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(latest.current)).catch(() => {}); }, 300);
+    saveTimer.current = setTimeout(() => {
+      writeSaved(JSON.stringify(latest.current)).then(() => setSaveError('')).catch((e) => setSaveError(`Data save नहीं हुआ: ${e?.message ?? e}. Backup लें।`));
+    }, 300);
   };
   const update = useCallback((fn: (s: AppState) => AppState, opt: { silent?: boolean } = {}) => {
     let next = fn(latest.current);
@@ -95,7 +127,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!s.account.token || !s.proxyUrl || syncing.current) return;
     syncing.current = true;
     setSync({ state: 'syncing', msg: 'Sync हो रहा है…' });
-    const apply = (data: API.SyncData, rev: number) => update((x) => normalize({ ...x, ...data, account: { ...x.account, rev, lastSync: Date.now(), dirty: false }, proxyUrl: x.proxyUrl, reminders: x.reminders, profile: x.profile }), { silent: true });
+    const apply = (data: API.SyncData, rev: number) => update((x) => normalize({ ...x, ...data, account: { ...x.account, rev, lastSync: Date.now(), dirty: false }, proxyUrl: x.proxyUrl, reminders: x.reminders, profile: x.profile, calcMem: x.calcMem, recent: x.recent }), { silent: true });
     const mark = (rev: number) => update((x) => ({ ...x, account: { ...x.account, rev, lastSync: Date.now(), dirty: false } }), { silent: true });
     try {
       if (mode === 'takeServer') {
@@ -123,7 +155,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(KEY);
+        const raw = await readSaved();
         if (raw) setState((latest.current = normalize(JSON.parse(raw))));
         else {
           const old = await AsyncStorage.getItem(OLD);
@@ -142,7 +174,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     syncTimer.current = setTimeout(() => syncNow('auto'), 20000);
   }, [state, ready]);
 
-  return <StoreCtx.Provider value={{ state, update, ready, sync, syncNow }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ state, update, ready, sync, syncNow, saveError }}>{children}</StoreCtx.Provider>;
 }
 export const useStore = () => useContext(StoreCtx);
 

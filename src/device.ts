@@ -1,3 +1,4 @@
+import { ymd } from './eng/core';
 /* Device features: backup/restore files, site photos, local reminders. */
 import { Platform } from 'react-native';
 import * as Sharing from 'expo-sharing';
@@ -12,7 +13,7 @@ import { STAGES } from './data/lifecycle';
 /* ---------------- Backup / restore ---------------- */
 export async function exportBackup(s: AppState) {
   const data = { app: 'CivilOne', version: 3, exportedAt: new Date().toISOString(), state: { ...s, account: { ...s.account, token: '' } } };
-  const f = new File(Paths.cache, `CivilOne-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  const f = new File(Paths.cache, `CivilOne-backup-${ymd()}.json`);
   if (f.exists) f.delete();
   f.create();
   f.write(JSON.stringify(data));
@@ -90,4 +91,13 @@ export async function rescheduleReminders(s: AppState): Promise<number> {
     n++;
   }
   return n;
+}
+
+/* ---------------- CSV (opens in Excel / Sheets) ---------------- */
+export async function shareCsv(name: string, csv: string) {
+  const f = new File(Paths.cache, `${name.replace(/[^\w\u0900-\u097F .-]+/g, '_').slice(0, 60)}.csv`);
+  if (f.exists) f.delete();
+  f.create();
+  f.write('\uFEFF' + csv);   // BOM so Excel shows Hindi/₹ correctly
+  await Sharing.shareAsync(f.uri, { mimeType: 'text/csv', dialogTitle: name, UTI: 'public.comma-separated-values-text' });
 }

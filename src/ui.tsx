@@ -1,5 +1,6 @@
+import { parseYmd, ymd } from './eng/core';
 import React, { useEffect, useState } from 'react';
-import { KeyboardTypeOptions, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { Alert, KeyboardTypeOptions, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { C, R, SHADOW } from './theme';
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => <View style={[s.card, style]}>{children}</View>;
@@ -8,6 +9,9 @@ export const T = ({ children, style }: { children: React.ReactNode; style?: obje
 export const Sub = ({ children, style }: { children: React.ReactNode; style?: object }) => <Text style={[s.sub, style]}>{children}</Text>;
 export const Row = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => <View style={[{ flexDirection: 'row', gap: 8 }, style]}>{children}</View>;
 export const Half = ({ children }: { children: React.ReactNode }) => <View style={{ flex: 1 }}>{children}</View>;
+/** Ask before destructive actions */
+export const confirm = (title: string, msg: string, onYes: () => void, yes = 'हाँ, हटाएँ') =>
+  Alert.alert(title, msg, [{ text: 'रद्द करें', style: 'cancel' }, { text: yes, style: 'destructive', onPress: onYes }]);
 export const Section = ({ children }: { children: React.ReactNode }) => <Text style={s.section}>{children}</Text>;
 
 export const Btn = ({ label, onPress, kind = 'primary', small, disabled }: {
@@ -30,7 +34,7 @@ export const Field = ({ label, value, onChange, kb = 'default', placeholder, mul
     {!!label && <Text style={s.label}>{label}</Text>}
     <View style={[s.inputWrap, multiline && { alignItems: 'flex-start' }]}>
       <TextInput value={value} onChangeText={onChange} keyboardType={kb} placeholder={placeholder} placeholderTextColor={C.mute}
-        multiline={multiline} style={[s.input, multiline && { minHeight: 100, textAlignVertical: 'top' }]} />
+        multiline={multiline} selectTextOnFocus={kb !== 'default'} style={[s.input, multiline && { minHeight: 100, textAlignVertical: 'top' }]} />
       {!!unit && <Text style={s.unit}>{unit}</Text>}
     </View>
   </View>
@@ -43,8 +47,8 @@ export const splitUnit = (label: string): [string, string] => {
 };
 
 export function NumField({ label, value, onChange, placeholder }: { label: string; value: number; onChange: (n: number) => void; placeholder?: string }) {
-  const [txt, setTxt] = useState(value ? String(value) : '');
-  useEffect(() => { const p = parseFloat(txt); if ((Number.isFinite(p) ? p : 0) !== value) setTxt(value ? String(value) : ''); }, [value]);
+  const [txt, setTxt] = useState(String(value ?? 0));
+  useEffect(() => { const p = parseFloat(txt); if ((Number.isFinite(p) ? p : 0) !== value) setTxt(String(value ?? 0)); }, [value]);
   const [l, u] = splitUnit(label);
   return <Field label={l} unit={u} value={txt} kb="decimal-pad" placeholder={placeholder ?? '0'} onChange={(t) => { setTxt(t); const p = parseFloat(t.replace(/,/g, '')); onChange(Number.isFinite(p) ? p : 0); }} />;
 }
@@ -141,8 +145,8 @@ export const Tip = ({ children }: { children: React.ReactNode }) => (
 );
 
 export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const valid = !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)));
-  const shift = (days: number) => { const base = valid && value ? Date.parse(value) : Date.now(); onChange(new Date(base + days * 864e5).toISOString().slice(0, 10)); };
+  const valid = !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(parseYmd(value)));
+  const shift = (days: number) => { const base = valid && value ? parseYmd(value) : Date.now(); onChange(ymd(new Date(base + days * 864e5))); };
   return (
     <View style={{ marginBottom: 12 }}>
       <Text style={s.label}>{label}</Text>
@@ -153,7 +157,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       {!valid && <Text style={{ color: C.bad, fontSize: 11, marginTop: 2 }}>तारीख ऐसे लिखें: 2026-12-31</Text>}
       <View style={{ flexDirection: 'row', marginTop: 6, flexWrap: 'wrap' }}>
         {[['आज', 0], ['+7 दिन', 7], ['+30 दिन', 30], ['−1 दिन', -1]].map(([l, d]) => (
-          <Pressable key={String(l)} onPress={() => (d === 0 ? onChange(new Date().toISOString().slice(0, 10)) : shift(d as number))} style={s.mini}>
+          <Pressable key={String(l)} onPress={() => (d === 0 ? onChange(ymd()) : shift(d as number))} style={s.mini}>
             <Text style={{ fontSize: 11.5, color: C.brand, fontWeight: '700' }}>{l}</Text>
           </Pressable>
         ))}
@@ -189,7 +193,7 @@ const s = StyleSheet.create({
   btnT: { color: '#fff', fontWeight: '800', fontSize: 15 },
   label: { fontSize: 13, color: C.sub, marginBottom: 6, fontWeight: '700' },
   inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: '#CBD5E1', borderRadius: 12, backgroundColor: '#fff', paddingRight: 10 },
-  input: { flex: 1, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, color: C.ink },
+  input: { flex: 1, minWidth: 0, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, color: C.ink },
   unit: { fontSize: 12, color: C.mute, fontWeight: '700', marginLeft: 6 },
   chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#CBD5E1', marginRight: 8, marginBottom: 8, backgroundColor: '#fff' },
   chipT: { fontSize: 13, color: C.ink, fontWeight: '700' },

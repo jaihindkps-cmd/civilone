@@ -1,6 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Card, Grid, Item, Row, Section, Stat, Sub, Tile, Tip } from '../ui';
+import { Bar, Card, Field, Grid, Item, Row, Section, Stat, Sub, Tile, Tip } from '../ui';
+import { CALCS, CUSTOM } from '../calcs';
+import { GLOSSARY } from '../help';
+import { SUBJECTS } from '../data/subjects';
+import { EXAMS } from '../data/exams';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { EXAM } from '../data/exams';
@@ -26,6 +30,20 @@ export default function Home() {
   const hr = new Date().getHours();
   const greet = hr < 12 ? 'सुप्रभात' : hr < 17 ? 'नमस्ते' : 'शुभ संध्या';
   const studentFirst = role === 'student';
+  const [q, setQ] = useState('');
+  const hits = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (t.length < 2) return [];
+    const has = (...xs: (string | undefined)[]) => xs.some((x) => x?.toLowerCase().includes(t));
+    const out: { k: string; icon: string; title: string; sub: string; go: () => void }[] = [];
+    CUSTOM.filter((c) => has(c.title, c.desc)).forEach((c) => out.push({ k: 'c' + c.id, icon: '🧮', title: c.title, sub: 'Calculator · ' + c.desc, go: () => nav.tab('calc', { name: c.id }) }));
+    CALCS.filter((c) => has(c.title, c.desc, c.id)).forEach((c) => out.push({ k: 'f' + c.id, icon: '🧮', title: c.title, sub: 'Calculator', go: () => nav.tab('calc', { name: 'calcForm', params: { id: c.id } }) }));
+    state.works.filter((w) => has(w.name, w.client)).forEach((w) => out.push({ k: 'w' + w.id, icon: '🏗', title: w.name, sub: 'आपका work · ' + w.client, go: () => nav.tab('works', { name: 'work', params: { id: w.id } }) }));
+    GLOSSARY.filter(([a, b]) => has(a, b)).forEach(([a, b]) => out.push({ k: 'g' + a, icon: '📖', title: a, sub: b, go: () => nav.push('glossary') }));
+    SUBJECTS.filter((x) => has(x.name, x.hi, ...x.topics)).forEach((x) => out.push({ k: 's' + x.id, icon: x.icon, title: x.name, sub: 'Subject · syllabus, books, practice', go: () => nav.tab('study', { name: 'subject', params: { s: x.id } }) }));
+    EXAMS.filter((e) => has(e.name, e.short, e.body)).forEach((e) => out.push({ k: 'e' + e.id, icon: '🏛', title: e.name, sub: 'Exam pattern और strategy', go: () => nav.tab('study', { name: 'exam', params: { id: e.id } }) }));
+    return out.slice(0, 14);
+  }, [q, state.works]);
 
   const studyCard = (
     <Pressable key="study" onPress={() => nav.tab('study')}>
@@ -35,7 +53,7 @@ export default function Home() {
           <Text style={{ color: AREA.study.color, fontWeight: '800' }}>खोलें ›</Text>
         </Row>
         <Row style={{ marginTop: 6 }}>
-          <Stat label="तैयारी" value={`${f(ready, 0)}%`} color={ready >= 60 ? C.good : ready >= 35 ? C.warn : C.bad} />
+          <Stat label="तैयारी" value={st.attempts.length >= 10 ? `${f(ready, 0)}%` : '—'} color={st.attempts.length < 10 ? C.mute : ready >= 60 ? C.good : ready >= 35 ? C.warn : C.bad} />
           <Stat label="लगातार दिन" value={`🔥 ${streak(st.studied)}`} />
           <Stat label="दोहराना है" value={String(due)} />
         </Row>
@@ -79,6 +97,12 @@ export default function Home() {
         </View>
       </View>
 
+      <Field label="" value={q} onChange={setQ} placeholder="🔎 कुछ भी खोजें: footing, EMD, SSD, soil, GATE…" />
+      {q.trim().length >= 2 && (
+        <View style={{ marginBottom: 8 }}>
+          {hits.length ? hits.map((h) => <Item key={h.k} icon={h.icon} title={h.title} sub={h.sub} onPress={() => { setQ(''); h.go(); }} />) : <Sub style={{ textAlign: 'center', marginBottom: 10 }}>“{q}” से कुछ नहीं मिला। दूसरा शब्द आज़माएँ।</Sub>}
+        </View>
+      )}
       {alerts.length > 0 && (
         <Card style={{ backgroundColor: C.warnSoft }}>
           <Text style={{ fontWeight: '900', color: '#78350F', marginBottom: 4 }}>⚠️ ध्यान दें ({alerts.length})</Text>

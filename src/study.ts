@@ -1,3 +1,4 @@
+import { ymd, parseYmd } from './eng/core';
 /* Adaptive learning engine: spaced repetition (SM-2), mastery analytics, weakness ranking, study plan, mocks. */
 import { EXAM, Exam } from './data/exams';
 import { QUESTIONS, Question } from './data/questions';
@@ -19,7 +20,7 @@ const DAY = 86400000;
 /** Built-in bank + user's AI-generated questions */
 export const allQuestions = (st: StudyState): Question[] => (st.custom?.length ? [...QUESTIONS, ...st.custom] : QUESTIONS);
 export const qById = (st: StudyState, id: string): Question | undefined => QUESTIONS.find((q) => q.id === id) ?? st.custom?.find((q) => q.id === id);
-export const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => ymd();
 
 /** SM-2 update. quality 0–5 */
 export function srsUpdate(it: SrsItem | undefined, quality: number, now = Date.now()): SrsItem {
@@ -71,14 +72,14 @@ export interface PlanDay { date: string; off: boolean; phase: string; blocks: { 
 export function studyPlan(st: StudyState, days = 14): { phase: string; daysToExam: number; plan: PlanDay[]; advice: string[] } {
   const stats = subjectStats(st);
   const exam = EXAM[st.examId] ?? EXAM.gate;
-  const dte = st.examDate ? Math.ceil((Date.parse(st.examDate) - Date.now()) / DAY) : 120;
+  const dte = st.examDate ? Math.ceil((parseYmd(st.examDate) - Date.now()) / DAY) : 120;
   const phase = dte > 90 ? 'Concept building' : dte > 30 ? 'Practice + PYQ' : dte > 7 ? 'Revision + Mocks' : 'Final revision';
   const minutes = Math.max(30, st.hoursPerDay * 60);
   const recentHits: Record<string, number> = {};
   const plan: PlanDay[] = [];
   for (let i = 0; i < days; i++) {
     const d = new Date(Date.now() + i * DAY);
-    const date = d.toISOString().slice(0, 10);
+    const date = ymd(d);
     const off = d.getDay() === st.offDay;
     if (off) { plan.push({ date, off, phase, blocks: [], mock: false, reviews: true }); continue; }
     const mock = (phase === 'Revision + Mocks' && i % 3 === 2) || (phase === 'Practice + PYQ' && i % 7 === 6) || (phase === 'Final revision' && i % 2 === 1);
@@ -157,13 +158,16 @@ export function practiceSet(st: StudyState, s: SubjectId | 'smart', n = 10): Que
   const pool = s === 'smart' ? all.filter((q) => (EXAM[st.examId]?.weights ?? {})[q.s] !== undefined) : all.filter((q) => q.s === s);
   const stats = subjectStats(st);
   const weakT = new Set(stats.flatMap((x) => x.weakTopics.map((w) => `${x.s}|${w.t}`)));
-  const rank = (q: Question) => (due.has(q.id) ? 0 : weakT.has(`${q.s}|${q.t}`) ? 1 : !seen.has(q.id) ? 2 : 3) + Math.random() * 0.9;
-  return [...pool].sort((a, b) => rank(a) - rank(b)).slice(0, n);
+  // tier first (due → weak → unseen → seen), then weighted random by exam weight (Efraimidis–Spirakis)
+  const wmap = Object.fromEntries(stats.map((x) => [x.s, Math.max(0.5, x.weight)]));
+  const key = new Map(pool.map((q) => [q.id, (due.has(q.id) ? 0 : weakT.has(`${q.s}|${q.t}`) ? 1 : !seen.has(q.id) ? 2 : 3) * 10 - Math.pow(Math.random(), 1 / (wmap[q.s] ?? 1))]));
+  const picked = [...pool].sort((a, b) => key.get(a.id)! - key.get(b.id)!).slice(0, n);
+  return s === 'smart' ? shuffle(picked) : picked;
 }
 export function streak(studied: Record<string, number>): number {
   let k = 0;
   for (let i = 0; i < 400; i++) {
-    const d = new Date(Date.now() - i * DAY).toISOString().slice(0, 10);
+    const d = ymd(new Date(Date.now() - i * DAY));
     if ((studied[d] ?? 0) > 0) k++; else if (i > 0) break;
   }
   return k;

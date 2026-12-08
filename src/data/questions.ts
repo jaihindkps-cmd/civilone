@@ -242,7 +242,107 @@ const BANK: Partial<Record<SubjectId, Raw[]>> = {
   ],
 };
 
+
+/* Additional numerical + concept questions (v3.2). IDs use an "x" prefix so existing progress stays valid. */
+const EXTRA: Partial<Record<SubjectId, Raw[]>> = {
+  som: [
+    ['Stress-strain, elastic constants', 1, 'A 2 m long bar of area 100 mm² carries 20 kN axial load. E = 200 GPa. Elongation is:', ['0.2 mm', '2 mm', '20 mm', '0.02 mm'], 1, 'δ = PL/AE = 20000×2000/(100×200000) = 2 mm।'],
+    ['Torsion', 2, 'Max shear stress in a solid shaft of 100 mm dia under torque 10 kN·m is about:', ['25.5 MPa', '50.9 MPa', '101.9 MPa', '12.7 MPa'], 1, 'τ = 16T/πd³ = 16×10⁷/(π×10⁶) ≈ 50.9 MPa।'],
+    ['SFD & BMD', 1, 'A 2 m cantilever with UDL 10 kN/m: maximum bending moment is:', ['10 kN·m', '20 kN·m', '40 kN·m', '5 kN·m'], 1, 'M = wL²/2 = 10×4/2 = 20 kN·m (fixed end पर)।'],
+    ['Principal stress, Mohr’s circle', 2, 'σx = 80 MPa, σy = 20 MPa, τxy = 40 MPa. Major and minor principal stresses are:', ['100 and 0 MPa', '90 and 10 MPa', '80 and 20 MPa', '110 and −10 MPa'], 0, 'Centre 50, R = √(30² + 40²) = 50 → 100 और 0 MPa।'],
+  ],
+  sa: [
+    ['Static & kinematic indeterminacy', 2, 'Degree of static indeterminacy of a two-hinged arch is:', ['0', '1', '2', '3'], 1, '4 reactions − 3 equations = 1।'],
+    ['Slope-deflection', 2, 'Maximum deflection of a fixed-fixed beam with central point load P is:', ['PL³/48EI', 'PL³/192EI', 'PL³/384EI', '5PL³/384EI'], 1, 'Fixed-fixed: PL³/192EI (SS का ¼)।'],
+  ],
+  rcc: [
+    ['Singly & doubly beams', 2, 'Limiting moment of resistance of a 230 × 450 (effective) mm beam, M20, Fe415 is about:', ['98 kN·m', '128.5 kN·m', '157 kN·m', '205 kN·m'], 1, 'Mu,lim = 0.138 fck b d² = 0.138×20×230×450² ≈ 128.5 kN·m।'],
+    ['Bond & development length', 3, 'Development length of a 16 mm Fe415 deformed bar in M20 (tension) is about:', ['38φ', '47φ', '57φ', '30φ'], 1, 'τbd = 1.2×1.6 = 1.92 MPa; Ld = φ×0.87×415/(4×1.92) ≈ 47φ (≈ 752 mm)।'],
+  ],
+  steel: [
+    ['Welded connections', 1, 'Effective throat of a 6 mm fillet weld is:', ['3 mm', '4.2 mm', '6 mm', '8.5 mm'], 1, 'tt = 0.7 × 6 = 4.2 mm।'],
+    ['Bolted connections', 1, 'Standard hole diameter for a 20 mm bolt (IS 800, normal clearance) is:', ['20 mm', '21 mm', '22 mm', '24 mm'], 2, '14–24 mm bolts के लिए clearance 2 mm → 22 mm।'],
+    ['Tension members', 2, 'Design strength in gross-section yielding for Ag = 1000 mm², fy = 250 MPa is:', ['250 kN', '227.3 kN', '200 kN', '181.8 kN'], 1, 'Tdg = Ag fy/γm0 = 1000×250/1.1 = 227.3 kN।'],
+    ['Compression members, buckling curves', 2, 'Angle of lacing bars with the member axis should be between:', ['20°–40°', '40°–70°', '70°–90°', '10°–30°'], 1, 'IS 800 cl 7.6.4: 40° से 70°।'],
+    ['Compression members, buckling curves', 2, 'Max slenderness ratio of a member carrying compression only from wind/earthquake is:', ['180', '250', '300', '350'], 1, 'IS 800 Table 3: 250।'],
+  ],
+  soil: [
+    ['Phase relations', 1, 'e = 0.6, G = 2.7, γw = 10 kN/m³. Dry unit weight is:', ['16.9 kN/m³', '18.0 kN/m³', '15.0 kN/m³', '20.6 kN/m³'], 0, 'γd = Gγw/(1+e) = 27/1.6 = 16.875 kN/m³।'],
+    ['Phase relations', 1, 'A saturated soil has w = 20% and G = 2.7. Void ratio is:', ['0.27', '0.54', '0.74', '1.35'], 1, 'Se = wG, S = 1 → e = 0.2×2.7 = 0.54।'],
+    ['Index properties & classification', 1, 'D60 = 0.6 mm, D10 = 0.1 mm. Uniformity coefficient is:', ['0.17', '6', '3', '60'], 1, 'Cu = D60/D10 = 6।'],
+    ['Earth pressure', 2, 'Dry sand φ = 30°, γ = 18 kN/m³, smooth wall 6 m high. Total active thrust is:', ['54 kN/m', '108 kN/m', '216 kN/m', '324 kN/m'], 1, 'Pa = ½ Ka γ H² = ½ × ⅓ × 18 × 36 = 108 kN/m।'],
+    ['Effective stress', 1, 'Water table at ground surface, γsat = 20 kN/m³, γw = 10 kN/m³. Effective stress at 5 m depth is:', ['100 kPa', '50 kPa', '150 kPa', '25 kPa'], 1, 'σ′ = (20 − 10) × 5 = 50 kPa।'],
+    ['Consolidation', 2, 'If the drainage path of a clay layer is doubled, time for the same degree of consolidation becomes:', ['Same', '2 times', '4 times', 'Half'], 2, 't = Tv H²/cv → t ∝ H²।'],
+    ['Permeability & seepage', 2, 'k = 2×10⁻⁶ m/s, H = 8 m, Nf = 4, Nd = 16. Seepage per metre length is:', ['4×10⁻⁶ m³/s', '1.6×10⁻⁵ m³/s', '6.4×10⁻⁵ m³/s', '1×10⁻⁶ m³/s'], 0, 'q = kH Nf/Nd = 2×10⁻⁶ × 8 × 0.25 = 4×10⁻⁶ m³/s।'],
+    ['Index properties & classification', 2, 'Activity of a clay is defined as:', ['LL / clay %', 'PI / % finer than 2 µm', 'PL / PI', 'w / LL'], 1, 'Skempton: A = PI/(% clay fraction < 2 µm)।'],
+  ],
+  fm: [
+    ['Hydraulic jump', 2, 'y1 = 0.5 m and Fr1 = 3 before a jump in a rectangular channel. Sequent depth y2 is about:', ['1.13 m', '1.89 m', '2.50 m', '1.50 m'], 1, 'y2 = (y1/2)(−1 + √(1+8Fr²)) = 0.25 × (√73 − 1) ≈ 1.89 m।'],
+    ['Open channel flow', 2, 'Discharge per unit width q = 2 m²/s in a rectangular channel. Critical depth is about:', ['0.47 m', '0.74 m', '1.0 m', '1.36 m'], 1, 'yc = (q²/g)^(1/3) = (4/9.81)^(1/3) ≈ 0.74 m।'],
+    ['Bernoulli & applications', 1, 'Theoretical velocity of a jet from an orifice under 5 m head is about:', ['5 m/s', '9.9 m/s', '49 m/s', '7.0 m/s'], 1, 'V = √(2gH) = √98.1 ≈ 9.9 m/s।'],
+    ['Pipe flow, losses', 1, 'With friction factor constant, doubling the velocity in a pipe makes the friction head loss:', ['Double', 'Four times', 'Half', 'Unchanged'], 1, 'hf = fLV²/2gD → hf ∝ V²।'],
+    ['Turbines & pumps', 2, 'Q = 0.1 m³/s, H = 20 m, overall efficiency 0.8. Power required is about:', ['19.6 kW', '24.5 kW', '15.7 kW', '2.45 kW'], 1, 'P = ρgQH/η = 1000×9.81×0.1×20/0.8 ≈ 24.5 kW।'],
+  ],
+  hyd: [
+    ['Water requirement of crops', 2, 'Base period 120 days, duty 1728 ha/cumec. Delta is:', ['0.3 m', '0.6 m', '1.2 m', '0.06 m'], 1, 'Δ = 8.64B/D = 8.64×120/1728 = 0.6 m।'],
+    ['Flood estimation & routing', 2, 'C = 0.5, rainfall intensity 36 mm/h, catchment 1 km². Peak runoff (Rational) is:', ['5 m³/s', '10 m³/s', '18 m³/s', '0.5 m³/s'], 0, 'Q = CiA/3.6 = 0.5×36×1/3.6 = 5 m³/s।'],
+    ['Evaporation & infiltration', 1, 'Horton’s infiltration equation is:', ['f = fc + (f0 − fc)e^(−kt)', 'f = f0 e^(kt)', 'f = kt²', 'f = fc − f0 t'], 0, 'Infiltration capacity समय के साथ घटकर fc पर आती है।'],
+    ['Water requirement of crops', 1, 'Consumptive use of water is measured directly by a:', ['Rain gauge', 'Lysimeter', 'Current meter', 'Piezometer'], 1, 'Lysimeter = soil tank जिसमें ET नापते हैं।'],
+    ['Runoff, hydrograph, unit hydrograph', 1, 'The falling part of a flood hydrograph after the peak is called:', ['Rising limb', 'Recession limb', 'Crest segment', 'Base flow'], 1, 'Recession limb storage के निकलने को दिखाता है।'],
+  ],
+  env: [
+    ['BOD, COD, DO sag', 2, 'L0 = 300 mg/L, k = 0.1/day (base 10). 5-day BOD is about:', ['150 mg/L', '205 mg/L', '250 mg/L', '95 mg/L'], 1, 'BOD5 = 300(1 − 10^(−0.5)) = 300 × 0.684 ≈ 205 mg/L।'],
+    ['Sedimentation, coagulation', 1, 'A 600 m³ tank treats 2.4 MLD. Detention time is:', ['3 h', '6 h', '12 h', '4 h'], 1, '2.4 MLD = 100 m³/h → 600/100 = 6 h।'],
+    ['Disinfection', 1, 'Chlorine applied 2.0 mg/L, residual 0.2 mg/L. Chlorine demand is:', ['2.2 mg/L', '1.8 mg/L', '0.2 mg/L', '10 mg/L'], 1, 'Demand = applied − residual।'],
+    ['Water quality parameters', 2, '40 mg/L of Ca²⁺ expressed as CaCO₃ hardness is:', ['40 mg/L', '100 mg/L', '80 mg/L', '50 mg/L'], 1, '40/20 (eq. wt Ca) × 50 (eq. wt CaCO₃) = 100 mg/L।'],
+    ['Sedimentation, coagulation', 1, 'Optimum coagulant dose is determined by:', ['Jar test', 'MPN test', 'BOD test', 'Slump test'], 0, 'Jar test में अलग-अलग dose से floc देखा जाता है।'],
+    ['Sedimentation, coagulation', 1, 'Surface overflow rate of a settling tank is expressed in:', ['m³/day', 'm³/m²/day', 'm/s²', 'kg/m³'], 1, 'Q/A: m³/m²/day (= m/day)।'],
+  ],
+  tr: [
+    ['Geometric design: SSD, OSD, curves', 2, 'SSD for 50 km/h, t = 2.5 s, f = 0.37, level road is about:', ['45 m', '61 m', '80 m', '35 m'], 1, '0.278×50×2.5 = 34.75 + 50²/(254×0.37) = 26.6 → ≈ 61 m।'],
+    ['Geometric design: SSD, OSD, curves', 2, 'Superelevation by IRC formula for V = 80 km/h, R = 400 m (plain terrain) is:', ['0.05', '0.07', '0.09', '0.10'], 1, '(0.75V)²/127R = 3600/50800 = 0.071 → max 0.07।'],
+    ['Highway materials & tests', 1, 'Marshall stability test is used for:', ['Soil compaction', 'Bituminous mix design', 'Cement fineness', 'Aggregate shape'], 1, 'Stability और flow value से optimum binder content।'],
+    ['Highway materials & tests', 1, 'Penetration value of bitumen is expressed in units of:', ['1 mm', '0.1 mm', '0.01 mm', '1 cm'], 1, '100 g, 5 s, 25°C पर needle penetration (1/10 mm)।'],
+    ['Traffic engineering, signals', 2, 'Lost time 10 s per cycle and ΣY = 0.6. Webster optimum cycle is:', ['30 s', '50 s', '75 s', '100 s'], 1, 'C0 = (1.5L + 5)/(1 − Y) = 20/0.4 = 50 s।'],
+    ['Highway planning & alignment', 2, 'Ruling gradient for plain and rolling terrain (IRC) is:', ['1 in 20', '1 in 30', '1 in 50', '1 in 15'], 1, '3.3% (1 in 30)।'],
+  ],
+  sur: [
+    ['Levelling, contouring', 1, 'BS on a BM (RL 100.000) is 1.500 and FS on point P is 2.000. RL of P is:', ['99.500', '100.500', '103.500', '98.500'], 0, 'HI = 101.5; RL = 101.5 − 2.0 = 99.5।'],
+    ['Compass, bearings, local attraction', 1, 'WCB of 210° expressed as quadrantal bearing is:', ['S 30° W', 'N 30° W', 'S 60° W', 'N 210° E'], 0, '210 − 180 = 30, तीसरा quadrant → S 30° W।'],
+    ['Compass, bearings, local attraction', 1, 'Back bearing of a line with fore bearing 45° is:', ['135°', '225°', '315°', '45°'], 1, 'BB = FB ± 180°।'],
+    ['Tacheometry', 1, 'Staff intercept 1.5 m, k = 100, C = 0, horizontal sight. Distance is:', ['15 m', '150 m', '1.5 m', '100 m'], 1, 'D = ks = 150 m।'],
+    ['Levelling, contouring', 2, 'Combined curvature and refraction correction for a 2 km sight is about:', ['0.067 m', '0.269 m', '0.135 m', '0.538 m'], 1, '0.0673 × 2² = 0.269 m।'],
+    ['Curves (simple, transition, vertical)', 1, 'Length of a simple curve with R = 200 m and Δ = 60° is about:', ['104.7 m', '209.4 m', '400 m', '115.5 m'], 1, 'L = πRΔ/180 = π×200/3 ≈ 209.4 m।'],
+    ['Total station, GPS/GNSS', 1, 'Minimum satellites for a 3D GPS position fix:', ['2', '3', '4', '6'], 2, 'x, y, z और receiver clock error: 4 unknowns।'],
+  ],
+  maths: [
+    ['Linear algebra', 1, 'Eigenvalues of [[2, 1], [1, 2]] are:', ['1 and 3', '2 and 2', '0 and 4', '−1 and 3'], 0, 'Trace 4, det 3 → λ = 1, 3।'],
+    ['Calculus', 1, '∫₀¹ x² dx equals:', ['1/2', '1/3', '1', '2/3'], 1, 'x³/3 from 0 to 1।'],
+    ['Probability & statistics', 1, 'Probability of at least one head in two tosses of a fair coin:', ['1/2', '3/4', '1/4', '1'], 1, '1 − P(no head) = 1 − 1/4।'],
+    ['Linear algebra', 1, 'Rank of [[1, 2], [2, 4]] is:', ['0', '1', '2', '4'], 1, 'दूसरी row पहली की दोगुनी → rank 1।'],
+    ['Differential equations', 1, 'Solution of dy/dx = y with y(0) = 1 is:', ['y = x + 1', 'y = eˣ', 'y = e⁻ˣ', 'y = x²'], 1, 'Separable: ln y = x।'],
+  ],
+  ga: [
+    ['Percentages, ratio', 1, 'Simple interest on ₹5000 at 8% per annum for 3 years:', ['₹1000', '₹1200', '₹1400', '₹1260'], 1, 'SI = PRT/100 = 5000×8×3/100।'],
+    ['Time-work, speed', 1, '12 men finish a job in 10 days. 20 men (same rate) will take:', ['5 days', '6 days', '8 days', '16 days'], 1, '120 man-days / 20 = 6।'],
+    ['Grammar & vocabulary', 1, 'Antonym of “scarce”:', ['Rare', 'Abundant', 'Little', 'Short'], 1, 'Scarce = कम; abundant = प्रचुर।'],
+    ['Time-work, speed', 2, 'Equal distances at 40 km/h and 60 km/h. Average speed is:', ['50 km/h', '48 km/h', '45 km/h', '52 km/h'], 1, 'Harmonic mean = 2×40×60/100 = 48।'],
+  ],
+  reason: [
+    ['Series', 1, 'Next term: 3, 9, 27, 81, ?', ['162', '243', '324', '108'], 1, '×3 हर बार।'],
+    ['Series', 2, 'Next letter: A, C, F, J, ?', ['N', 'O', 'P', 'M'], 1, '+2, +3, +4, +5 → O।'],
+    ['Analogy & classification', 1, 'Angle between hour and minute hands at 3:00 is:', ['60°', '90°', '120°', '180°'], 1, 'हर घंटा 30° → 3 × 30°।'],
+  ],
+  gk: [
+    ['Geography', 1, 'Hirakud dam is built on the river:', ['Godavari', 'Mahanadi', 'Krishna', 'Damodar'], 1, 'Odisha में Mahanadi पर।'],
+    ['General science', 1, 'The Golden Quadrilateral highway network connects:', ['Delhi–Mumbai–Chennai–Kolkata', 'Delhi–Jaipur–Agra–Lucknow', 'Mumbai–Pune–Goa–Bengaluru', 'Kolkata–Patna–Delhi–Amritsar'], 0, 'चार महानगरों को जोड़ने वाला NHDP का पहला चरण।'],
+    ['Polity', 1, 'Headquarters of the Bureau of Indian Standards (BIS) is in:', ['Mumbai', 'New Delhi', 'Kolkata', 'Bengaluru'], 1, 'Manak Bhavan, New Delhi।'],
+  ],
+};
+
 export const QUESTIONS: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-${i + 1}`, s, t, d, q, o, a, e })),
-);
+).concat((Object.entries(EXTRA) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-x${i + 1}`, s, t, d, q, o, a, e })),
+));
 export const QMAP = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));

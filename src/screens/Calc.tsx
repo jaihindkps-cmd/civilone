@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { Btn, Card, Check, Chip, Chips, Empty, Field, Grid, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, splitUnit, Sub, T, Tile } from '../ui';
+import { Btn, Card, Check, Chip, Chips, confirm, Empty, Field, Grid, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, splitUnit, Sub, T, Tile } from '../ui';
 import { AREA } from '../theme';
 import { CALC, CALCS, CATS, CUSTOM, In } from '../calcs';
 import { useNav } from '../nav';
@@ -12,9 +12,18 @@ import { f, inr, num } from '../eng/core';
 import { BeamSketch, Diagram, TrussDraw } from '../charts';
 import { C } from '../theme';
 import { bbsPdf, calcPdf, ratePdf } from '../pdf';
+import { shareCsv } from '../device';
+
+const TITLE: Record<string, string> = Object.fromEntries([...CALCS.map((c) => [c.id, c.title]), ...CUSTOM.map((c) => [c.id, c.title])]);
+const isCustom = (id: string) => CUSTOM.some((c) => c.id === id);
+export function useRecent() {
+  const { update } = useStore();
+  return (id: string) => update((s) => ({ ...s, recent: [id, ...s.recent.filter((x) => x !== id)].slice(0, 12) }), { silent: true });
+}
 
 export function CalcHome() {
   const nav = useNav();
+  const { state } = useStore();
   const [q, setQ] = useState('');
   const hits = q.trim() ? [...CALCS.map((c) => ({ id: c.id, title: c.title, cat: c.cat, custom: false })), ...CUSTOM.map((c) => ({ id: c.id, title: c.title, cat: c.cat, custom: true }))].filter((c) => c.title.toLowerCase().includes(q.toLowerCase())) : [];
   return (
@@ -32,6 +41,10 @@ export function CalcHome() {
               ))}
             </View>
           </Card>
+          {state.recent.filter((id) => TITLE[id]).length > 0 && (<>
+            <Section>हाल में इस्तेमाल किए</Section>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{state.recent.filter((id) => TITLE[id]).slice(0, 6).map((id) => <Chip key={id} label={TITLE[id]} onPress={() => (isCustom(id) ? nav.push(id) : nav.push('calcForm', { id }))} />)}</View>
+          </>)}
           <Section>विषय चुनें</Section>
           <Grid>
             {CATS.map((c) => {
@@ -59,30 +72,41 @@ export function CalcCat() {
 
 export function CalcForm() {
   const nav = useNav();
+  const { state, update } = useStore();
   const def = CALC[nav.route.params?.id];
-  const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(def.inputs.map((i) => [i.k, String(i.def)])));
+  const defaults = () => Object.fromEntries(def.inputs.map((i) => [i.k, String(i.def)]));
+  const [v, setV] = useState<Record<string, string>>(() => ({ ...defaults(), ...(state.calcMem[def.id] ?? {}) }));
+  const recent = useRecent();
+  React.useEffect(() => { recent(def.id); }, []);
+  // remember the last inputs (debounced) so the calculator opens with your values next time
+  React.useEffect(() => { const t = setTimeout(() => update((s) => ({ ...s, calcMem: { ...s.calcMem, [def.id]: v } }), { silent: true }), 600); return () => clearTimeout(t); }, [v]);
   const out = useMemo(() => { try { return def.run(v); } catch { return { rows: [['Error', 'Inputs जाँचें']] as [string, string][] }; } }, [v, def]);
   const share = () => Share.share({ message: `${def.title}\n${def.inputs.map((i) => `${i.label}: ${v[i.k]}`).join('\n')}\n—\n${out.rows.map(([a, b]) => `${a}: ${b}`).join('\n')}\n(CivilOne, preliminary)` });
   const field = (i: In) => i.opts ? (
-    <View key={i.k} style={{ marginBottom: 8 }}><Sub>{i.label}</Sub><Chips options={i.opts} value={v[i.k]} onChange={(x) => setV({ ...v, [i.k]: x })} /></View>
+    <View key={i.k} style={{ marginBottom: 8 }}><Text style={{ fontSize: 13, color: C.sub, fontWeight: '700', marginBottom: 6 }}>{i.label}</Text><Chips options={i.opts} value={v[i.k]} onChange={(x) => setV({ ...v, [i.k]: x })} /></View>
   ) : (() => { const [l, u] = i.text ? [i.label, ''] : splitUnit(i.label); return <Field key={i.k} label={l} unit={u} value={v[i.k]} kb={i.text ? 'default' : 'decimal-pad'} multiline={i.text && v[i.k].length > 40} onChange={(x) => setV({ ...v, [i.k]: x })} />; })();
-  const plain = def.inputs.filter((i) => !i.opts && !i.text), other = def.inputs.filter((i) => i.opts || i.text);
+  // keep the author's order; pair consecutive numeric inputs two per row
+  const blocks: React.ReactNode[] = [];
+  for (let k = 0; k < def.inputs.length; k++) {
+    const a = def.inputs[k], b = def.inputs[k + 1];
+    const plain = (x?: In) => !!x && !x.opts && !x.text;
+    if (plain(a) && plain(b)) { blocks.push(<Row key={a.k}><Half>{field(a)}</Half><Half>{field(b!)}</Half></Row>); k++; }
+    else blocks.push(field(a));
+  }
+  const changed = def.inputs.some((i) => v[i.k] !== String(i.def));
   return (
     <View>
       <Header title={def.title} sub={def.desc} onBack={nav.pop} />
       <Card>
         <T style={{ marginTop: 0 }}>① अपने values डालें</T>
-        <Sub style={{ marginBottom: 10 }}>पहले से भरे values सिर्फ़ उदाहरण हैं।</Sub>
-        {other.map(field)}
-        {Array.from({ length: Math.ceil(plain.length / 2) }, (_, r) => (
-          <Row key={r}>{plain.slice(r * 2, r * 2 + 2).map((i) => <Half key={i.k}>{field(i)}</Half>)}{plain.length % 2 === 1 && r === Math.ceil(plain.length / 2) - 1 && <Half><View /></Half>}</Row>
-        ))}
+        <Sub style={{ marginBottom: 10 }}>{changed ? 'आपके पिछले values याद रखे गए हैं।' : 'पहले से भरे values सिर्फ़ उदाहरण हैं।'} Box के दाईं ओर unit लिखी है।</Sub>
+        {blocks}
       </Card>
       <Card>
         <T style={{ marginTop: 0 }}>② उत्तर</T>
         <Result rows={out.rows} ok={out.ok} />
         {out.notes?.map((n) => <Note key={n}>• {n}</Note>)}
-        <Btn small kind="ghost" label="↺ उदाहरण values वापस" onPress={() => setV(Object.fromEntries(def.inputs.map((i) => [i.k, String(i.def)])))} />
+        {changed && <Btn small kind="ghost" label="↺ उदाहरण values वापस" onPress={() => setV(defaults())} />}
         <Row><Half><Btn kind="ghost" small label="📤 Share" onPress={share} /></Half><Half><Btn kind="ghost" small label="📄 PDF" onPress={() => calcPdf(def.title, def.inputs.map((i) => [i.label, v[i.k]] as [string, string]), out.rows, out.notes).catch(() => {})} /></Half></Row>
       </Card>
       <Note>Preliminary result: final design हमेशा current IS/IRC code और licensed engineer की जाँच से।</Note>
@@ -93,6 +117,8 @@ export function CalcForm() {
 /* ================================ BBS ================================ */
 export function BbsList() {
   const nav = useNav();
+  const rec = useRecent();
+  React.useEffect(() => { rec('bbs'); }, []);
   const { state, update } = useStore();
   const [name, setName] = useState('');
   return (
@@ -103,7 +129,8 @@ export function BbsList() {
         <Btn label="+ BBS बनाएँ" onPress={() => { if (!name.trim()) return; const id = uid(); update((s) => ({ ...s, bbs: [{ id, name: name.trim(), rows: [] }, ...s.bbs] })); setName(''); nav.push('bbsDoc', { id }); }} />
       </Card>
       {state.bbs.length === 0 && <Empty text="कोई BBS नहीं" />}
-      {state.bbs.map((b) => <Item key={b.id} title={b.name} sub={`${b.rows.length} bars · ${f(bbsCompute(b.rows).totalKg, 1)} kg`} onPress={() => nav.push('bbsDoc', { id: b.id })} />)}
+      {state.bbs.map((b) => <Item key={b.id} icon="📏" title={b.name} sub={`${b.rows.length} bars · ${f(bbsCompute(b.rows).totalKg, 1)} kg`} onPress={() => nav.push('bbsDoc', { id: b.id })}
+        right={<Pressable hitSlop={10} onPress={() => confirm('BBS हटाएँ?', `"${b.name}" की सारी bars हट जाएँगी।`, () => update((s) => ({ ...s, bbs: s.bbs.filter((x) => x.id !== b.id) })))}><Text style={{ color: C.bad, fontSize: 16, marginHorizontal: 6 }}>🗑</Text></Pressable>} />)}
     </View>
   );
 }
@@ -127,7 +154,8 @@ export function BbsDocScreen() {
   return (
     <View>
       <Header title={doc.name} sub={`कुल ${f(r.totalKg, 1)} kg steel`} onBack={nav.pop}
-        right={<Row><Btn small kind="ghost" label="CSV" onPress={() => Share.share({ message: bbsCsv(doc.rows), title: `${doc.name}.csv` })} /><Btn small kind="ghost" label="PDF" onPress={() => bbsPdf(doc).catch(() => {})} /></Row>} />
+        right={<Row><Btn small kind="ghost" label="Excel" onPress={() => shareCsv(`BBS ${doc.name}`, bbsCsv(doc.rows)).catch(() => Share.share({ message: bbsCsv(doc.rows) }))} /><Btn small kind="ghost" label="PDF" onPress={() => bbsPdf(doc).catch(() => {})} /></Row>} />
+      <Field label="BBS का नाम" value={doc.name} onChange={(x) => update((s) => ({ ...s, bbs: s.bbs.map((b) => (b.id === doc.id ? { ...b, name: x } : b)) }))} />
       <Card>
         <H>Bar जोड़ें</H>
         <Sub>Shape</Sub>
@@ -170,6 +198,8 @@ export function BbsDocScreen() {
 /* ============================= Rate analysis ============================= */
 export function RateList() {
   const nav = useNav();
+  const rec = useRecent();
+  React.useEffect(() => { rec('rate'); }, []);
   const { state, update } = useStore();
   const [name, setName] = useState('');
   return (
@@ -179,7 +209,7 @@ export function RateList() {
         <Field label="Item का नाम" value={name} onChange={setName} placeholder="जैसे: PCC 1:4:8 / RCC M25 slab" />
         <Btn label="+ Rate analysis" onPress={() => { if (!name.trim()) return; const id = uid(); update((s) => ({ ...s, rates: [{ id, name: name.trim(), unit: 'm³', output: 1, lines: [], ohp: 15 }, ...s.rates] })); setName(''); nav.push('rateDoc', { id }); }} />
       </Card>
-      {state.rates.map((d) => <Item key={d.id} title={d.name} sub={`${inr(rateAnalysis(d.lines, d.output, { tpPct: 1, waterPct: 1, ohpPct: d.ohp, gstPct: 0 }).perUnit)} / ${d.unit}`} onPress={() => nav.push('rateDoc', { id: d.id })} />)}
+      {state.rates.map((d) => <Item key={d.id} icon="🧾" right={<Pressable hitSlop={10} onPress={() => confirm('Rate analysis हटाएँ?', `"${d.name}" हट जाएगा।`, () => update((s) => ({ ...s, rates: s.rates.filter((x) => x.id !== d.id) })))}><Text style={{ color: C.bad, fontSize: 16, marginHorizontal: 6 }}>🗑</Text></Pressable>} title={d.name} sub={`${inr(rateAnalysis(d.lines, d.output, { tpPct: 1, waterPct: 1, ohpPct: d.ohp, gstPct: 0 }).perUnit)} / ${d.unit}`} onPress={() => nav.push('rateDoc', { id: d.id })} />)}
     </View>
   );
 }
@@ -203,7 +233,8 @@ export function RateDocScreen() {
         <H>Line जोड़ें</H>
         <Chips options={['Material', 'Labour', 'Machinery']} value={line.kind} onChange={(k) => setLine({ ...line, kind: k as RateLine['kind'] })} />
         <Field label="Description" value={line.name} onChange={(x) => setLine({ ...line, name: x })} placeholder="Cement / Mason / Mixer" />
-        <Row><Half><NumField label="Qty" value={line.qty} onChange={(x) => setLine({ ...line, qty: x })} /></Half><Half><Field label="Unit" value={line.unit} onChange={(x) => setLine({ ...line, unit: x })} /></Half><Half><NumField label="Rate ₹" value={line.rate} onChange={(x) => setLine({ ...line, rate: x })} /></Half></Row>
+        <Row><Half><NumField label="Qty" value={line.qty} onChange={(x) => setLine({ ...line, qty: x })} /></Half><Half><Field label="Unit" value={line.unit} onChange={(x) => setLine({ ...line, unit: x })} placeholder="bag / m³ / day" /></Half></Row>
+        <NumField label="Rate (₹)" value={line.rate} onChange={(x) => setLine({ ...line, rate: x })} />
         <Btn label="+ Add" onPress={() => { if (!line.name) return; patch({ lines: [...doc.lines, { ...line, id: uid() }] }); setLine({ ...line, name: '', qty: 0, rate: 0 }); }} />
       </Card>
       {doc.lines.length > 0 && (
@@ -228,6 +259,8 @@ export function RateDocScreen() {
 /* ============================ Beam solver ============================ */
 export function BeamTool() {
   const nav = useNav();
+  const rec = useRecent();
+  React.useEffect(() => { rec('beam'); }, []);
   const [supports, setSupports] = useState<Support[]>(['pin', 'pin', 'pin']);
   const [spans, setSpans] = useState<Span[]>([{ L: 5, EI: 50000, w: 20, points: [] }, { L: 6, EI: 50000, w: 20, points: [{ P: 40, a: 3 }] }]);
   const res = useMemo(() => analyzeBeam({ supports, spans }), [supports, spans]);
@@ -250,7 +283,8 @@ export function BeamTool() {
           <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}><T>Span {i + 1}</T>
             {spans.length > 1 && <Pressable onPress={() => { setSpans(spans.filter((_, k) => k !== i)); setSupports(supports.filter((_, k) => k !== i + 1)); }}><Text style={{ color: C.bad }}>हटाएँ</Text></Pressable>}
           </Row>
-          <Row><Half><NumField label="L (m)" value={sp.L} onChange={(x) => setSpan(i, { L: x })} /></Half><Half><NumField label="UDL w (kN/m)" value={sp.w} onChange={(x) => setSpan(i, { w: x })} /></Half><Half><NumField label="EI (kN·m²)" value={sp.EI} onChange={(x) => setSpan(i, { EI: x })} /></Half></Row>
+          <Row><Half><NumField label="Span L (m)" value={sp.L} onChange={(x) => setSpan(i, { L: x })} /></Half><Half><NumField label="UDL w (kN/m)" value={sp.w} onChange={(x) => setSpan(i, { w: x })} /></Half></Row>
+          <NumField label="EI (kN·m²)" value={sp.EI} onChange={(x) => setSpan(i, { EI: x })} />
           {sp.points.map((p, k) => (
             <Row key={k} style={{ alignItems: 'flex-end' }}>
               <Half><NumField label={`P${k + 1} (kN)`} value={p.P} onChange={(x) => setSpan(i, { points: sp.points.map((q, j) => (j === k ? { ...q, P: x } : q)) })} /></Half>
@@ -281,6 +315,8 @@ export function BeamTool() {
 /* ============================ Truss solver ============================ */
 export function TrussTool() {
   const nav = useNav();
+  const rec = useRecent();
+  React.useEffect(() => { rec('truss'); }, []);
   const init = prattPreset(4, 3, 3, 10);
   const [nodes, setNodes] = useState<TNode[]>(init.nodes);
   const [members, setMembers] = useState<TMember[]>(init.members);
@@ -296,7 +332,7 @@ export function TrussTool() {
         <Row>
           <Btn small kind="ghost" label="Pratt 4" onPress={() => { const p = prattPreset(4, 3, 3, 10); setNodes(p.nodes); setMembers(p.members); }} />
           <Btn small kind="ghost" label="Pratt 6" onPress={() => { const p = prattPreset(6, 3, 3.5, 20); setNodes(p.nodes); setMembers(p.members); }} />
-          <Btn small kind="danger" label="Clear" onPress={() => { setNodes([]); setMembers([]); }} />
+          <Btn small kind="danger" label="Clear" onPress={() => confirm('Truss साफ़ करें?', 'सभी nodes और members हट जाएँगे।', () => { setNodes([]); setMembers([]); })} />
         </Row>
       </Card>
       {res.ok && (
@@ -311,7 +347,8 @@ export function TrussTool() {
           <View key={i} style={{ borderBottomWidth: 1, borderColor: C.line, paddingBottom: 6, marginBottom: 6 }}>
             <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}><T>Node {i + 1}</T>
               <Pressable onPress={() => { setNodes(nodes.filter((_, k) => k !== i)); setMembers(members.filter((m) => m.i !== i && m.j !== i).map((m) => ({ i: m.i > i ? m.i - 1 : m.i, j: m.j > i ? m.j - 1 : m.j }))); }}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
-            <Row><Half><NumField label="x" value={n.x} onChange={(x) => setNode(i, { x })} /></Half><Half><NumField label="y" value={n.y} onChange={(y) => setNode(i, { y })} /></Half><Half><NumField label="Fx" value={n.Fx} onChange={(Fx) => setNode(i, { Fx })} /></Half><Half><NumField label="Fy (↓ −)" value={n.Fy} onChange={(Fy) => setNode(i, { Fy })} /></Half></Row>
+            <Row><Half><NumField label="x (m)" value={n.x} onChange={(x) => setNode(i, { x })} /></Half><Half><NumField label="y (m)" value={n.y} onChange={(y) => setNode(i, { y })} /></Half></Row>
+            <Row><Half><NumField label="Load Fx (kN)" value={n.Fx} onChange={(Fx) => setNode(i, { Fx })} /></Half><Half><NumField label="Load Fy, ↓ = − (kN)" value={n.Fy} onChange={(Fy) => setNode(i, { Fy })} /></Half></Row>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{(['none', 'pin', 'rollerX', 'rollerY'] as TSupport[]).map((s) => <Chip key={s} label={s} active={n.sup === s} onPress={() => setNode(i, { sup: s })} />)}</View>
           </View>
         ))}
@@ -387,6 +424,8 @@ function GanttMini({ rows, T: total }: { rows: { id: string; ES: number; EF: num
 }
 export function CpmTool() {
   const nav = useNav();
+  const rec = useRecent();
+  React.useEffect(() => { rec('cpm'); }, []);
   const [acts, setActs] = useState<Act[]>([]);
   return <View><Header title="CPM Network" sub="Floats और critical path" onBack={nav.pop} /><CpmEditor acts={acts} onChange={setActs} /></View>;
 }

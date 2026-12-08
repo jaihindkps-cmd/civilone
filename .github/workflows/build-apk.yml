@@ -29,8 +29,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Engineering + server tests
-        run: npm test && npm run test:server
+      - name: Typecheck + engineering + server tests
+        run: npx tsc --noEmit && npm test && npm run test:server
 
       - name: Set app version from build number
         run: node -e "const f='app.json',a=require('./'+f);a.expo.android.versionCode=100+Number(process.env.RUN);a.expo.version='3.0.'+process.env.RUN;require('fs').writeFileSync(f,JSON.stringify(a,null,2))"

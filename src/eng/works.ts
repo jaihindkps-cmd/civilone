@@ -1,3 +1,4 @@
+import { parseYmd } from './core';
 /* Contract / tender finance: bid capacity, eligibility, RA bills, escalation, LD, EVM. */
 
 export interface EVM { pv: number; ev: number; ac: number; spi: number; cpi: number; eac: number; etc: number; vac: number; tcpi: number }
@@ -9,7 +10,7 @@ export function evm(budget: number, plannedPct: number, actualPct: number, spent
   return { pv, ev, ac, spi, cpi, eac, etc: eac - ac, vac: budget - eac, tcpi };
 }
 export function plannedPct(start: string, end: string, today = new Date()): number {
-  const s = Date.parse(start), e = Date.parse(end);
+  const s = parseYmd(start), e = parseYmd(end);
   if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return 0;
   return Math.min(100, Math.max(0, ((today.getTime() - s) / (e - s)) * 100));
 }
@@ -21,11 +22,11 @@ export function plannedPctS(start: string, end: string, today = new Date()): num
   return ((sig(lin) - sig(0)) / (sig(1) - sig(0))) * 100;
 }
 export const daysLeft = (date: string, today = new Date()) => {
-  const d = Date.parse(date);
+  const d = parseYmd(date);
   return Number.isFinite(d) ? Math.ceil((d - today.getTime()) / 86400000) : NaN;
 };
 export const daysBetween = (a: string, b: string) => {
-  const x = Date.parse(a), y = Date.parse(b);
+  const x = parseYmd(a), y = parseYmd(b);
   return Number.isFinite(x) && Number.isFinite(y) ? Math.round((y - x) / 86400000) : NaN;
 };
 

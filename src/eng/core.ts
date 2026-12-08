@@ -66,3 +66,13 @@ export function bisect(fn: (x: number) => number, a: number, b: number, it = 100
 }
 
 export type Rows = [string, string][];
+
+/** Local calendar date as YYYY-MM-DD (toISOString() gives the UTC date, which is "yesterday" before 05:30 IST). */
+export const ymd = (d: Date = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Parse YYYY-MM-DD as LOCAL midnight (Date.parse treats it as UTC). Falls back to Date.parse for other formats. */
+export const parseYmd = (s: string): number => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((s ?? '').trim());
+  if (!m) return s ? Date.parse(s) : NaN;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getMonth() === +m[2] - 1 ? d.getTime() : NaN;   // rejects 2026-02-31
+};

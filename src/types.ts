@@ -43,6 +43,8 @@ export interface AppState {
   account: Account;
   reminders: Reminders;
   profile: Profile;
+  calcMem: Record<string, Record<string, string>>;   // last inputs per calculator
+  recent: string[];                                  // recently opened tools (ids)
 }
 export type Role = 'student' | 'engineer' | 'contractor' | 'consultant';
 export interface Profile { role: Role; onboarded: boolean }

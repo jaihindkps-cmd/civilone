@@ -38,3 +38,5 @@ export const aiChat = (base: string, token: string, kind: 'doc' | 'tutor', messa
   req<{ text: string; left: number }>(base, '/api/ai/chat', { method: 'POST', token, body: { kind, messages }, timeout: 120000 });
 export const aiMcq = (base: string, token: string, p: { subject: string; topic: string; count: number; level: number; exam: string }) =>
   req<{ items: { q: string; o: string[]; a: number; e: string; t: string }[]; left: number }>(base, '/api/ai/mcq', { method: 'POST', token, body: p, timeout: 150000 });
+export const changePassword = (base: string, token: string, oldPassword: string, newPassword: string) => req<{ ok: boolean }>(base, '/api/auth/password', { method: 'POST', token, body: { oldPassword, newPassword } });
+export const deleteAccount = (base: string, token: string, password: string) => req<{ ok: boolean }>(base, '/api/account/delete', { method: 'POST', token, body: { password } });
