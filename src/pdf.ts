@@ -89,3 +89,31 @@ export const calcPdf = (title: string, inputs: [string, string][], rows: [string
   sharePdf(page(title, 'Design calculation', `<h2>Inputs</h2>${kv(inputs)}<h2>Results</h2>${kv(rows)}${notes.length ? `<h2>Notes</h2><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`), title);
 
 export const textPdf = (title: string, text: string) => sharePdf(page(title, '', `<pre>${esc(text)}</pre>`), title);
+
+/** Self-assessment certificate (app-issued, not an accredited qualification) */
+export const certId = (seed: string) => { let h = 2166136261; for (const c of seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return 'C1-' + (h >>> 0).toString(36).toUpperCase().padStart(7, '0'); };
+export function certificatePdf(o: { name: string; kind: 'course' | 'mock'; title: string; detail: string; score: number; max: number; at: number }) {
+  const id = certId(`${o.name}|${o.title}|${o.at}`);
+  const pct = o.max ? Math.round((o.score / o.max) * 100) : 0;
+  const date = new Date(o.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+  @page{size:A4 landscape;margin:0}body{margin:0;font-family:'Noto Serif','Georgia',serif;color:#0F172A}
+  .wrap{position:absolute;inset:18px;border:10px solid #1D4ED8;padding:6px}.in{border:2px solid #F59E0B;height:100%;box-sizing:border-box;padding:40px 60px;text-align:center}
+  .brand{font:800 18pt 'Noto Sans',sans-serif;color:#1D4ED8;letter-spacing:2px}.t{font-size:34pt;margin:18px 0 6px;color:#1E3A8A}.s{font:12pt 'Noto Sans',sans-serif;color:#475569}
+  .name{font-size:30pt;font-weight:bold;margin:22px 0 4px;border-bottom:2px solid #CBD5E1;display:inline-block;padding:0 30px 4px}
+  .c{font:13pt 'Noto Sans',sans-serif;margin-top:16px;line-height:1.6}.score{font:800 20pt 'Noto Sans',sans-serif;color:#16A34A;margin-top:10px}
+  .foot{position:absolute;left:80px;right:80px;bottom:60px;display:flex;justify-content:space-between;font:10pt 'Noto Sans',sans-serif;color:#475569}
+  .note{position:absolute;left:0;right:0;bottom:36px;font:8.5pt 'Noto Sans',sans-serif;color:#94A3B8}</style></head><body>
+  <div class="wrap"><div class="in">
+  <div class="brand">CIVILONE</div>
+  <div class="t">${o.kind === 'course' ? 'Certificate of Completion' : 'Certificate of Performance'}</div>
+  <div class="s">This is to certify that</div>
+  <div class="name">${esc(o.name)}</div>
+  <div class="c">${o.kind === 'course' ? 'has completed the self-study course' : 'has taken the timed mock test'}<br/><b>${esc(o.title)}</b><br/>${esc(o.detail)}</div>
+  <div class="score">Score: ${o.score % 1 ? o.score.toFixed(2) : o.score} / ${o.max} (${pct}%)</div>
+  </div></div>
+  <div class="foot"><div>Date: ${esc(date)}</div><div>Certificate ID: ${id}</div></div>
+  <div class="note">Self-assessment certificate issued by the CivilOne app. It is not an accredited academic or professional qualification.</div>
+  </body></html>`;
+  return sharePdf(html, `Certificate ${o.title}`);
+}

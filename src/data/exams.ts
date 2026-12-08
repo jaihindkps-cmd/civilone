@@ -92,6 +92,18 @@ export const EXAMS: Exam[] = [
     officialSite: 'संबंधित राज्य चयन बोर्ड',
   },
   {
+    id: 'upscpre', name: 'UPSC CSE (IAS) Prelims – General Studies', short: 'IAS Prelims', body: 'UPSC', level: 'IAS/IPS/IFS आदि',
+    stages: [
+      { name: 'Prelims', detail: 'GS Paper I: 100 प्रश्न, 200 marks, 2 घंटे (merit के लिए cut-off)। CSAT Paper II: 80 प्रश्न, 200 marks, qualifying 33%। गलत उत्तर पर ⅓ कटौती।' },
+      { name: 'Mains', detail: 'Essay 250, GS I–IV 250 each, Optional 2 × 250 (merit 1750) + दो qualifying language papers (300 each)।' },
+      { name: 'Interview', detail: 'Personality test 275 marks। Final merit = 2025।' },
+    ],
+    weights: { polity: 18, history: 17, geog: 15, economy: 15, envgs: 15, scitech: 10, gk: 10 },
+    mock: { questions: 25, minutes: 30, marks: 2, negative: 2 / 3 },
+    strategy: ['NCERT (6–12) नींव, फिर standard book एक ही बार अच्छे से, फिर बार-बार revision', 'रोज़ अख़बार (The Hindu/Indian Express) + monthly compilation', 'PYQ (पिछले 10–12 साल) से pattern समझें; elimination technique', 'Mock tests: आख़िरी 4 महीने हर हफ़्ते 2'],
+    officialSite: 'upsc.gov.in',
+  },
+  {
     id: 'upsccse', name: 'UPSC CSE (IAS) – Civil Engineering Optional', short: 'IAS Optional', body: 'UPSC', level: 'IAS/IPS/IFS आदि',
     stages: [
       { name: 'Prelims', detail: 'GS Paper I (merit हेतु) + CSAT (qualifying)। Civil optional prelims में नहीं।' },

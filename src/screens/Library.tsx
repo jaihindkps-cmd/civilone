@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Btn, Card, Chips, Empty, Field, Header, Item, Note, Pill, Row, Half, Section, Sub, T, Tip } from '../ui';
+import { Bar, Btn, Card, Chips, confirm, Empty, Field, Header, Item, Lesson, Note, Pill, Row, Half, Section, Sub, T, Tip } from '../ui';
+import { LESSONS } from '../data/lessons';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { COURSE, COURSES, CHAPTER_COUNT, LEVELS, findChapter, Level } from '../data/library';
@@ -44,7 +45,9 @@ export function LibraryHome() {
         <Bar pct={(done / CHAPTER_COUNT) * 100} color={AREA.study.color} h={10} />
         {resume && nextCh && <Btn small kind="ghost" label={`▶ जारी रखें: ${resume.course.name} → ${nextCh.title}`} onPress={() => nav.push('chapter', { id: nextCh.id })} />}
       </Card>
-      <Tip>हर chapter में: आसान नोट्स, ज़रूरी formulas, exam tip, standard books, और “AI से पूरा पढ़ाओ” (हिंदी / English / Hinglish)।</Tip>
+      <Tip>हर chapter में: आसान नोट्स, ज़रूरी formulas, exam tip, standard books। 📗 = पूरा offline lesson ({Object.keys(LESSONS).length} chapters)। AI lecture को save करें तो वह भी offline (📥)।</Tip>
+      <Item icon="🇮🇳" tint={AREA.study.color} title="IAS / UPSC Hub" sub="Prelims, CSAT, Essay, GS I–IV, Ethics, Optional, Interview: सब एक जगह" onPress={() => nav.push('upsc')} />
+      <Item icon="🏅" tint={C.good} title="मेरे certificates" sub="Subject test पास करें या mock दें: PDF certificate" onPress={() => nav.push('certs')} />
       <Field label="" value={q} onChange={setQ} placeholder="🔎 कोई भी topic: consolidation, FEM, HAM, Manning…" />
       {q.trim().length >= 2 && (hits.length ? hits.map(({ c, ch }) => <Item key={ch.id} icon={c.icon} title={ch.title} sub={`${c.name} · ${LEVELS.find((l) => l.id === c.level)?.name}`} onPress={() => nav.push('chapter', { id: ch.id })} />) : <Empty text="कुछ नहीं मिला" icon="🔍" />)}
       {q.trim().length < 2 && LEVELS.map((l) => {
@@ -100,7 +103,7 @@ export function CourseScreen() {
             <Pressable hitSlop={10} onPress={() => toggle(ch.id)} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: learned[ch.id] ? C.good : '#E2E8F0', marginRight: 12 }}>
               <Text style={{ color: learned[ch.id] ? '#fff' : C.sub, fontWeight: '900' }}>{learned[ch.id] ? '✓' : i + 1}</Text>
             </Pressable>
-            <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', fontSize: 15, color: C.ink }}>{ch.title}</Text><Text numberOfLines={2} style={{ fontSize: 13, color: C.sub, lineHeight: 19 }}>{ch.note}</Text></View>
+            <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', fontSize: 15, color: C.ink }}>{ch.title}{LESSONS[ch.id] ? '  📗' : ''}{state.study.notes?.[ch.id] ? '  📥' : ''}</Text><Text numberOfLines={2} style={{ fontSize: 13, color: C.sub, lineHeight: 19 }}>{ch.note}</Text></View>
             <Text style={{ color: C.mute, fontSize: 22 }}>›</Text>
           </Card>
         </Pressable>
@@ -112,7 +115,7 @@ export function CourseScreen() {
 
 export function ChapterScreen() {
   const nav = useNav();
-  const { state } = useStore();
+  const { state, update } = useStore();
   const { learned, toggle } = useLearned();
   const [lang, setLang] = useState('Hinglish');
   const found = findChapter(nav.route.params?.id);
@@ -131,7 +134,7 @@ export function ChapterScreen() {
       pyq: 'Explain how this chapter is asked in GATE, ESE, SSC JE, State AE and UPSC civil optional: typical question types, weightage trends, traps, and write 6 representative MCQs (with answers and 1-line explanations) plus 2 descriptive questions with model answer outlines.',
       revise: 'Make a one-page rapid revision sheet: definitions, formulas, values to remember, diagrams to draw (describe them), mnemonics, and 10 quick recall questions with answers.',
     }[mode];
-    nav.tab('ai', { name: 'tutor', params: { auto: true, seed: `${base}\n\n${ask}\n${langLine(lang)}` } });
+    nav.tab('ai', { name: 'tutor', params: { auto: true, chapterId: ch.id, chapterTitle: ch.title, seed: `${base}\n\n${ask}\n${langLine(lang)}` } });
   };
   return (
     <View>
@@ -147,9 +150,21 @@ export function ChapterScreen() {
         )}
         {!!ch.tip && <><T>💡 Exam / site tip</T><Sub style={{ color: C.ink }}>{ch.tip}</Sub></>}
       </Card>
+      {LESSONS[ch.id] && (
+        <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.study.color }}>
+          <Text style={{ fontSize: 17, fontWeight: '900', color: AREA.study.color }}>📗 पूरा lesson (offline)</Text>
+          <Lesson text={LESSONS[ch.id]} />
+        </Card>
+      )}
+      {state.study.notes?.[ch.id] && (
+        <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.ai.color }}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontSize: 17, fontWeight: '900', color: AREA.ai.color }}>📥 आपके saved AI notes</Text><Pressable hitSlop={10} onPress={() => confirm('Saved notes हटाएँ?', 'यह AI lecture इस chapter से हट जाएगा।', () => update((s) => { const n = { ...(s.study.notes ?? {}) }; delete n[ch.id]; return { ...s, study: { ...s.study, notes: n } }; }))}><Text style={{ color: C.bad }}>🗑</Text></Pressable></Row>
+          <Lesson text={state.study.notes[ch.id]} />
+        </Card>
+      )}
       <Card>
-        <T style={{ marginTop: 0 }}>🤖 AI से पूरा पढ़ें</T>
-        <Sub style={{ marginBottom: 6 }}>भाषा चुनें, फिर एक बटन दबाएँ: AI tutor इसी chapter पर professor की तरह पढ़ाएगा।</Sub>
+        <T style={{ marginTop: 0 }}>🤖 AI से {LESSONS[ch.id] ? 'और गहराई से' : 'पूरा'} पढ़ें</T>
+        <Sub style={{ marginBottom: 6 }}>भाषा चुनें, फिर एक बटन दबाएँ: AI tutor इसी chapter पर professor की तरह पढ़ाएगा। जवाब के नीचे “📥 Save” दबाएँ तो वह यहीं offline पढ़ने के लिए जुड़ जाएगा।</Sub>
         <Chips options={LANGS} value={lang} onChange={setLang} />
         <Row><Half><Btn small label="📖 पूरा lecture" onPress={() => teach('lecture')} /></Half><Half><Btn small kind="ghost" label="🧮 Solved numericals" onPress={() => teach('numericals')} /></Half></Row>
         <Row><Half><Btn small kind="ghost" label="🏅 Exam में कैसे आता है" onPress={() => teach('pyq')} /></Half><Half><Btn small kind="ghost" label="⚡ 1-page revision" onPress={() => teach('revise')} /></Half></Row>

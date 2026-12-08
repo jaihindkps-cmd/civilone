@@ -1,6 +1,7 @@
 export type SubjectId =
   | 'em' | 'som' | 'sa' | 'rcc' | 'steel' | 'bmc' | 'cpm' | 'soil' | 'fm' | 'hyd' | 'env' | 'tr' | 'sur'
-  | 'maths' | 'ga' | 'reason' | 'gk' | 'eseGs';
+  | 'maths' | 'ga' | 'reason' | 'gk' | 'eseGs'
+  | 'polity' | 'history' | 'geog' | 'economy' | 'envgs' | 'scitech';
 
 export interface Subject {
   id: SubjectId; name: string; hi: string; icon: string;
@@ -124,6 +125,42 @@ export const SUBJECTS: Subject[] = [
     topics: ['Current issues (national & international)', 'Engineering aptitude: logical & analytical', 'Engineering mathematics & numerical analysis', 'Engineering drawing & design basics', 'Standards & quality practices', 'Basics of energy & environment', 'Project management basics', 'Material science', 'ICT in engineering', 'Ethics & values in engineering'],
     books: ['MADE EASY / ACE ESE GS books', 'ESE previous years papers (topic-wise)'],
     tips: ['Paper I qualifying नहीं, merit में जुड़ता है: पूरा ध्यान दें'],
+  },
+  {
+    id: 'polity', name: 'Indian Polity & Governance', hi: 'भारतीय राजव्यवस्था', icon: '🏛',
+    topics: ['Constitution making & Preamble', 'Fundamental Rights & Duties, DPSP', 'Union executive & Parliament', 'State government', 'Judiciary', 'Federalism & centre-state relations', 'Local government (73rd/74th)', 'Constitutional & statutory bodies', 'Emergency provisions & amendments', 'Governance, policies, rights issues'],
+    books: ['M. Laxmikanth – Indian Polity', 'NCERT Class 9–12 Political Science', 'D. D. Basu – Introduction to the Constitution of India', 'Bare Act of the Constitution'],
+    tips: ['Articles को Part-wise याद करें (Part III: 12–35, Part IV: 36–51)', 'Amendments की timeline: 42nd, 44th, 73rd, 74th, 86th, 101st', 'Current affairs को articles से जोड़ें'],
+  },
+  {
+    id: 'history', name: 'History & Culture', hi: 'इतिहास एवं संस्कृति', icon: '📜',
+    topics: ['Ancient India (Harappa, Vedic, Mauryan, Gupta)', 'Medieval India (Sultanate, Mughal, Bhakti-Sufi)', 'Modern India (1757–1857)', 'National movement (1885–1947)', 'Post-independence consolidation', 'Art & culture (architecture, dance, music, painting)', 'World history (revolutions, world wars, decolonisation)'],
+    books: ['NCERT Class 6–12 History (old + new)', 'Spectrum – A Brief History of Modern India', 'Bipan Chandra – India’s Struggle for Independence', 'Nitin Singhania – Indian Art & Culture'],
+    tips: ['Modern India सबसे ज़्यादा पूछा जाता है: timeline chart बनाएँ', 'Culture में मंदिर शैलियाँ (नागर, द्रविड़, वेसर) और UNESCO sites', 'Mains GS I में "significance/analyse" वाले सवाल'],
+  },
+  {
+    id: 'geog', name: 'Geography (India & World)', hi: 'भूगोल', icon: '🗺',
+    topics: ['Geomorphology', 'Climatology & monsoon', 'Oceanography', 'Indian physiography & drainage', 'Soils, vegetation, agriculture', 'Resources & industries', 'Population & urbanisation', 'Disasters', 'Mapping (places in news)'],
+    books: ['NCERT Class 6–12 Geography', 'G. C. Leong – Certificate Physical and Human Geography', 'Majid Husain – Geography of India', 'Oxford School Atlas'],
+    tips: ['Atlas रोज़ 15 मिनट: नदियाँ, दर्रे, national parks', 'Monsoon mechanism (ITCZ, jet streams, El Niño) ज़रूर', 'Disaster management = civil engineers का मज़बूत क्षेत्र'],
+  },
+  {
+    id: 'economy', name: 'Indian Economy', hi: 'भारतीय अर्थव्यवस्था', icon: '💹',
+    topics: ['National income & growth', 'Money, banking & RBI', 'Inflation & monetary policy', 'Fiscal policy, budget, taxation (GST)', 'External sector (BoP, forex, trade)', 'Agriculture & food security', 'Industry, infrastructure & investment models (PPP)', 'Poverty, employment, inclusive growth', 'Economic Survey & Budget highlights'],
+    books: ['NCERT Class 11–12 Economics', 'Ramesh Singh – Indian Economy', 'Sanjiv Verma – The Indian Economy', 'Economic Survey & Union Budget (latest)'],
+    tips: ['Concepts पहले (repo, CRR, fiscal deficit), फिर current data', 'Infrastructure (roads, rail, ports, energy) civil background से लिखें', 'Economic Survey का summary chapter ज़रूर'],
+  },
+  {
+    id: 'envgs', name: 'Environment & Ecology', hi: 'पर्यावरण एवं पारिस्थितिकी', icon: '🌳',
+    topics: ['Ecology & ecosystems', 'Biodiversity & conservation (PAs, hotspots)', 'Climate change & conventions', 'Pollution & waste', 'Environmental laws & bodies', 'Sustainable development & SDGs'],
+    books: ['Shankar IAS – Environment', 'NCERT Class 12 Biology (Ecology units)', 'India Year Book (Environment chapter)', 'MoEFCC & PIB releases'],
+    tips: ['Conventions का साल + विषय (Ramsar 1971, Montreal 1987, Paris 2015)', 'Protected areas map पर', 'Prelims में environment का हिस्सा बड़ा रहता है'],
+  },
+  {
+    id: 'scitech', name: 'Science & Technology', hi: 'विज्ञान एवं प्रौद्योगिकी', icon: '🔭',
+    topics: ['Space (ISRO missions)', 'Defence technology', 'Biotechnology & health', 'IT, AI, quantum, semiconductors', 'Energy & nuclear', 'Basic physics, chemistry, biology (NCERT)'],
+    books: ['NCERT Class 6–10 Science', 'PIB / ISRO / DST releases', 'The Hindu – Science page', 'India Year Book'],
+    tips: ['Current tech को basic science से समझाएँ', 'ISRO missions: उद्देश्य, orbit, launcher', 'Mains GS III में "applications & concerns"'],
   },
 ];
 

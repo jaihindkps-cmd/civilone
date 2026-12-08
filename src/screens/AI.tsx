@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Share, Text, View } from 'react-native';
-import { Btn, Card, Chip, Chips, Field, H, Half, Header, Item, Note, Row, Sub, T } from '../ui';
+import { Btn, Card, Chip, Chips, Field, H, Half, Header, Item, Lesson, Note, Row, Sub, T } from '../ui';
 import { textPdf } from '../pdf';
 import { useNav } from '../nav';
 import { useStore } from '../store';
@@ -65,7 +65,8 @@ export function DocGen() {
 
 export function Tutor() {
   const nav = useNav();
-  const { state } = useStore();
+  const { state, update } = useStore();
+  const [saved, setSaved] = useState(false);
   const answerMode = nav.route.params?.mode === 'answer';
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState<string>(nav.route.params?.seed ?? '');
@@ -100,9 +101,13 @@ export function Tutor() {
       )}
       {msgs.map((m, i) => (
         <Card key={i} style={m.role === 'user' ? { backgroundColor: '#EAF0FF', marginLeft: 30 } : { marginRight: 10 }}>
-          <Text selectable style={{ color: C.ink, lineHeight: 21 }}>{m.content}</Text>
+          {m.role === 'assistant' && !m.content.startsWith('⚠') && !m.content.startsWith('AI tutor के लिए') ? <Lesson text={m.content} /> : <Text selectable style={{ color: C.ink, lineHeight: 21 }}>{i === 0 && m.content.length > 300 ? m.content.slice(0, 300) + '…' : m.content}</Text>}
+          {m.role === 'assistant' && nav.route.params?.chapterId && m.content.length > 200 && !m.content.startsWith('⚠') && (
+            <Btn small kind="ghost" label={`📥 “${nav.route.params.chapterTitle}” के notes में save करें`} onPress={() => { update((s) => ({ ...s, study: { ...s.study, notes: { ...(s.study.notes ?? {}), [nav.route.params!.chapterId]: m.content } } })); setSaved(true); }} />
+          )}
         </Card>
       ))}
+      {saved && <Sub style={{ color: C.good, textAlign: 'center' }}>✅ Save हो गया: Library के chapter में offline पढ़ सकते हैं।</Sub>}
       {busy && <ActivityIndicator color={C.brand} />}
       {(!answerMode || msgs.length > 0) && (
         <Card>

@@ -229,3 +229,19 @@ const s = StyleSheet.create({
   grab: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#CBD5E1', alignSelf: 'center', marginBottom: 12 },
   helpLine: { fontSize: 14.5, color: C.ink, lineHeight: 22, marginBottom: 8 },
 });
+
+/** Renders lesson text: "## heading", "- bullet", paragraphs */
+export function Lesson({ text }: { text: string }) {
+  return (
+    <View>
+      {text.split('\n').map((line, i) => {
+        const l = line.trim();
+        if (!l) return <View key={i} style={{ height: 6 }} />;
+        if (l.startsWith('## ')) return <Text key={i} style={{ fontSize: 16, fontWeight: '900', color: C.brand, marginTop: 12, marginBottom: 4 }}>{l.slice(3)}</Text>;
+        if (l.startsWith('# ')) return <Text key={i} style={{ fontSize: 18, fontWeight: '900', color: C.ink, marginTop: 12, marginBottom: 4 }}>{l.slice(2)}</Text>;
+        if (/^[-•*] /.test(l)) return <View key={i} style={{ flexDirection: 'row', marginBottom: 4 }}><Text style={{ color: C.brand, marginRight: 8, fontSize: 15 }}>•</Text><Text selectable style={{ flex: 1, fontSize: 15, color: C.ink, lineHeight: 23 }}>{l.replace(/^[-•*] /, '').replace(/\*\*/g, '')}</Text></View>;
+        return <Text key={i} selectable style={{ fontSize: 15, color: C.ink, lineHeight: 24, marginBottom: 4 }}>{l.replace(/\*\*/g, '')}</Text>;
+      })}
+    </View>
+  );
+}

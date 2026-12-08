@@ -2,7 +2,7 @@ import { CHAPTER_COUNT } from '../data/library';
 import { ymd } from '../eng/core';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Btn, Card, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T, confirm } from '../ui';
+import { Section, Bar, Btn, Card, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Stat, Sub, T, confirm } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { EXAM, EXAMS } from '../data/exams';
@@ -11,6 +11,8 @@ import { QMAP, QUESTIONS, Question } from '../data/questions';
 import { CARDS } from '../data/flashcards';
 import { allQuestions, Attempt, buildMock, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
 import { aiMcq } from '../api';
+import { certificatePdf } from '../pdf';
+import { COURSE } from '../data/library';
 import { uid } from '../store';
 import { ActivityIndicator } from 'react-native';
 import { Bars } from '../charts';
@@ -68,6 +70,7 @@ export function StudyHome() {
         <Half><Btn kind="ghost" label="📝 Mock test" onPress={() => nav.push('mock')} /></Half>
       </Row>
       <View style={{ height: 10 }} />
+      {['upscpre', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="GS notes, books, 12-month plan, essay/ethics तरीका, interview practice" onPress={() => nav.push('upsc')} />}
       <Item icon="📚" title="Civil Library: B.Tech से PhD, MBA, IAS तक" sub={`${CHAPTER_COUNT} chapters · नोट्स, formulas, AI lecture (हिंदी/English)`} onPress={() => nav.push('library')} />
       <Item icon="🗓" title="14-day adaptive plan" sub="Weak subjects × exam weight × spaced revisits" onPress={() => nav.push('plan')} />
       <Item icon="📊" title="Analytics & कमज़ोरियाँ" sub="Subject/topic accuracy, speed, mock trend" onPress={() => nav.push('analytics')} />
@@ -75,6 +78,9 @@ export function StudyHome() {
       <Item icon="🃏" title="Formula flashcards" sub={`${CARDS.length} cards · याद रखने के लिए SRS`} onPress={() => nav.push('cards')} />
       <Item icon="📚" title="Subjects, syllabus, books, IS codes" sub={`${SUBJECTS.length} subjects · ${allQuestions(st).length} MCQs`} onPress={() => nav.push('subjects')} />
       <Item icon="🏛" title="सभी civil exams की जानकारी" sub={EXAMS.map((e) => e.short).join(' · ')} onPress={() => nav.push('exams')} />
+      <Item icon="🏅" title="Certificates" sub={`${(st.certs ?? []).length} earned · subject test / mock score PDF`} onPress={() => nav.push('certs')} />
+      {!['upscpre', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="Prelims से Interview तक पूरी तैयारी" onPress={() => nav.push('upsc')} />}
+      <Item icon="🎤" title="Interview practice" sub="UPSC/PSU/PSC/job: सवाल, timer, approach, AI mock interview" onPress={() => nav.push('interview')} />
       <Item icon="🔖" title="Bookmarked questions" sub={`${st.bookmarks.length} saved`} onPress={() => st.bookmarks.length && nav.push('quiz', { ids: st.bookmarks, title: 'Bookmarks' })} />
       <Item icon="🤖" title="AI tutor (doubt / answer writing)" sub="Proxy server ज़रूरी" onPress={() => nav.tab('ai', { name: 'tutor' })} />
     </View>
@@ -117,9 +123,24 @@ export function QuizScreen() {
   const t0 = useRef(Date.now());
   if (!qs.length) return <View><Header title="Practice" onBack={nav.pop} /><Empty text="इस set में questions नहीं हैं" /></View>;
   if (i >= qs.length) {
+    const cc = nav.route.params?.certCourse ? COURSE[nav.route.params.certCourse] : null;
+    const pct = (score / qs.length) * 100;
+    const learnedPct = cc ? (cc.chapters.filter((ch) => st.learned?.[ch.id]).length / cc.chapters.length) * 100 : 0;
+    const eligible = !!cc && pct >= 60 && learnedPct >= 80;
     return (
       <View>
         <Header title="Result" onBack={nav.pop} />
+        {cc && (
+          <Card style={{ backgroundColor: eligible ? C.goodSoft : C.warnSoft }}>
+            <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{eligible ? '🏅 बधाई! Certificate के लिए योग्य' : '🏅 Certificate की शर्तें'}</Text>
+            <Sub style={{ color: C.ink }}>Test ≥ 60%: {pct >= 60 ? '✓' : `✗ (${f(pct, 0)}%)`} · Chapters ≥ 80% पूरे: {learnedPct >= 80 ? '✓' : `✗ (${f(learnedPct, 0)}%)`}</Sub>
+            {eligible && <Btn kind="good" label="🏅 Certificate लें" onPress={() => {
+              const cert = { id: `${cc.id}-${Date.now()}`, kind: 'course' as const, title: cc.name, detail: `Level: ${cc.level.toUpperCase()} · ${cc.chapters.length} chapters · course test`, score, max: qs.length, at: Date.now() };
+              set((s0) => ({ certs: [cert, ...(s0.certs ?? [])] }));
+              nav.pop(); nav.push('certs');
+            }} />}
+          </Card>
+        )}
         <Card><Row><Stat label="Score" value={`${score}/${qs.length}`} /><Stat label="Accuracy" value={`${f((score / qs.length) * 100, 0)}%`} /></Row>
           <Note>गलत हुए questions spaced-repetition में जुड़ गए हैं: कल फिर आएँगे।</Note>
           <Btn label="और practice" onPress={() => { nav.pop(); nav.push('quiz', { ids: practiceSet(st, 'smart', 15).map((q) => q.id), title: 'Smart practice' }); }} />
@@ -218,6 +239,11 @@ export function MockScreen() {
         <Card>
           <Row><Stat label="Score" value={`${f(r.score, 2)}/${r.max}`} /><Stat label="✓" value={String(r.correct)} color={C.good} /><Stat label="✗" value={String(r.wrong)} color={C.bad} /><Stat label="Skip" value={String(r.skipped)} /></Row>
           <Note>Negative से गए marks: {f(r.wrong * exam.mock.negative, 2)}. Accuracy {f((r.correct / Math.max(1, r.correct + r.wrong)) * 100, 0)}%</Note>
+          <Btn kind="good" small label="🏅 Score certificate (PDF)" onPress={() => {
+            const cert = { id: `mock-${Date.now()}`, kind: 'mock' as const, title: `${exam.name}: mock test`, detail: `${qs.length} questions · ${exam.mock.minutes} min · +${exam.mock.marks}/−${f(exam.mock.negative, 2)} marking · ✓${r.correct} ✗${r.wrong}`, score: Math.max(0, Math.round(r.score * 100) / 100), max: r.max, at: Date.now() };
+            set((s0) => ({ certs: [cert, ...(s0.certs ?? [])] }));
+            nav.push('certs');
+          }} />
         </Card>
         {qs.map((q, k) => (
           <Card key={q.id}>
@@ -442,3 +468,34 @@ export function AiGenScreen() {
     </View>
   );
 }
+
+export function CertsScreen() {
+  const nav = useNav();
+  const { state, update } = useStore();
+  const st = state.study;
+  const certs = st.certs ?? [];
+  const courses = Object.values(COURSE).filter((c) => c.s);
+  const [busy, setBusy] = useState('');
+  return (
+    <View>
+      <Header title="🏅 मेरे certificates" sub="Self-assessment certificates: PDF में download/share करें" onBack={nav.pop} />
+      <Card>
+        <Field label="Certificate पर नाम" value={state.name} onChange={(v) => update((s) => ({ ...s, name: v }))} placeholder="पूरा नाम लिखें" />
+        <Sub>दो तरह के certificate: (1) Subject completion: Library में 80% chapters ✓ + subject test में 60%; (2) Mock score: हर mock test के बाद।</Sub>
+      </Card>
+      {certs.length === 0 ? <Empty text="अभी कोई certificate नहीं। नीचे से subject test दें या mock test लें।" icon="🏅" /> : certs.map((c) => (
+        <Item key={c.id} icon={c.kind === 'course' ? '🎓' : '📝'} tint={C.good} title={c.title} sub={`${new Date(c.at).toLocaleDateString('hi-IN')} · ${Math.round((c.score / Math.max(1, c.max)) * 100)}% · ${c.detail}`}
+          right={<Btn small kind="ghost" label={busy === c.id ? '…' : 'PDF'} onPress={async () => { if (!state.name.trim()) return; setBusy(c.id); try { await certificatePdf({ ...c, name: state.name.trim() }); } catch { /* user cancelled */ } setBusy(''); }} />} />
+      ))}
+      {!state.name.trim() && certs.length > 0 && <Sub style={{ color: C.bad }}>PDF से पहले ऊपर नाम लिखें।</Sub>}
+      <Section>Subject test दें (certificate के लिए)</Section>
+      {courses.map((c) => {
+        const lp = (c.chapters.filter((ch) => st.learned?.[ch.id]).length / c.chapters.length) * 100;
+        return <Item key={c.id} icon={c.icon} title={c.name} sub={`Chapters ✓ ${f(lp, 0)}% · ${lp >= 80 ? 'test दे सकते हैं' : 'पहले Library में 80% chapters पूरे करें'}`}
+          onPress={() => (lp >= 80 ? nav.push('quiz', { ids: shuffleIds(allQuestions(st).filter((q) => q.s === c.s).map((q) => q.id)).slice(0, 15), title: `${c.name}: certificate test`, certCourse: c.id }) : nav.push('course', { id: c.id }))} />;
+      })}
+      <Note>ये certificates आपकी self-study और practice का रिकॉर्ड हैं; किसी university/board की मान्यता प्राप्त degree नहीं।</Note>
+    </View>
+  );
+}
+const shuffleIds = (a: string[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };

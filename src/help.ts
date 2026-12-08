@@ -34,6 +34,10 @@ export const HELP: Record<string, { title: string; lines: string[] }> = {
   level: { title: 'Level', lines: ['इस level के सभी subjects। % = कितने chapters पूरे।'] },
   course: { title: 'Subject', lines: ['पूरा chapter index। गोले पर tap = पूरा mark; नाम पर tap = chapter खोलें।', '• “roadmap” से AI पूरे subject की पढ़ाई का क्रम बनाएगा।'] },
   chapter: { title: 'Chapter', lines: ['ऊपर सार, formulas और tip।', '• भाषा चुनें → “पूरा lecture”: AI tutor विस्तार से पढ़ाएगा (server + login ज़रूरी)।', '• Practice बटन: इसी topic के MCQ।', '• नीचे ‹ › से पिछला/अगला chapter।'] },
+  upsc: { title: 'IAS / UPSC Hub', lines: ['IAS की पूरी तैयारी एक जगह, बिना internet भी।', '• GS subjects: high-yield facts, syllabus, किताबें क्रम से, practice MCQ।', '• हर paper: syllabus, स्रोत और तैयारी का तरीका।', '• 12 महीने का plan, answer/essay/ethics लिखने के तरीके।', '• Interview practice: सवाल, timer, approach; AI mock interview।'] },
+  upscPaper: { title: 'Paper', lines: ['इस paper का syllabus, किताबें और तरीका। नीचे AI से 30-दिन का plan बनवा सकते हैं।'] },
+  interview: { title: 'Interview practice', lines: ['सवाल पढ़ें → “बोलना शुरू” → 1–2 मिनट ज़ोर से उत्तर दें → approach से मिलाएँ।', '• AI mock interview: board की तरह एक-एक सवाल और feedback (server ज़रूरी)।'] },
+  certs: { title: 'Certificates', lines: ['• Subject certificate: Library में उस subject के 80% chapters ✓ + 15 सवालों का test 60%।', '• Mock certificate: हर mock के result पर।', '• ऊपर नाम लिखें, फिर PDF।', 'ये self-assessment certificates हैं, मान्यता-प्राप्त degree नहीं।'] },
   glossary: { title: 'शब्दकोश', lines: ['Tender और engineering के शब्दों के आसान मतलब। ऊपर खोजें।'] },
 };
 

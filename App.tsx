@@ -8,11 +8,12 @@ import { NavProvider, Route, TABS } from './src/nav';
 import Home from './src/screens/Home';
 import { WorksList, WorkDetail, StageScreen, ToolScreen } from './src/screens/Works';
 import { CalcHome, CalcCat, CalcForm, BbsList, BbsDocScreen, RateList, RateDocScreen, BeamTool, TrussTool, CpmTool } from './src/screens/Calc';
-import { StudyHome, PlanScreen, QuizScreen, MockScreen, CardsScreen, SubjectsScreen, SubjectScreen, ExamsScreen, ExamScreen, AnalyticsScreen, AiGenScreen } from './src/screens/Study';
+import { StudyHome, PlanScreen, QuizScreen, MockScreen, CardsScreen, SubjectsScreen, SubjectScreen, ExamsScreen, ExamScreen, AnalyticsScreen, AiGenScreen, CertsScreen } from './src/screens/Study';
 import { AiHome, DocGen, Tutor } from './src/screens/AI';
 import Settings from './src/screens/Settings';
 import { Onboarding, GlossaryScreen } from './src/screens/Onboard';
 import { LibraryHome, LevelScreen, CourseScreen, ChapterScreen } from './src/screens/Library';
+import { UpscHub, UpscPaper, InterviewScreen } from './src/screens/Upsc';
 import { HELP } from './src/help';
 import { HelpSheet } from './src/ui';
 import { ErrorBoundary } from './src/ui';
@@ -25,6 +26,7 @@ const SCREENS: Record<string, React.ComponentType> = {
   calc: CalcHome, calcCat: CalcCat, calcForm: CalcForm, bbs: BbsList, bbsDoc: BbsDocScreen, rate: RateList, rateDoc: RateDocScreen, beam: BeamTool, truss: TrussTool, cpm: CpmTool,
   study: StudyHome, plan: PlanScreen, quiz: QuizScreen, mock: MockScreen, cards: CardsScreen, subjects: SubjectsScreen, subject: SubjectScreen, exams: ExamsScreen, exam: ExamScreen, analytics: AnalyticsScreen, aigen: AiGenScreen,
   library: LibraryHome, level: LevelScreen, course: CourseScreen, chapter: ChapterScreen,
+  upsc: UpscHub, upscPaper: UpscPaper, interview: InterviewScreen, certs: CertsScreen,
   ai: AiHome, docgen: DocGen, tutor: Tutor,
 };
 

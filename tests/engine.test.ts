@@ -120,6 +120,14 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const okBank = QUESTIONS.every((q: any) => { const u = !ids.has(q.id); ids.add(q.id); return u && q.o.length === 4 && q.a >= 0 && q.a <= 3 && new Set(q.o).size === 4 && q.e; });
   yes(`Question bank valid (${QUESTIONS.length})`, okBank && QUESTIONS.length >= 250);
 }
+// ---- Library & lessons integrity
+{
+  const { COURSES, findChapter } = require('../src/data/library');
+  const { LESSONS } = require('../src/data/lessons');
+  const orphan = Object.keys(LESSONS).filter((k: string) => !findChapter(k));
+  yes(`Lessons map to chapters (${Object.keys(LESSONS).length}), orphans: ${orphan.join(',') || 'none'}`, orphan.length === 0);
+  yes('Every chapter has note & tip', COURSES.every((c: any) => c.chapters.every((ch: any) => ch.note && ch.tip)));
+}
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');
