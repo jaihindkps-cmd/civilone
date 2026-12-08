@@ -60,4 +60,5 @@ Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v ci
 ## v3.5 — Every chapter readable offline, exam analysis
 - **All 348 Library chapters have offline lessons** (B.Tech/Diploma core, M.Tech specializations, PhD, MBA, IAS optional & GS roadmap, ESE GS, IS/IRC codes, site handbook): concept, key points, worked example, exam angle.
 - **Exam analysis screen** (Study → 🎯): subject weightage for GATE/ESE/SSC JE/State exams, your priority list (weight × weakness), ~120 most-repeated concepts with ★ frequency, direct links to lessons and practice, one-attempt method.
-- **512 MCQs** (+172 new exam-style questions on high-yield topics), every question mapped to a syllabus topic for weakness analytics.
+- **911 MCQs** (original exam-style questions, de-duplicated, answer positions balanced), every question mapped to a syllabus topic for weakness analytics.
+- **Full-length mocks**: GATE 65Q/180min, ESE, SSC JE, RRB JE, State AE/JE, UPSC Pre and PSU patterns, with subject-wise result analysis.

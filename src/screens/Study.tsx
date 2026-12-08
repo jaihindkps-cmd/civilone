@@ -195,13 +195,17 @@ export function MockScreen() {
   const [qs, setQs] = useState<Question[] | null>(null);
   const [ans, setAns] = useState<Record<string, number>>({});
   const [i, setI] = useState(0);
-  const [left, setLeft] = useState(exam.mock.minutes * 60);
+  const [full, setFull] = useState(false);
+  const [pal, setPal] = useState(false);
+  const minutes = full && exam.full ? exam.full.minutes : exam.mock.minutes;
+  const total = full && exam.full ? exam.full.questions : exam.mock.questions;
+  const [left, setLeft] = useState(minutes * 60);
   const [done, setDone] = useState(false);
   const start = useRef(0);
   useEffect(() => {
     if (!qs || done) return;
     // wall-clock based: keeps correct time even if the phone sleeps or app goes to background
-    const endAt = start.current + exam.mock.minutes * 60000;
+    const endAt = start.current + minutes * 60000;
     const tick = () => { const l = Math.max(0, Math.round((endAt - Date.now()) / 1000)); setLeft(l); if (l <= 0) setDone(true); };
     tick();
     const t = setInterval(tick, 1000);
@@ -224,9 +228,10 @@ export function MockScreen() {
       <View>
         <Header title={`Mock: ${exam.short}`} onBack={nav.pop} />
         <Card>
-          <Result rows={[['Questions', String(exam.mock.questions)], ['Time', `${exam.mock.minutes} min`], ['Marking', `+${f(exam.mock.marks, 0)} / −${f(exam.mock.negative, 2)}`]]} />
-          <Note>Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।</Note>
-          <Btn label="शुरू करें" onPress={() => { setQs(buildMock(st)); start.current = Date.now(); }} />
+          {exam.full && <Chips options={['Mini mock', 'Full-length (असली pattern)']} value={full ? 'Full-length (असली pattern)' : 'Mini mock'} onChange={(v) => setFull(v !== 'Mini mock')} />}
+          <Result rows={[['Questions', String(total)], ['Time', `${minutes} min`], ['Marking', `+${f(exam.mock.marks, 0)} / −${f(exam.mock.negative, 2)}`]]} />
+          <Note>{full ? 'असली exam जितने सवाल और समय। एक ही बैठक में दें, बीच में न रुकें।' : 'Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।'}</Note>
+          <Btn label="शुरू करें" onPress={() => { const m = buildMock(st, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
         </Card>
         {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${ymd(new Date(m.at))} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
       </View>
@@ -241,10 +246,22 @@ export function MockScreen() {
           <Row><Stat label="Score" value={`${f(r.score, 2)}/${r.max}`} /><Stat label="✓" value={String(r.correct)} color={C.good} /><Stat label="✗" value={String(r.wrong)} color={C.bad} /><Stat label="Skip" value={String(r.skipped)} /></Row>
           <Note>Negative से गए marks: {f(r.wrong * exam.mock.negative, 2)}. Accuracy {f((r.correct / Math.max(1, r.correct + r.wrong)) * 100, 0)}%</Note>
           <Btn kind="good" small label="🏅 Score certificate (PDF)" onPress={() => {
-            const cert = { id: `mock-${Date.now()}`, kind: 'mock' as const, title: `${exam.name}: mock test`, detail: `${qs.length} questions · ${exam.mock.minutes} min · +${exam.mock.marks}/−${f(exam.mock.negative, 2)} marking · ✓${r.correct} ✗${r.wrong}`, score: Math.max(0, Math.round(r.score * 100) / 100), max: r.max, at: Date.now() };
+            const cert = { id: `mock-${Date.now()}`, kind: 'mock' as const, title: `${exam.name}: ${full ? 'full-length ' : ''}mock test`, detail: `${qs.length} questions · ${minutes} min · +${exam.mock.marks}/−${f(exam.mock.negative, 2)} marking · ✓${r.correct} ✗${r.wrong}`, score: Math.max(0, Math.round(r.score * 100) / 100), max: r.max, at: Date.now() };
             set((s0) => ({ certs: [cert, ...(s0.certs ?? [])] }));
             nav.push('certs');
           }} />
+        </Card>
+        <Section>Subject-wise analysis</Section>
+        <Card>
+          {Object.entries(qs.reduce((m: Record<string, { n: number; ok: number; bad: number }>, q) => { const x = m[q.s] ?? (m[q.s] = { n: 0, ok: 0, bad: 0 }); x.n++; if (ans[q.id] === q.a) x.ok++; else if (ans[q.id] !== undefined) x.bad++; return m; }, {}))
+            .sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n)
+            .map(([s0, x]) => (
+              <View key={s0} style={{ flexDirection: 'row', paddingVertical: 6, borderBottomWidth: 1, borderColor: C.line }}>
+                <Text style={{ flex: 1, color: C.ink }}>{SUBJECT[s0 as SubjectId]?.icon} {SUBJECT[s0 as SubjectId]?.name}</Text>
+                <Text style={{ width: 90, textAlign: 'right', color: x.ok / x.n >= 0.6 ? C.good : C.bad, fontWeight: '700' }}>{x.ok}/{x.n} · ✗{x.bad}</Text>
+              </View>
+            ))}
+          <Note>सबसे कमज़ोर विषय ऊपर। इन्हीं की practice अपने-आप ज़्यादा आएगी।</Note>
         </Card>
         {qs.map((q, k) => (
           <Card key={q.id}>
@@ -264,9 +281,10 @@ export function MockScreen() {
   return (
     <View>
       <Header title={`${exam.short} mock`} sub={`Q ${i + 1}/${qs.length} · ⏱ ${mm}:${String(ss).padStart(2, '0')}`} right={<Btn small kind="danger" label="Submit" onPress={() => confirm('Test submit करें?', `${Object.keys(ans).length}/${qs.length} उत्तर दिए हैं।`, () => setDone(true), 'Submit')} />} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
-        {qs.map((x, k) => <Pressable key={x.id} onPress={() => setI(k)} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] !== undefined ? C.good : '#E3E7EF' }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
-      </View>
+      {qs.length > 40 && <Btn small kind="ghost" label={`${pal ? '▲' : '▼'} Question palette (${Object.keys(ans).length}/${qs.length} attempted)`} onPress={() => setPal(!pal)} />}
+      {(qs.length <= 40 || pal) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
+        {qs.map((x, k) => <Pressable key={x.id} onPress={() => { setI(k); setPal(false); }} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] !== undefined ? C.good : '#E3E7EF' }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
+      </View>}
       <Card>
         <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23 }}>{q.q}</Text>
         {q.o.map((o, k) => (

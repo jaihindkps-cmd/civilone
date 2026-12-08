@@ -1,5 +1,7 @@
 import { SubjectId } from './subjects';
 import { MORE } from './questions_b2';
+import { MORE3 } from './questions_b3';
+import { MORE4 } from './questions_b4';
 
 export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string }
 type Raw = [string, 1 | 2 | 3, string, string[], number, string];
@@ -432,7 +434,7 @@ const GS: Partial<Record<SubjectId, Raw[]>> = {
   ],
 };
 
-export const QUESTIONS: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-${i + 1}`, s, t, d, q, o, a, e })),
 ).concat((Object.entries(EXTRA) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-x${i + 1}`, s, t, d, q, o, a, e })),
@@ -440,5 +442,21 @@ export const QUESTIONS: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]]
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-g${i + 1}`, s, t, d, q, o, a, e })),
 )).concat((Object.entries(MORE) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-y${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE3) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-z${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE4) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-w${i + 1}`, s, t, d, q, o, a, e })),
 ));
+
+// Remove repeated questions (keep the first), then spread the correct answer evenly over A–D
+// (deterministic per id) so that no option position is a better guess than another.
+const seenQ = new Set<string>();
+const hashId = (id: string) => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; };
+export const QUESTIONS: Question[] = ALL.filter((q) => { const k = q.q.trim().toLowerCase(); if (seenQ.has(k)) return false; seenQ.add(k); return true; }).map((q) => {
+  const target = hashId(q.id) % 4;
+  if (target === q.a) return q;
+  const o = [...q.o];
+  [o[q.a], o[target]] = [o[target], o[q.a]];
+  return { ...q, o, a: target };
+});
 export const QMAP = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));

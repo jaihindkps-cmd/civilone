@@ -11,6 +11,7 @@ export interface Exam {
   stages: ExamStage[];
   weights: Partial<Record<SubjectId, number>>;   // % of marks
   mock: { questions: number; minutes: number; marks: number; negative: number };  // per-question
+  full?: { questions: number; minutes: number };  // real exam pattern (full-length mock)
   strategy: string[];
   officialSite: string;
 }
@@ -24,6 +25,7 @@ export const EXAMS: Exam[] = [
     ],
     weights: { ga: 15, maths: 13, som: 7, sa: 5, rcc: 5, steel: 4, soil: 14, fm: 8, hyd: 6, env: 9, tr: 8, sur: 4, cpm: 1, em: 1 },
     mock: { questions: 30, minutes: 54, marks: 1, negative: 1 / 3 },
+    full: { questions: 65, minutes: 180 },
     strategy: ['Geotech, Environment, Transportation, Water Resources = आधे से ज़्यादा marks: इन्हें पहले पक्का करें', 'NAT में guess का नुकसान नहीं: कभी खाली न छोड़ें', 'पिछले 15 साल के PYQ topic-wise 2 बार', 'आख़िरी 6 हफ़्ते: हर हफ़्ते 2 full mock + analysis'],
     officialSite: 'gate2027.iitm.ac.in',
   },
@@ -36,6 +38,7 @@ export const EXAMS: Exam[] = [
     ],
     weights: { eseGs: 40, bmc: 6, som: 6, sa: 5, steel: 4, rcc: 5, cpm: 5, fm: 6, hyd: 5, env: 6, soil: 5, sur: 3, tr: 4 },
     mock: { questions: 50, minutes: 60, marks: 2, negative: 2 / 3 },
+    full: { questions: 150, minutes: 180 },
     strategy: ['Paper I (GS) merit में जुड़ता है: रोज़ 1 घंटा', 'Mains के लिए derivations और neat sketches के साथ answer writing practice', 'BMC और CPM ESE में GATE से कहीं ज़्यादा आते हैं'],
     officialSite: 'upsc.gov.in',
   },
@@ -48,6 +51,7 @@ export const EXAMS: Exam[] = [
     ],
     weights: { reason: 25, gk: 25, bmc: 9, som: 5, sa: 3, rcc: 6, steel: 3, cpm: 6, soil: 5, fm: 4, hyd: 3, env: 3, tr: 3, sur: 5 },
     mock: { questions: 50, minutes: 30, marks: 1, negative: 0.25 },
+    full: { questions: 200, minutes: 120 },
     strategy: ['Building Materials, Estimation, Surveying सबसे scoring', 'Paper 2 में −1 negative: अंदाज़ा कम लगाएँ', 'Reasoning + GA में 70+ से Paper 1 सुरक्षित'],
     officialSite: 'ssc.gov.in',
   },
@@ -68,6 +72,7 @@ export const EXAMS: Exam[] = [
     ],
     weights: { maths: 12, reason: 12, gk: 16, bmc: 8, som: 6, sa: 4, rcc: 6, steel: 4, cpm: 5, soil: 6, fm: 5, hyd: 3, env: 4, tr: 5, sur: 4 },
     mock: { questions: 50, minutes: 45, marks: 1, negative: 1 / 3 },
+    full: { questions: 150, minutes: 120 },
     strategy: ['Railway engineering (track, gauges, points & crossings) खास तौर पर पढ़ें', 'CBT-1 के लिए NCERT science basics'],
     officialSite: 'indianrailways.gov.in (regional RRB sites)',
   },
@@ -80,6 +85,7 @@ export const EXAMS: Exam[] = [
     ],
     weights: { gk: 15, bmc: 8, som: 8, sa: 7, rcc: 9, steel: 6, cpm: 6, soil: 8, fm: 7, hyd: 8, env: 7, tr: 6, sur: 5 },
     mock: { questions: 50, minutes: 60, marks: 1, negative: 1 / 3 },
+    full: { questions: 100, minutes: 120 },
     strategy: ['अपने राज्य का notification और PYQ अनिवार्य', 'राज्य GK (इतिहास, भूगोल, योजनाएँ) अलग से'],
     officialSite: 'संबंधित राज्य लोक सेवा आयोग',
   },
@@ -88,6 +94,7 @@ export const EXAMS: Exam[] = [
     stages: [{ name: 'Objective CBT/OMR', detail: 'Civil technical + GK/Hindi/Reasoning (राज्य अनुसार)। Negative marking राज्य अनुसार।' }],
     weights: { reason: 10, gk: 15, bmc: 10, som: 6, sa: 4, rcc: 8, steel: 4, cpm: 8, soil: 7, fm: 6, hyd: 6, env: 6, tr: 5, sur: 5 },
     mock: { questions: 50, minutes: 40, marks: 1, negative: 0.25 },
+    full: { questions: 100, minutes: 120 },
     strategy: ['Diploma level theory + IS code values', 'Estimation & costing के numericals'],
     officialSite: 'संबंधित राज्य चयन बोर्ड',
   },
@@ -100,6 +107,7 @@ export const EXAMS: Exam[] = [
     ],
     weights: { polity: 18, history: 17, geog: 15, economy: 15, envgs: 15, scitech: 10, gk: 10 },
     mock: { questions: 25, minutes: 30, marks: 2, negative: 2 / 3 },
+    full: { questions: 100, minutes: 120 },
     strategy: ['NCERT (6–12) नींव, फिर standard book एक ही बार अच्छे से, फिर बार-बार revision', 'रोज़ अख़बार (The Hindu/Indian Express) + monthly compilation', 'PYQ (पिछले 10–12 साल) से pattern समझें; elimination technique', 'Mock tests: आख़िरी 4 महीने हर हफ़्ते 2'],
     officialSite: 'upsc.gov.in',
   },
@@ -128,6 +136,7 @@ export const EXAMS: Exam[] = [
     stages: [{ name: 'Selection', detail: 'ज़्यादातर GATE score + interview; कुछ PSU अपना CBT लेते हैं।' }],
     weights: { ga: 15, maths: 13, som: 7, sa: 5, rcc: 6, steel: 4, soil: 13, fm: 8, hyd: 6, env: 8, tr: 9, sur: 4, cpm: 2 },
     mock: { questions: 30, minutes: 54, marks: 1, negative: 1 / 3 },
+    full: { questions: 100, minutes: 120 },
     strategy: ['GATE की तैयारी ही आधार', 'Interview: अपने B.Tech project और field basics पर पकड़'],
     officialSite: 'संबंधित PSU careers page',
   },
