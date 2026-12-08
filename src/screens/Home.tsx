@@ -5,6 +5,7 @@ import { CALCS, CUSTOM } from '../calcs';
 import { GLOSSARY } from '../help';
 import { SUBJECTS } from '../data/subjects';
 import { EXAMS } from '../data/exams';
+import { COURSES, CHAPTER_COUNT } from '../data/library';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { EXAM } from '../data/exams';
@@ -41,6 +42,7 @@ export default function Home() {
     state.works.filter((w) => has(w.name, w.client)).forEach((w) => out.push({ k: 'w' + w.id, icon: '🏗', title: w.name, sub: 'आपका work · ' + w.client, go: () => nav.tab('works', { name: 'work', params: { id: w.id } }) }));
     GLOSSARY.filter(([a, b]) => has(a, b)).forEach(([a, b]) => out.push({ k: 'g' + a, icon: '📖', title: a, sub: b, go: () => nav.push('glossary') }));
     SUBJECTS.filter((x) => has(x.name, x.hi, ...x.topics)).forEach((x) => out.push({ k: 's' + x.id, icon: x.icon, title: x.name, sub: 'Subject · syllabus, books, practice', go: () => nav.tab('study', { name: 'subject', params: { s: x.id } }) }));
+    COURSES.forEach((c) => c.chapters.filter((ch) => has(ch.title)).slice(0, 2).forEach((ch) => out.push({ k: 'l' + ch.id, icon: '📚', title: ch.title, sub: `Library · ${c.name}`, go: () => nav.tab('study', { name: 'chapter', params: { id: ch.id } }) })));
     EXAMS.filter((e) => has(e.name, e.short, e.body)).forEach((e) => out.push({ k: 'e' + e.id, icon: '🏛', title: e.name, sub: 'Exam pattern और strategy', go: () => nav.tab('study', { name: 'exam', params: { id: e.id } }) }));
     return out.slice(0, 14);
   }, [q, state.works]);
@@ -124,6 +126,14 @@ export default function Home() {
         <Tile icon="🧾" title="Rate analysis" sub="किसी item का rate निकालें" color={AREA.works.color} onPress={() => nav.tab('calc', { name: 'rate' })} />
         <Tile icon="✉️" title="Letter / Report" sub="EOT, MoM, RFI (AI)" color={AREA.ai.color} onPress={() => nav.tab('ai', { name: 'docgen' })} />
       </Grid>
+
+      <Pressable onPress={() => nav.tab('study', { name: 'library' })}>
+        <Card style={{ backgroundColor: AREA.study.soft, flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ fontSize: 34, marginRight: 12 }}>📚</Text>
+          <View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: '900', color: AREA.study.color }}>Civil Library</Text><Sub style={{ color: C.ink }}>B.Tech · M.Tech · PhD · MBA · IAS: {CHAPTER_COUNT} chapters, नोट्स + AI lecture (हिंदी/English)</Sub></View>
+          <Text style={{ color: AREA.study.color, fontSize: 22 }}>›</Text>
+        </Card>
+      </Pressable>
 
       <Section>मदद</Section>
       <Item icon="📖" tint={C.brand} title="शब्दकोश" sub="EMD, PG, EOT, LD, SPI, BBS… आसान भाषा में" onPress={() => nav.push('glossary')} />

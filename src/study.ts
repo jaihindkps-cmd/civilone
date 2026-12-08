@@ -13,8 +13,9 @@ export interface StudyState {
   studied: Record<string, number>;   // 'YYYY-MM-DD' → minutes
   bookmarks: string[];
   custom: Question[];                // AI-generated questions
+  learned: Record<string, number>;   // library chapter id → completed at (ms)
 }
-export const EMPTY_STUDY: StudyState = { examId: 'gate', examDate: '', hoursPerDay: 4, offDay: -1, attempts: [], srs: {}, mocks: [], studied: {}, bookmarks: [], custom: [] };
+export const EMPTY_STUDY: StudyState = { examId: 'gate', examDate: '', hoursPerDay: 4, offDay: -1, attempts: [], srs: {}, mocks: [], studied: {}, bookmarks: [], custom: [], learned: {} };
 
 const DAY = 86400000;
 /** Built-in bank + user's AI-generated questions */

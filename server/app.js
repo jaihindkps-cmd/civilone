@@ -190,7 +190,7 @@ function createApp(cfg = {}) {
       const msgs = cleanMsgs(messages);
       if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw Object.assign(new Error('messages invalid'), { status: 400 });
       const left = quota(u.id);
-      return { text: await claude(sys, msgs), left };
+      return { text: await claude(sys, msgs, kind === 'doc' ? 2500 : 4000), left };
     },
     'POST /api/ai/mcq': async (req) => {
       const u = authed(req);

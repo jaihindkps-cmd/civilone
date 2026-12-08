@@ -30,6 +30,10 @@ export const HELP: Record<string, { title: string; lines: string[] }> = {
   docgen: { title: 'Documents', lines: ['1. Document का प्रकार चुनें।', '2. Work चुनें (उसका data जुड़ जाएगा)।', '3. अपनी बातें लिखें, “तैयार करें”।', '• [__] वाली जगह खुद भरें। भेजने से पहले पढ़ें।'] },
   tutor: { title: 'AI Tutor', lines: ['सवाल हिंदी या English में लिखें। AI step-by-step समझाएगा।'] },
   settings: { title: 'Settings', lines: ['• Backup file: पूरा data एक file में (फ़ोन बदलने पर काम आएगी)।', '• Login: कई फ़ोन पर वही data और AI features।', '• Reminders: bid की तारीख और पढ़ाई की याद।'] },
+  library: { title: 'Civil Library', lines: ['B.Tech से M.Tech, PhD, MBA और IAS तक हर subject का chapter-wise index।', '• Level → subject → chapter खोलें।', '• हर chapter: आसान नोट्स, formulas, tip, books।', '• “AI से पूरा पढ़ें”: भाषा चुनकर पूरा lecture, solved numericals, exam pattern या 1-page revision।', '• ✓ से chapter पूरा mark करें; progress दिखती रहेगी।'] },
+  level: { title: 'Level', lines: ['इस level के सभी subjects। % = कितने chapters पूरे।'] },
+  course: { title: 'Subject', lines: ['पूरा chapter index। गोले पर tap = पूरा mark; नाम पर tap = chapter खोलें।', '• “roadmap” से AI पूरे subject की पढ़ाई का क्रम बनाएगा।'] },
+  chapter: { title: 'Chapter', lines: ['ऊपर सार, formulas और tip।', '• भाषा चुनें → “पूरा lecture”: AI tutor विस्तार से पढ़ाएगा (server + login ज़रूरी)।', '• Practice बटन: इसी topic के MCQ।', '• नीचे ‹ › से पिछला/अगला chapter।'] },
   glossary: { title: 'शब्दकोश', lines: ['Tender और engineering के शब्दों के आसान मतलब। ऊपर खोजें।'] },
 };
 

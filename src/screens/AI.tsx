@@ -71,6 +71,8 @@ export function Tutor() {
   const [input, setInput] = useState<string>(nav.route.params?.seed ?? '');
   const [q, setQ] = useState(''); const [marks, setMarks] = useState('15');
   const [busy, setBusy] = useState(false);
+  const autoDone = React.useRef(false);
+  React.useEffect(() => { if (nav.route.params?.auto && nav.route.params?.seed && !autoDone.current) { autoDone.current = true; send(nav.route.params.seed); } }, []);
   const send = async (text: string) => {
     if (!text.trim()) return;
     const next: Msg[] = [...msgs, { role: 'user', content: text }];

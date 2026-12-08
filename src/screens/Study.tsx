@@ -1,3 +1,4 @@
+import { CHAPTER_COUNT } from '../data/library';
 import { ymd } from '../eng/core';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -67,6 +68,7 @@ export function StudyHome() {
         <Half><Btn kind="ghost" label="📝 Mock test" onPress={() => nav.push('mock')} /></Half>
       </Row>
       <View style={{ height: 10 }} />
+      <Item icon="📚" title="Civil Library: B.Tech से PhD, MBA, IAS तक" sub={`${CHAPTER_COUNT} chapters · नोट्स, formulas, AI lecture (हिंदी/English)`} onPress={() => nav.push('library')} />
       <Item icon="🗓" title="14-day adaptive plan" sub="Weak subjects × exam weight × spaced revisits" onPress={() => nav.push('plan')} />
       <Item icon="📊" title="Analytics & कमज़ोरियाँ" sub="Subject/topic accuracy, speed, mock trend" onPress={() => nav.push('analytics')} />
       <Item icon="✨" title="AI से नए questions बनवाएँ" sub={`कमज़ोर topics पर unlimited practice · ${st.custom.length} saved`} onPress={() => nav.push('aigen')} />

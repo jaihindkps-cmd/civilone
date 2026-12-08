@@ -46,3 +46,7 @@ Note: APK debug key से signed है (sideload के लिए ठीक)�
 2. `ANTHROPIC_API_KEY` डालें (JWT_SECRET अपने-आप बनता है)।
 3. Deploy के बाद URL (जैसे `https://civilone-server.onrender.com`) app → Settings में डालें।
 Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v civdata:/data -e JWT_SECRET=... -e ANTHROPIC_API_KEY=... civilone-server`
+
+## v3.3 — Civil Library + audit fixes
+- **Civil Library**: B.Tech (24 subjects), M.Tech (7 specializations + FEM), PhD (research methods, computation, frontiers), MBA (project, finance/PPP, contracts & law, strategy), UPSC/ESE (IAS full roadmap, civil optional I & II, ESE GS, IS/IRC codes, site handbook): 45 subjects, 348 chapters with original notes, formulas, tips, standard references (names only, no copied text), chapter progress, and one-tap AI lectures / solved numericals / exam patterns / revision sheets in Hinglish, Hindi or English.
+- **Audit fixes**: local-date bug (IST before 05:30), atomic file-based storage (no AsyncStorage size limit) with save-error banner, confirmation before every destructive action, wall-clock mock timer, calculator input memory + recents, Home global search, CSV files for Excel, work copy & search, password change & account deletion (server + app), weighted smart practice, 265 MCQs, CI typecheck.

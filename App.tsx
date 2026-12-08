@@ -12,6 +12,7 @@ import { StudyHome, PlanScreen, QuizScreen, MockScreen, CardsScreen, SubjectsScr
 import { AiHome, DocGen, Tutor } from './src/screens/AI';
 import Settings from './src/screens/Settings';
 import { Onboarding, GlossaryScreen } from './src/screens/Onboard';
+import { LibraryHome, LevelScreen, CourseScreen, ChapterScreen } from './src/screens/Library';
 import { HELP } from './src/help';
 import { HelpSheet } from './src/ui';
 import { ErrorBoundary } from './src/ui';
@@ -23,6 +24,7 @@ const SCREENS: Record<string, React.ComponentType> = {
   works: WorksList, work: WorkDetail, stage: StageScreen, tool: ToolScreen,
   calc: CalcHome, calcCat: CalcCat, calcForm: CalcForm, bbs: BbsList, bbsDoc: BbsDocScreen, rate: RateList, rateDoc: RateDocScreen, beam: BeamTool, truss: TrussTool, cpm: CpmTool,
   study: StudyHome, plan: PlanScreen, quiz: QuizScreen, mock: MockScreen, cards: CardsScreen, subjects: SubjectsScreen, subject: SubjectScreen, exams: ExamsScreen, exam: ExamScreen, analytics: AnalyticsScreen, aigen: AiGenScreen,
+  library: LibraryHome, level: LevelScreen, course: CourseScreen, chapter: ChapterScreen,
   ai: AiHome, docgen: DocGen, tutor: Tutor,
 };
 
