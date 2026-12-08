@@ -72,6 +72,7 @@ export function StudyHome() {
       <View style={{ height: 10 }} />
       {['upscpre', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="GS notes, books, 12-month plan, essay/ethics तरीका, interview practice" onPress={() => nav.push('upsc')} />}
       <Item icon="📚" title="Civil Library: B.Tech से PhD, MBA, IAS तक" sub={`${CHAPTER_COUNT} chapters · नोट्स, formulas, AI lecture (हिंदी/English)`} onPress={() => nav.push('library')} />
+      <Item icon="🎯" title="Exam analysis: पहले क्या पढ़ें" sub="Subject weightage × आपकी कमज़ोरी · बार-बार आने वाले concepts" onPress={() => nav.push('examAnalysis')} />
       <Item icon="🗓" title="14-day adaptive plan" sub="Weak subjects × exam weight × spaced revisits" onPress={() => nav.push('plan')} />
       <Item icon="📊" title="Analytics & कमज़ोरियाँ" sub="Subject/topic accuracy, speed, mock trend" onPress={() => nav.push('analytics')} />
       <Item icon="✨" title="AI से नए questions बनवाएँ" sub={`कमज़ोर topics पर unlimited practice · ${st.custom.length} saved`} onPress={() => nav.push('aigen')} />

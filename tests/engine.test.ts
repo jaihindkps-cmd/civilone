@@ -126,6 +126,9 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const { LESSONS } = require('../src/data/lessons');
   const orphan = Object.keys(LESSONS).filter((k: string) => !findChapter(k));
   yes(`Lessons map to chapters (${Object.keys(LESSONS).length}), orphans: ${orphan.join(',') || 'none'}`, orphan.length === 0);
+  const { HIGH_YIELD } = require('../src/data/analysis');
+  const bad = Object.values(HIGH_YIELD).flat().filter((h: any) => !findChapter(h.ch)).map((h: any) => h.ch);
+  yes(`High-yield map → real chapters, bad: ${bad.join(',') || 'none'}`, bad.length === 0);
   yes('Every chapter has note & tip', COURSES.every((c: any) => c.chapters.every((ch: any) => ch.note && ch.tip)));
 }
 // ---- Local date helpers
