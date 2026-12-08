@@ -1,5 +1,6 @@
 /** Offline lessons (original). Key = library chapter id. Format: "## heading", "- bullet", plain paragraphs. */
-export const LESSONS: Record<string, string> = {
+import { L1 } from './lessons_b1';
+const BASE: Record<string, string> = {
   'som-1': `## समझें
 किसी bar पर load P लगने से अंदर जो resisting force प्रति unit area पैदा होता है वह stress (σ = P/A) है। लंबाई में जो बदलाव होता है उसका मूल लंबाई से अनुपात strain (ε = δ/L) है। Elastic सीमा में σ = Eε (Hooke's law)।
 ## कदम
@@ -659,4 +660,5 @@ Quantity take-off: drawing से हर item की मात्रा सह�
 ## Exam में
 Cement bags, steel weight, brick count (500/m³): SSC JE में पक्के। Calculator → Quantity।`,
 };
+export const LESSONS: Record<string, string> = { ...BASE, ...L1 };
 export const hasLesson = (id: string) => !!LESSONS[id];
