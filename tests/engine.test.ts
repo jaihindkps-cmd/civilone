@@ -126,6 +126,8 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const { LESSONS } = require('../src/data/lessons');
   const orphan = Object.keys(LESSONS).filter((k: string) => !findChapter(k));
   yes(`Lessons map to chapters (${Object.keys(LESSONS).length}), orphans: ${orphan.join(',') || 'none'}`, orphan.length === 0);
+  const noLesson = COURSES.flatMap((c: any) => c.chapters).filter((ch: any) => !LESSONS[ch.id]).length;
+  yes(`Every chapter has an offline lesson (missing ${noLesson})`, noLesson === 0);
   const { HIGH_YIELD } = require('../src/data/analysis');
   const bad = Object.values(HIGH_YIELD).flat().filter((h: any) => !findChapter(h.ch)).map((h: any) => h.ch);
   yes(`High-yield map → real chapters, bad: ${bad.join(',') || 'none'}`, bad.length === 0);
