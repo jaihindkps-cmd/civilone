@@ -4,6 +4,7 @@ import { MORE3 } from './questions_b3';
 import { MORE4 } from './questions_b4';
 import { MORE5 } from './questions_b5';
 import { MORE6 } from './questions_b6';
+import { MORE7 } from './questions_b7';
 
 export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string }
 type Raw = [string, 1 | 2 | 3, string, string[], number, string];
@@ -452,6 +453,8 @@ const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap((
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-v${i + 1}`, s, t, d, q, o, a, e })),
 )).concat((Object.entries(MORE6) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-u${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE7) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-t${i + 1}`, s, t, d, q, o, a, e })),
 ));
 
 // Remove repeated questions (keep the first), then spread the correct answer evenly over A–D

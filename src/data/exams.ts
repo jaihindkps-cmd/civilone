@@ -105,7 +105,7 @@ export const EXAMS: Exam[] = [
       { name: 'Mains', detail: 'Essay 250, GS I–IV 250 each, Optional 2 × 250 (merit 1750) + दो qualifying language papers (300 each)।' },
       { name: 'Interview', detail: 'Personality test 275 marks। Final merit = 2025।' },
     ],
-    weights: { polity: 18, history: 17, geog: 15, economy: 15, envgs: 15, scitech: 10, gk: 10 },
+    weights: { polity: 16, history: 17, geog: 15, economy: 16, envgs: 16, scitech: 12, gk: 8 },   // ≈ 2020–25 PYQ trend
     mock: { questions: 25, minutes: 30, marks: 2, negative: 2 / 3 },
     full: { questions: 100, minutes: 120 },
     strategy: ['NCERT (6–12) नींव, फिर standard book एक ही बार अच्छे से, फिर बार-बार revision', 'रोज़ अख़बार (The Hindu/Indian Express) + monthly compilation', 'PYQ (पिछले 10–12 साल) से pattern समझें; elimination technique', 'Mock tests: आख़िरी 4 महीने हर हफ़्ते 2'],

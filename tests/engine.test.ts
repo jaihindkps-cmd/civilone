@@ -162,6 +162,22 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const { QUESTIONS } = require('../src/data/questions');
   yes('Related questions for a chapter', M.relatedQuestions(QUESTIONS, 'som-1', 5).length === 5);
 }
+// ---- Mission 2027 plan
+{
+  const MP = require('../src/data/mission2027');
+  const { findChapter, COURSES } = require('../src/data/library');
+  const bad = MP.PLAN_CHAPTERS.filter((id: string) => !findChapter(id));
+  yes(`Mission weeks → real chapters (bad: ${bad.join(',') || 'none'})`, bad.length === 0);
+  const starts = MP.WEEKS.map((w: any) => new Date(w.start + 'T00:00:00').getTime());
+  yes('Mission weeks are consecutive Mondays', starts.every((t: number, i: number) => i === 0 || t - starts[i - 1] === 7 * 86400000) && new Date(MP.WEEKS[0].start + 'T00:00:00').getDay() === 1);
+  const last = new Date(MP.WEEKS[MP.WEEKS.length - 1].start + 'T00:00:00').getTime();
+  const pre = new Date(MP.DATES.prelims + 'T00:00:00').getTime();
+  yes('Last week contains Prelims day', pre >= last && pre < last + 7 * 86400000);
+  const gs = COURSES.filter((c: any) => c.level === 'upsc').flatMap((c: any) => c.chapters.map((ch: any) => ch.id));
+  const missing = gs.filter((id: string) => !MP.PLAN_CHAPTERS.includes(id));
+  yes(`Every Prelims GS chapter is scheduled (missing: ${missing.join(',') || 'none'})`, missing.length === 0);
+  yes('No chapter scheduled twice', new Set(MP.PLAN_CHAPTERS).size === MP.PLAN_CHAPTERS.length);
+}
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');

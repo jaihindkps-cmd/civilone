@@ -5,9 +5,11 @@
  * Chapter format: 'Title ~ short note ~ key formulas (;-separated) ~ exam/practice tip'
  */
 import { SubjectId } from './subjects';
+import { GS_RAW } from './gs_courses';
 
-export type Level = 'btech' | 'mtech' | 'phd' | 'mba' | 'exam';
+export type Level = 'upsc' | 'btech' | 'mtech' | 'phd' | 'mba' | 'exam';
 export const LEVELS: { id: Level; name: string; icon: string; desc: string }[] = [
+  { id: 'upsc', name: 'UPSC Prelims GS: Mission 2027', icon: '🎯', desc: 'Polity, Economy, History, Geography, Environment, Science, IR, CSAT: हर chapter का आसान lesson' },
   { id: 'btech', name: 'B.Tech / Diploma core', icon: '🎓', desc: 'सभी core subjects: नींव से design तक' },
   { id: 'mtech', name: 'M.Tech specializations', icon: '🏛', desc: 'Structural, Geotech, Transportation, Water, Environment, CTM, GIS' },
   { id: 'phd', name: 'PhD / Research', icon: '🔬', desc: 'Research methods, computation, आज के research frontiers' },
@@ -469,7 +471,7 @@ const RAW: RawCourse[] = [
   ] },
 ];
 
-export const COURSES: Course[] = RAW.map((c) => ({
+export const COURSES: Course[] = [...GS_RAW, ...RAW].map((c) => ({
   ...c,
   chapters: c.ch.map((line, i) => {
     const [title, note = '', formulas = '', tip = ''] = line.split('~').map((x) => x.trim());
