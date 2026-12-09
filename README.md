@@ -60,7 +60,7 @@ Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v ci
 ## v3.5 — Every chapter readable offline, exam analysis
 - **All 348 Library chapters have offline lessons** (B.Tech/Diploma core, M.Tech specializations, PhD, MBA, IAS optional & GS roadmap, ESE GS, IS/IRC codes, site handbook): concept, key points, worked example, exam angle.
 - **Exam analysis screen** (Study → 🎯): subject weightage for GATE/ESE/SSC JE/State exams, your priority list (weight × weakness), ~120 most-repeated concepts with ★ frequency, direct links to lessons and practice, one-attempt method.
-- **1,292 MCQs** (original exam-style questions, de-duplicated, answer positions balanced), every question mapped to a syllabus topic for weakness analytics.
+- **1,445 MCQs** (original exam-style questions, de-duplicated, answer positions balanced), every question mapped to a syllabus topic for weakness analytics.
 - **Full-length mocks**: GATE 65Q/180min, ESE, SSC JE, RRB JE, State AE/JE, UPSC Pre and PSU patterns, with subject-wise result analysis.
 
 ## v3.6 — याद रखने का पक्का system (Memory system)
@@ -77,4 +77,4 @@ Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v ci
 - **84 new Prelims GS chapters with offline Hinglish lessons:** Polity, Economy, Modern History, Ancient/Medieval/Art & Culture, Geography, Environment, Science & Tech, IR/schemes/answering technique, and CSAT. All of them plug into revision, flashcards and the revision sheets.
 - **PYQ trend (2020–25)** drives the order of study. Prelims mock weights now follow the trend.
 - **Strategy:** Prelims target, time budget, Civil Engineering optional (reasoning and a quick check), IPS physical standards and DAF preference, form checklist, 88-day Mains plan, interview, and what to do when you don't feel like studying.
-- **133 new UPSC-style statement MCQs.** The bank now has 1,292 questions.
+- **133 new UPSC-style statement MCQs.** The bank now has 1,445 questions, including about 400 GS and 82 CSAT questions, plus a full 80-question CSAT mock (2.5 marks, −0.83).

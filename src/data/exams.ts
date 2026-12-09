@@ -112,6 +112,17 @@ export const EXAMS: Exam[] = [
     officialSite: 'upsc.gov.in',
   },
   {
+    id: 'upsccsat', name: 'UPSC CSE Prelims – CSAT (Paper II)', short: 'IAS CSAT', body: 'UPSC', level: 'IAS/IPS/IFS आदि',
+    stages: [
+      { name: 'CSAT', detail: '80 प्रश्न × 2.5 marks = 200, 2 घंटे। Qualifying: 33% (66.67 marks)। गलत उत्तर पर ⅓ (0.83) कटौती। Comprehension, reasoning, basic numeracy (Class 10 स्तर)।' },
+    ],
+    weights: { ga: 60, reason: 40 },
+    mock: { questions: 25, minutes: 38, marks: 2.5, negative: 2.5 / 3 },
+    full: { questions: 80, minutes: 120 },
+    strategy: ['पिछले वर्षों के CSAT papers टाइमर के साथ', 'Comprehension पहले, फिर आसान maths/reasoning', 'Mock में 100+ का लक्ष्य रखें ताकि exam के दिन qualify पक्का हो'],
+    officialSite: 'upsc.gov.in',
+  },
+  {
     id: 'upsccse', name: 'UPSC CSE (IAS) – Civil Engineering Optional', short: 'IAS Optional', body: 'UPSC', level: 'IAS/IPS/IFS आदि',
     stages: [
       { name: 'Prelims', detail: 'GS Paper I (merit हेतु) + CSAT (qualifying)। Civil optional prelims में नहीं।' },

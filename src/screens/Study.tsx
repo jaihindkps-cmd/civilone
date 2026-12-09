@@ -73,7 +73,7 @@ export function StudyHome() {
         <Half><Btn kind="ghost" label="📝 Mock test" onPress={() => nav.push('mock')} /></Half>
       </Row>
       <View style={{ height: 10 }} />
-      {['upscpre', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="GS notes, books, 12-month plan, essay/ethics तरीका, interview practice" onPress={() => nav.push('upsc')} />}
+      {['upscpre', 'upsccsat', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="GS notes, books, 12-month plan, essay/ethics तरीका, interview practice" onPress={() => nav.push('upsc')} />}
       <Item icon="📚" title="Civil Library: B.Tech से PhD, MBA, IAS तक" sub={`${CHAPTER_COUNT} chapters · नोट्स, formulas, AI lecture (हिंदी/English)`} onPress={() => nav.push('library')} />
       <Item icon="🎯" title="Mission 2027: UPSC IAS/IPS plan" sub="23 May Prelims तक हफ़्ते-दर-हफ़्ता · office के दिन 1.5 घंटे + weekend" onPress={() => nav.push('mission')} />
       <Item icon="🧠" title="याद रखने का पक्का तरीका" sub="समझो → बिना देखे याद करो → सही अंतराल पर दोहराओ → लगाओ · tricks" onPress={() => nav.push('method')} />
@@ -86,7 +86,7 @@ export function StudyHome() {
       <Item icon="📚" title="Subjects, syllabus, books, IS codes" sub={`${SUBJECTS.length} subjects · ${allQuestions(st).length} MCQs`} onPress={() => nav.push('subjects')} />
       <Item icon="🏛" title="सभी civil exams की जानकारी" sub={EXAMS.map((e) => e.short).join(' · ')} onPress={() => nav.push('exams')} />
       <Item icon="🏅" title="Certificates" sub={`${(st.certs ?? []).length} earned · subject test / mock score PDF`} onPress={() => nav.push('certs')} />
-      {!['upscpre', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="Prelims से Interview तक पूरी तैयारी" onPress={() => nav.push('upsc')} />}
+      {!['upscpre', 'upsccsat', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="Prelims से Interview तक पूरी तैयारी" onPress={() => nav.push('upsc')} />}
       <Item icon="🎤" title="Interview practice" sub="UPSC/PSU/PSC/job: सवाल, timer, approach, AI mock interview" onPress={() => nav.push('interview')} />
       <Item icon="🔖" title="Bookmarked questions" sub={`${st.bookmarks.length} saved`} onPress={() => st.bookmarks.length && nav.push('quiz', { ids: st.bookmarks, title: 'Bookmarks' })} />
       <Item icon="🤖" title="AI tutor (doubt / answer writing)" sub="Proxy server ज़रूरी" onPress={() => nav.tab('ai', { name: 'tutor' })} />
@@ -235,7 +235,7 @@ export function MockScreen() {
         <Header title={`Mock: ${exam.short}`} onBack={nav.pop} />
         <Card>
           {exam.full && <Chips options={['Mini mock', 'Full-length (असली pattern)']} value={full ? 'Full-length (असली pattern)' : 'Mini mock'} onChange={(v) => setFull(v !== 'Mini mock')} />}
-          <Result rows={[['Questions', String(total)], ['Time', `${minutes} min`], ['Marking', `+${f(exam.mock.marks, 0)} / −${f(exam.mock.negative, 2)}`]]} />
+          <Result rows={[['Questions', String(total)], ['Time', `${minutes} min`], ['Marking', `+${Number.isInteger(exam.mock.marks) ? exam.mock.marks : f(exam.mock.marks, 1)} / −${f(exam.mock.negative, 2)}`]]} />
           <Note>{full ? 'असली exam जितने सवाल और समय। एक ही बैठक में दें, बीच में न रुकें।' : 'Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।'}</Note>
           <Btn label="शुरू करें" onPress={() => { const m = buildMock(st, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
         </Card>

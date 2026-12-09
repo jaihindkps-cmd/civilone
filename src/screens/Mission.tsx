@@ -85,7 +85,8 @@ export function MissionScreen() {
         })}
         {week.extra.length > 0 && <><T>📌 इस हफ़्ते और</T>{week.extra.map((e) => <Sub key={e} style={{ color: C.ink, marginBottom: 3 }}>• {e}</Sub>)}</>}
         {week.ch.length > 0 && <Btn small label="✍️ इस हफ़्ते का test (20 सवाल)" onPress={() => nav.push('quiz', { ids: weekQs(week), title: `हफ़्ता ${week.n} test` })} />}
-        {week.phase !== 'A' && <Btn small kind="ghost" label="📝 Full Prelims mock (100 सवाल, 2 घंटे)" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock'); }} />}
+        {week.phase !== 'A' && <Btn small kind="ghost" label="📝 GS Prelims mock (full: 100 सवाल, 2 घंटे)" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock'); }} />}
+        {week.n >= 5 && <Btn small kind="ghost" label="🧮 CSAT mock (qualifying 66.67/200)" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upsccsat' } })); nav.push('mock'); }} />}
       </Card>
 
       <Section>रोज़ का ढाँचा</Section>

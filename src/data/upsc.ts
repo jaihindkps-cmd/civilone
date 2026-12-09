@@ -8,7 +8,7 @@ export const UPSC_FACTS: [string, string][] = [
   ['Mains', 'Essay 250 + GS I–IV (4 × 250) + Optional (2 × 250) = 1750 · दो language papers (300 each) सिर्फ़ qualifying'],
   ['Interview', '275 marks · Final merit = 1750 + 275 = 2025'],
   ['Eligibility', 'Graduate; age और attempts category के अनुसार (General के लिए आमतौर पर 21–32 साल, 6 attempts): हर साल notification देखें'],
-  ['Calendar', 'Notification आमतौर पर फरवरी में, Prelims मई/जून, Mains सितंबर, Interview जनवरी–अप्रैल, result अप्रैल–मई'],
+  ['Calendar', 'CSE 2027 (UPSC calendar): notification 13 Jan 2027, form 2 Feb तक, Prelims 23 May 2027, Mains 20 Aug 2027 से; interview आमतौर पर अगले साल जनवरी–अप्रैल'],
 ];
 
 export const PAPERS: Paper[] = [
