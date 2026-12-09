@@ -178,6 +178,14 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   yes(`Every Prelims GS chapter is scheduled (missing: ${missing.join(',') || 'none'})`, missing.length === 0);
   yes('No chapter scheduled twice', new Set(MP.PLAN_CHAPTERS).size === MP.PLAN_CHAPTERS.length);
 }
+// ---- Mains practice data
+{
+  const MN = require('../src/data/mains');
+  const ids = MN.MAINS_QS.map((q: any) => q.id);
+  yes(`Mains prompts (${ids.length}) unique, every paper covered, each with ≥4 points`, new Set(ids).size === ids.length && ['GS1', 'GS2', 'GS3', 'GS4', 'Essay', 'Optional'].every((p) => MN.MAINS_QS.some((q: any) => q.paper === p)) && MN.MAINS_QS.every((q: any) => q.points.length >= 4 && q.keys));
+  const st = MN.MAINS_WEEKS.map((w: any) => new Date(w.start + 'T00:00:00').getTime());
+  yes('Mains weeks consecutive, start after Prelims, last week contains 20 Aug', st.every((t: number, i: number) => i === 0 || t - st[i - 1] === 7 * 86400000) && st[0] > new Date('2027-05-23T00:00:00').getTime() && new Date('2027-08-20T00:00:00').getTime() - st[st.length - 1] < 7 * 86400000);
+}
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');

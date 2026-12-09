@@ -27,6 +27,7 @@ export function UpscHub() {
         <Note>नियम हर साल की notification से मिलाएँ (upsc.gov.in)।</Note>
       </Card>
       <Btn kind="good" label="🎯 Mission 2027: मेरा हफ़्ते-दर-हफ़्ता plan" onPress={() => nav.push('mission')} />
+      <Btn kind="ghost" label="✍️ Mains answer writing practice" onPress={() => nav.push('mainsPractice')} />
       <Row>
         <Half><Btn label="📝 Prelims mock" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock'); }} /></Half>
         <Half><Btn kind="ghost" label="🧮 CSAT mock" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upsccsat' } })); nav.push('mock'); }} /></Half>

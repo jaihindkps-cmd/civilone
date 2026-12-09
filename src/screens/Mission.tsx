@@ -1,7 +1,8 @@
 /* Mission 2027: personalised UPSC CSE 2027 plan (weekday 1.5 h + full weekends), Prelims → Mains → Interview. */
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Btn, Card, Header, Item, Note, Row, Half, Section, Stat, Sub, T, Tip } from '../ui';
+import { MAINS_QS, MAINS_WEEKS, PAPER_INFO, MainsQ } from '../data/mains';
+import { Bar, Btn, Card, Chips, Header, Item, Note, Row, Half, Section, Stat, Sub, T, Tip } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { findChapter } from '../data/library';
@@ -128,9 +129,73 @@ export function MissionScreen() {
         const d = w.ch.filter((id) => learned[id]).length;
         return <Item key={w.n} icon={i < wi ? (d === w.ch.length ? '✅' : '⚠️') : i === wi ? '▶️' : '📅'} title={`हफ़्ता ${w.n} · ${fmt(w.start)}`} sub={`${w.focus}${w.ch.length ? ` · ${d}/${w.ch.length}` : ''}`} onPress={() => setSel(i)} />;
       })}
+      <Item icon="✍️" title="Mains answer writing + 13 हफ़्ते का Mains plan" sub={`${MAINS_QS.length} सवाल (GS1–4, Essay, Optional) · structure के साथ`} onPress={() => nav.push('mainsPractice')} />
       <Item icon="🧠" title="याद रखने का पक्का तरीका" sub="समझो → याद करो → दोहराओ → लगाओ" onPress={() => nav.push('method')} />
       <Item icon="🇮🇳" title="IAS Hub: हर paper, किताबें, interview" sub="Mains और interview की पूरी जानकारी" onPress={() => nav.push('upsc')} />
       <Tip>यह plan आपकी जानकारी के आधार पर है: General category, 2027 आख़िरी attempt, office के दिन 1–2 घंटे, शनिवार–रविवार छुट्टी। अगर हफ़्ता छूट जाए तो घबराएँ नहीं: अगले शनिवार उसे पूरा करें, plan आगे न खिसकाएँ।</Tip>
+    </View>
+  );
+}
+
+/* ---------------- Mains answer-writing practice ---------------- */
+
+const words = (q: MainsQ) => (q.paper === 'Essay' ? '1000–1200 शब्द' : q.marks >= 15 ? '250 शब्द' : '150 शब्द');
+const mins = (q: MainsQ) => (q.paper === 'Essay' ? 90 : Math.round(q.marks * 0.72));
+
+export function MainsPracticeScreen() {
+  const nav = useNav();
+  const { state, update } = useStore();
+  const done = state.study.mainsDone ?? {};
+  const [paper, setPaper] = useState('आज');
+  const [open, setOpen] = useState<string | null>(null);
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const dayN = Math.floor(Date.now() / 86400000);
+  const todays = [0, 1, 2].map((k) => MAINS_QS[(dayN * 3 + k) % MAINS_QS.length]);
+  const list = paper === 'आज' ? todays : MAINS_QS.filter((q) => q.paper === paper);
+  const mark = (id: string) => update((s) => ({ ...s, study: { ...s.study, mainsDone: { ...(s.study.mainsDone ?? {}), [id]: Date.now() } } }));
+  return (
+    <View>
+      <Header title="✍️ Mains answer writing" sub={`${MAINS_QS.length} सवाल · ${Object.keys(done).length} लिखे`} onBack={nav.pop} />
+      <Tip>तरीका: (1) काग़ज़ पर टाइमर लगाकर ख़ुद लिखें, (2) फिर “Structure देखें” से मिलाएँ, (3) छूटे points पर निशान लगाएँ। Prelims तक हफ़्ते में 2, Prelims के बाद रोज़ 3 answers।</Tip>
+      <Chips options={['आज', 'GS1', 'GS2', 'GS3', 'GS4', 'Essay', 'Optional']} value={paper} onChange={setPaper} />
+      {paper !== 'आज' && <Sub style={{ marginBottom: 6 }}>{PAPER_INFO[paper as MainsQ['paper']]}</Sub>}
+      {list.map((q) => {
+        const isOpen = open === q.id;
+        const got = q.points.filter((_, k) => checked[`${q.id}-${k}`]).length;
+        return (
+          <Card key={q.id} style={{ borderLeftWidth: 4, borderLeftColor: done[q.id] ? C.good : AREA.study.color }}>
+            <Sub>{q.paper} · {q.marks} marks · {words(q)} · ⏱ {mins(q)} मिनट {done[q.id] ? '· ✓ लिखा' : ''}</Sub>
+            <Text selectable style={{ fontSize: 16, fontWeight: '800', color: C.ink, lineHeight: 23, marginTop: 4 }}>{q.q}</Text>
+            {!isOpen ? <Btn small kind="ghost" label="लिख लिया → Structure देखें" onPress={() => setOpen(q.id)} /> : (
+              <>
+                <T>✅ अच्छे answer में ये होना चाहिए (जो लिखा, उस पर निशान)</T>
+                {q.points.map((p, k) => {
+                  const key = `${q.id}-${k}`;
+                  return (
+                    <Pressable key={key} onPress={() => setChecked({ ...checked, [key]: !checked[key] })} style={{ flexDirection: 'row', paddingVertical: 5 }}>
+                      <Text style={{ width: 24, fontSize: 16, color: checked[key] ? C.good : C.sub }}>{checked[key] ? '☑' : '☐'}</Text>
+                      <Text style={{ flex: 1, color: C.ink, fontSize: 14.5, lineHeight: 21 }}>{p}</Text>
+                    </Pressable>
+                  );
+                })}
+                <Note>🔑 Keywords: {q.keys}</Note>
+                <Sub style={{ marginTop: 4 }}>आपने {got}/{q.points.length} points लिखे। {got >= q.points.length - 1 ? 'बहुत अच्छा!' : 'छूटे points को एक बार फिर से लिखें। यही आदत marks बढ़ाती है।'}</Sub>
+                <Row>
+                  <Half><Btn small kind="good" label={done[q.id] ? '✓ Done' : '✓ Done मार्क करें'} onPress={() => mark(q.id)} /></Half>
+                  <Half><Btn small kind="ghost" label="🤖 AI से जाँच" onPress={() => nav.tab('ai')} /></Half>
+                </Row>
+              </>
+            )}
+          </Card>
+        );
+      })}
+      <Section>Prelims के बाद: Mains के 13 हफ़्ते</Section>
+      {MAINS_WEEKS.map((w) => (
+        <Card key={w.n}>
+          <Text style={{ fontWeight: '900', color: AREA.study.color }}>हफ़्ता {w.n} · {fmt(w.start)} · {w.focus}</Text>
+          {w.tasks.map((t) => <Sub key={t} style={{ color: C.ink, marginTop: 2 }}>• {t}</Sub>)}
+        </Card>
+      ))}
     </View>
   );
 }

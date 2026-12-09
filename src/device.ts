@@ -1,4 +1,6 @@
 import { revisionCounts } from './memory';
+import { WEEKS, PLAN_CHAPTERS, weekIndex } from './data/mission2027';
+import { findChapter } from './data/library';
 import { ymd } from './eng/core';
 /* Device features: backup/restore files, site photos, local reminders. */
 import { Platform } from 'react-native';
@@ -89,7 +91,15 @@ export async function rescheduleReminders(s: AppState): Promise<number> {
   }
   if (s.reminders.study) {
     const rc = revisionCounts(s.study);
-    const body = rc.chapters || rc.cards ? `आज दोहराना है: ${rc.chapters} chapter, ${rc.cards} cards/सवाल। 15 मिनट का revision भूलने से बचाता है।` : 'Plan तैयार है: एक नया chapter पढ़ें, फिर “खुद को परखो” करें।';
+    // UPSC aspirants: name today's Mission 2027 chapter in the morning reminder
+    let mission = '';
+    if (String(s.study.examId).startsWith('upsc')) {
+      const w = WEEKS[weekIndex()];
+      const id = w.ch.find((c) => !s.study.learned?.[c]) ?? PLAN_CHAPTERS.find((c) => !s.study.learned?.[c]);
+      const t = id ? findChapter(id)?.chapter.title : '';
+      if (t) mission = `Mission 2027: आज “${t}”। `;
+    }
+    const body = mission + (rc.chapters || rc.cards ? `आज दोहराना है: ${rc.chapters} chapter, ${rc.cards} cards/सवाल। 15 मिनट का revision भूलने से बचाता है।` : 'Plan तैयार है: एक नया chapter पढ़ें, फिर “खुद को परखो” करें।');
     await Notifications.scheduleNotificationAsync({ content: { title: '🎓 आज की पढ़ाई', body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: s.reminders.hour, minute: s.reminders.minute } });
     n++;
     // Evening nudge: revision is what makes it stick

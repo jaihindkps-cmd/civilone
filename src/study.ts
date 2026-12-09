@@ -17,6 +17,7 @@ export interface StudyState {
   notes: Record<string, string>;     // chapter id → AI lecture saved for offline reading
   certs: Cert[];                     // certificates earned
   chrev?: Record<string, SrsItem>;   // chapter id → spaced revision schedule
+  mainsDone?: Record<string, number>; // mains practice question id → time written
 }
 export interface Cert { id: string; kind: 'course' | 'mock'; title: string; detail: string; score: number; max: number; at: number }
 export const EMPTY_STUDY: StudyState = { examId: 'gate', examDate: '', hoursPerDay: 4, offDay: -1, attempts: [], srs: {}, mocks: [], studied: {}, bookmarks: [], custom: [], learned: {}, notes: {}, certs: [] };
