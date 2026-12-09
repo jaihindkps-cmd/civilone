@@ -186,6 +186,35 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const st = MN.MAINS_WEEKS.map((w: any) => new Date(w.start + 'T00:00:00').getTime());
   yes('Mains weeks consecutive, start after Prelims, last week contains 20 Aug', st.every((t: number, i: number) => i === 0 || t - st[i - 1] === 7 * 86400000) && st[0] > new Date('2027-05-23T00:00:00').getTime() && new Date('2027-08-20T00:00:00').getTime() - st[st.length - 1] < 7 * 86400000);
 }
+// ---- Current affairs parser + chapter linking
+{
+  const N = require('../src/news');
+  const xml = `<?xml version="1.0"?><rss><channel><title>PIB</title>
+<item><title><![CDATA[Cabinet approves new Ramsar site &amp; wetland plan]]></title><link>https://pib.gov.in/x?PRID=1</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>RBI keeps repo rate unchanged</title><link> https://example.org/2 </link></item>
+<item><title>No link item</title></item>
+<item><title>इसरो ने उपग्रह लॉन्च किया</title><link>https://pib.gov.in/x?PRID=3</link></item></channel></rss>`;
+  const it = N.parseRss(xml, 'pib-en');
+  yes(`RSS parser: CDATA, entities, missing links (${it.length})`, it.length === 3 && it[0].title === 'Cabinet approves new Ramsar site & wetland plan' && it[1].link === 'https://example.org/2');
+  const atom = '<feed><entry><title>Atom title here</title><link href="https://a.org/1"/><updated>2026-12-08</updated></entry></feed>';
+  yes('Atom entries parsed', N.parseRss(atom, 'x')[0]?.link === 'https://a.org/1');
+  yes('Headline → chapter (English + Hindi)', N.linkChapter(it[0].title)?.ch === 'gs-env-3' && N.linkChapter(it[1].title)?.ch === 'gs-eco-4' && N.linkChapter(it[2].title)?.ch === 'gs-sci-5' && N.linkChapter('Weather is pleasant') === null);
+  const { findChapter } = require('../src/data/library');
+  yes('All feeds https', N.FEEDS.every((f: any) => f.url.startsWith('https://')));
+  const src = require('fs').readFileSync(require('path').join(process.cwd(), 'src/news.ts'), 'utf8');
+  const chs = [...src.matchAll(/'(gs-[a-z]+-\d+)'\]/g)].map((m: any) => m[1]);
+  yes(`Linked chapters exist (${chs.length})`, chs.length > 15 && chs.every((c: string) => findChapter(c)));
+}
+// ---- Direct AI helpers
+{
+  const D = require('../src/direct');
+  const raw = 'Here: [{"q":"Which writ protects personal liberty?","o":["Mandamus","Habeas corpus","Certiorari","Quo warranto"],"a":1,"e":"Habeas corpus","t":"Judiciary"},{"q":"bad item","o":["a","a","b","c"],"a":0,"e":"x"}]';
+  const v = D.validateMcq(raw, 5);
+  yes('Direct MCQ validation keeps only valid items', v.length === 1 && v[0].a === 1);
+  yes('Invalid JSON → []', D.validateMcq('no json', 3).length === 0);
+  yes('MCQ prompt clamps count', D.mcqPrompt({ subject: 'Polity', topic: 'x', count: 50, level: 9, exam: 'UPSC' }).n === 10);
+  yes('Key format check', D.looksLikeKey('sk-ant-api03-abcdefghijklmnopqrstuvwxyz012345') && !D.looksLikeKey('hello'));
+}
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');

@@ -27,13 +27,13 @@ export const Btn = ({ label, onPress, kind = 'primary', small, disabled }: {
   </Pressable>
 );
 
-export const Field = ({ label, value, onChange, kb = 'default', placeholder, multiline, unit }: {
-  label: string; value: string; onChange: (v: string) => void; kb?: KeyboardTypeOptions; placeholder?: string; multiline?: boolean; unit?: string;
+export const Field = ({ label, value, onChange, kb = 'default', placeholder, multiline, unit, secure }: {
+  label: string; value: string; onChange: (v: string) => void; kb?: KeyboardTypeOptions; placeholder?: string; multiline?: boolean; unit?: string; secure?: boolean;
 }) => (
   <View style={{ marginBottom: 12 }}>
     {!!label && <Text style={s.label}>{label}</Text>}
     <View style={[s.inputWrap, multiline && { alignItems: 'flex-start' }]}>
-      <TextInput value={value} onChangeText={onChange} keyboardType={kb} placeholder={placeholder} placeholderTextColor={C.mute}
+      <TextInput value={value} onChangeText={onChange} keyboardType={kb} placeholder={placeholder} placeholderTextColor={C.mute} secureTextEntry={secure} autoCapitalize={secure ? 'none' : undefined} autoCorrect={secure ? false : undefined}
         multiline={multiline} selectTextOnFocus={kb !== 'default'} style={[s.input, multiline && { minHeight: 100, textAlignVertical: 'top' }]} />
       {!!unit && <Text style={s.unit}>{unit}</Text>}
     </View>

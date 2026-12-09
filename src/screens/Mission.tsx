@@ -57,6 +57,7 @@ export function MissionScreen() {
         {behind > 0 ? <Sub style={{ color: C.bad, marginTop: 6 }}>⚠ Plan से {behind} chapter पीछे। इस शनिवार इन्हें पूरा करें।</Sub> : <Sub style={{ color: C.good, marginTop: 6 }}>✓ Plan के हिसाब से चल रहे हैं।</Sub>}
         {nextCh && <Btn label={`▶ आज पढ़ें: ${findChapter(nextCh)?.chapter.title}`} onPress={() => nav.push('chapter', { id: nextCh })} />}
         {due > 0 && <Btn kind="good" label={`🧠 पहले revision: ${due} chapter`} onPress={() => nav.push('revise')} />}
+        <Btn kind="ghost" label="📰 आज का current affairs (20 मिनट)" onPress={() => nav.push('news')} />
       </Card>
 
       <Section>हफ़्ता {week.n} / {WEEKS.length} · {fmt(week.start)} से</Section>

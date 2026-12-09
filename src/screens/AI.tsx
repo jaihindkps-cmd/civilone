@@ -4,7 +4,7 @@ import { Btn, Card, Chip, Chips, Field, H, Half, Header, Item, Lesson, Note, Row
 import { textPdf } from '../pdf';
 import { useNav } from '../nav';
 import { useStore } from '../store';
-import { chat, DOC_KINDS, DOC_SYSTEM, Msg, offlineDoc, TUTOR_SYSTEM, workContext } from '../ai';
+import { aiReady, chat, DOC_KINDS, DOC_SYSTEM, Msg, offlineDoc, TUTOR_SYSTEM, workContext } from '../ai';
 import { C } from '../theme';
 
 export function AiHome() {
@@ -12,7 +12,7 @@ export function AiHome() {
   const { state } = useStore();
   return (
     <View>
-      <Header title="AI Assistant" sub={state.proxyUrl ? '🟢 AI server जुड़ा है' : '⚪ Offline: templates चलेंगे'} />
+      <Header title="AI Assistant" sub={state.proxyUrl ? '🟢 AI server जुड़ा है' : aiReady('') ? '🟢 AI चालू (आपकी key से)' : '⚪ Offline: Settings में AI key डालें'} />
       <Item icon="📝" title="Documents generator" sub={`${DOC_KINDS.length} प्रकार: MoM, EOT, RFI, claims, letters, reports…`} onPress={() => nav.push('docgen')} />
       <Item icon="🎓" title="AI tutor: doubt solving" sub="किसी भी civil topic पर step-by-step" onPress={() => nav.push('tutor')} />
       <Item icon="✍️" title="Answer writing review (ESE/IAS mains)" sub="आपका उत्तर → marks, कमियाँ, model outline" onPress={() => nav.push('tutor', { mode: 'answer' })} />
@@ -79,7 +79,7 @@ export function Tutor() {
     const next: Msg[] = [...msgs, { role: 'user', content: text }];
     setMsgs(next); setInput(''); setBusy(true);
     const r = await chat(state.proxyUrl, TUTOR_SYSTEM, next, state.account.token);
-    setMsgs([...next, { role: 'assistant', content: r.ok ? r.text : r.error ? `⚠ ${r.error}` : state.proxyUrl ? '⚠ AI server से जवाब नहीं मिला। URL/नेटवर्क जाँचें।' : 'AI tutor के लिए AI tab में proxy URL डालें। तब तक: Study → Subjects में notes, flashcards और explanations देखें।' }]);
+    setMsgs([...next, { role: 'assistant', content: r.ok ? r.text : r.error ? `⚠ ${r.error}` : state.proxyUrl ? '⚠ AI server से जवाब नहीं मिला। URL/नेटवर्क जाँचें।' : 'AI tutor के लिए Settings → “AI key” में अपनी Claude API key डालें। तब तक Library के lessons, flashcards और explanations देखें।' }]);
     setBusy(false);
   };
   return (

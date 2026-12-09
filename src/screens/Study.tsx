@@ -12,7 +12,7 @@ import { CARDS as BASE_CARDS } from '../data/flashcards';
 import { dueChapters, formulaCards } from '../memory';
 const CARDS = [...BASE_CARDS, ...(formulaCards() as typeof BASE_CARDS)];
 import { allQuestions, Attempt, buildMock, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
-import { aiMcq } from '../api';
+import { generateMcq } from '../ai';
 import { certificatePdf } from '../pdf';
 import { COURSE } from '../data/library';
 import { uid } from '../store';
@@ -75,6 +75,7 @@ export function StudyHome() {
       <View style={{ height: 10 }} />
       {['upscpre', 'upsccsat', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="GS notes, books, 12-month plan, essay/ethics तरीका, interview practice" onPress={() => nav.push('upsc')} />}
       <Item icon="📚" title="Civil Library: B.Tech से PhD, MBA, IAS तक" sub={`${CHAPTER_COUNT} chapters · नोट्स, formulas, AI lecture (हिंदी/English)`} onPress={() => nav.push('library')} />
+      <Item icon="📰" title="Current affairs: PIB + अख़बार" sub="हर ख़बर अपने Prelims chapter से जुड़ी · save करके revision" onPress={() => nav.push('news')} />
       <Item icon="🎯" title="Mission 2027: UPSC IAS/IPS plan" sub="23 May Prelims तक हफ़्ते-दर-हफ़्ता · office के दिन 1.5 घंटे + weekend" onPress={() => nav.push('mission')} />
       <Item icon="🧠" title="याद रखने का पक्का तरीका" sub="समझो → बिना देखे याद करो → सही अंतराल पर दोहराओ → लगाओ · tricks" onPress={() => nav.push('method')} />
       <Item icon="❌" title="मेरी गलतियों की कॉपी" sub="गलत सवाल तब तक लौटते हैं जब तक सही न हों" onPress={() => nav.push('mistakes')} />
@@ -457,14 +458,13 @@ export function AiGenScreen() {
   const [msg, setMsg] = useState('');
   const [newIds, setNewIds] = useState<string[]>([]);
   const gen = async () => {
-    if (!state.account.token) { setMsg('पहले Settings में login करें'); return; }
     setBusy(true); setMsg('');
     try {
-      const r = await aiMcq(state.proxyUrl, state.account.token, { subject: subj.name, topic, count: Number(count), level: ['Easy', 'Medium', 'Hard'].indexOf(level) + 1, exam: exam.name });
+      const r = await generateMcq(state.proxyUrl, state.account.token, { subject: subj.name, topic, count: Number(count), level: ['Easy', 'Medium', 'Hard'].indexOf(level) + 1, exam: exam.name });
       const items: Question[] = r.items.map((x) => ({ id: `ai-${uid()}`, s: sid, t: topic, d: (['Easy', 'Medium', 'Hard'].indexOf(level) + 1) as 1 | 2 | 3, q: x.q, o: x.o, a: x.a, e: x.e }));
       set((s) => ({ custom: [...(s.custom ?? []), ...items].slice(-1500) }));
       setNewIds(items.map((x) => x.id));
-      setMsg(`✅ ${items.length} नए questions जुड़े · आज ${r.left} AI requests बाकी`);
+      setMsg(`✅ ${items.length} नए questions जुड़े${r.left !== undefined ? ` · आज ${r.left} AI requests बाकी` : ''}`);
     } catch (e) { setMsg(`⚠ ${(e as Error).message}`); }
     setBusy(false);
   };

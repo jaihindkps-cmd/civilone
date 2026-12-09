@@ -5,7 +5,9 @@
 import { Work } from './types';
 import { inr } from './eng/core';
 import { STAGES } from './data/lifecycle';
-import { aiChat } from './api';
+import { aiChat, aiMcq } from './api';
+import { claudeDirect, mcqPrompt, MCQ_SYSTEM, validateMcq, Item } from './direct';
+import { keySync } from './keystore';
 
 export type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -19,8 +21,15 @@ Explain step by step in simple Hindi-English mix, show formulas with units, give
 For answer-writing evaluation: give marks out of the stated maximum, strengths, missing points, and a model answer outline.`;
 
 /** Logged in → server v3 (server-owned prompts, quota). Otherwise → legacy /api/claude proxy. */
+export const aiReady = (proxyUrl: string) => !!proxyUrl.trim() || !!keySync();
+
 export async function chat(proxyUrl: string, system: string, messages: Msg[], token = ''): Promise<{ text: string; ok: boolean; error?: string }> {
-  if (!proxyUrl.trim()) return { text: '', ok: false };
+  if (!proxyUrl.trim()) {
+    const key = keySync();
+    if (!key) return { text: '', ok: false };
+    try { const t = await claudeDirect(key, system, messages, system === DOC_SYSTEM ? 2500 : 4000); return { text: t, ok: !!t }; }
+    catch (e) { return { text: '', ok: false, error: (e as Error).message }; }
+  }
   if (token) {
     try { const r = await aiChat(proxyUrl, token, system === DOC_SYSTEM ? 'doc' : 'tutor', messages); return { text: r.text, ok: !!r.text }; }
     catch (e) { return { text: '', ok: false, error: (e as Error).message }; }
@@ -94,4 +103,15 @@ export function offlineDoc(kind: string, input: string, ctx: string): string {
     default:
       return `${head}Subject: ${kind} — ${ctx.split('\n')[0]?.replace('Work: ', '') || '[__]'}\nRef: [__]\n\nSir,\n\n${lines.join('\n') || '[content]'}\n\nKindly take necessary action.${sign}${ctxBlock}`;
   }
+}
+
+/** MCQ generator: server (logged in) or direct with the user's own key. */
+export async function generateMcq(proxyUrl: string, token: string, p: { subject: string; topic: string; count: number; level: number; exam: string }): Promise<{ items: Item[]; left?: number }> {
+  if (proxyUrl.trim() && token) return aiMcq(proxyUrl, token, p);
+  const key = keySync();
+  if (!key) throw new Error('Settings में अपनी AI key डालें (या server से login करें)');
+  const { n, text } = mcqPrompt(p);
+  const items = validateMcq(await claudeDirect(key, MCQ_SYSTEM, [{ role: 'user', content: text }], 3500), n);
+  if (!items.length) throw new Error('AI से valid questions नहीं मिले, फिर कोशिश करें');
+  return { items };
 }
