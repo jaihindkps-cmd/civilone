@@ -7,6 +7,7 @@ import { useStore } from '../store';
 import { COURSE, COURSES, CHAPTER_COUNT, LEVELS, findChapter, Level } from '../data/library';
 import { SUBJECT } from '../data/subjects';
 import { allQuestions } from '../study';
+import { firstRevision, nextRevision, recallPoints } from '../memory';
 import { AREA, C } from '../theme';
 
 const LANGS = ['Hinglish', 'हिंदी', 'English'];
@@ -17,8 +18,9 @@ function useLearned() {
   const learned = state.study.learned ?? {};
   const toggle = (id: string) => update((s) => {
     const l = { ...(s.study.learned ?? {}) };
-    if (l[id]) delete l[id]; else l[id] = Date.now();
-    return { ...s, study: { ...s.study, learned: l } };
+    const r = { ...(s.study.chrev ?? {}) };
+    if (l[id]) { delete l[id]; delete r[id]; } else { l[id] = Date.now(); r[id] = firstRevision(); }   // schedule first spaced revision
+    return { ...s, study: { ...s.study, learned: l, chrev: r } };
   });
   return { learned, toggle };
 }
@@ -95,6 +97,7 @@ export function CourseScreen() {
           <Half><Btn small kind="ghost" label="🤖 पूरे subject का roadmap" onPress={() => nav.tab('ai', { name: 'tutor', params: { auto: true, seed: `Make a complete study roadmap for "${c.name}" (Indian civil engineering): chapter order, prerequisite concepts, must-know derivations and formulas, relevant IS/IRC codes, how this subject is asked in GATE/ESE/IAS (with typical question types), a 4-week plan, and common mistakes. ${langLine('Hinglish')}` } })} /></Half>
           {c.s && <Half><Btn small kind="ghost" label="✍️ इस subject की practice" onPress={() => nav.tab('study', { name: 'quiz', params: { ids: allQuestions(state.study).filter((q) => q.s === c.s).map((q) => q.id).slice(0, 20), title: c.name } })} /></Half>}
         </Row>
+        <Btn small label="📋 1-page revision sheet (exam से पहले)" onPress={() => nav.push('sheet', { course: c.id })} />
       </Card>
       <Section>Chapters (index)</Section>
       {c.chapters.map((ch, i) => (
@@ -173,6 +176,12 @@ export function ChapterScreen() {
       {c.s && pool.length > 0 && (
         <Btn kind="good" label={`✍️ Practice: ${Math.min(10, pool.length)} questions (${SUBJECT[c.s].name})`} onPress={() => nav.tab('study', { name: 'quiz', params: { ids: pool.slice(0, 10).map((q) => q.id), title: ch.title } })} />
       )}
+      <Card style={{ backgroundColor: '#F4F7FF' }}>
+        <T style={{ marginTop: 0 }}>🧠 याद पक्का करो</T>
+        <Sub style={{ color: C.ink }}>पढ़ने के बाद chapter बंद करके इसकी {recallPoints(ch.id).length} मुख्य बातें खुद से याद करो, फिर मिलाओ।</Sub>
+        <Btn small label="🧠 खुद को परखो (बिना देखे याद करो)" onPress={() => nav.push('revise', { ids: [ch.id] })} />
+        {(() => { const nx = nextRevision(state.study, ch.id); return nx ? <Sub>🔁 अगला revision: {new Date(nx).toLocaleDateString('hi-IN')} (अपने आप “आज का revision” में आएगा)</Sub> : <Sub>“✓ यह chapter पूरा हुआ” दबाते ही यह chapter कल, फिर ~6, ~15, ~40 दिन बाद revision के लिए लौटेगा।</Sub>; })()}
+      </Card>
       <Btn kind={learned[ch.id] ? 'ghost' : 'primary'} label={learned[ch.id] ? '✓ पूरा हो गया (हटाने के लिए दबाएँ)' : '✓ यह chapter पूरा हुआ'} onPress={() => toggle(ch.id)} />
       <Row>
         <Half>{prev && <Btn small kind="ghost" label={`‹ ${prev.title}`} onPress={() => { nav.pop(); nav.push('chapter', { id: prev.id }); }} />}</Half>

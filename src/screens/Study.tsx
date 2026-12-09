@@ -8,7 +8,9 @@ import { useStore } from '../store';
 import { EXAM, EXAMS } from '../data/exams';
 import { SUBJECT, SUBJECTS, SubjectId } from '../data/subjects';
 import { QMAP, QUESTIONS, Question } from '../data/questions';
-import { CARDS } from '../data/flashcards';
+import { CARDS as BASE_CARDS } from '../data/flashcards';
+import { dueChapters, formulaCards } from '../memory';
+const CARDS = [...BASE_CARDS, ...(formulaCards() as typeof BASE_CARDS)];
 import { allQuestions, Attempt, buildMock, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
 import { aiMcq } from '../api';
 import { certificatePdf } from '../pdf';
@@ -61,6 +63,7 @@ export function StudyHome() {
             <Row style={{ paddingVertical: 6, alignItems: 'center' }}><Text style={{ fontSize: 18 }}>{SUBJECT[b.s].icon}</Text><View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: C.ink }}>{SUBJECT[b.s].name} · {b.min} min</Text><Sub>{b.what}</Sub></View><Text style={{ color: C.brand }}>शुरू ›</Text></Row>
           </Pressable>
         ))}
+        {dueChapters(st).length > 0 && <Btn kind="primary" label={`🧠 आज ${dueChapters(st).length} chapter दोहराने हैं (active recall)`} onPress={() => nav.push('revise')} />}
         {due > 0 && <Btn kind="good" label={`🔁 ${due} revision questions (spaced repetition)`} onPress={() => nav.push('quiz', { ids: dueIds(st.srs).slice(0, 20), title: 'Revision' })} />}
         {todayPlan?.mock && <Btn kind="ghost" label="📝 आज mock test है" onPress={() => nav.push('mock')} />}
         {plan.advice.map((a) => <Note key={a}>• {a}</Note>)}
@@ -72,11 +75,13 @@ export function StudyHome() {
       <View style={{ height: 10 }} />
       {['upscpre', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="GS notes, books, 12-month plan, essay/ethics तरीका, interview practice" onPress={() => nav.push('upsc')} />}
       <Item icon="📚" title="Civil Library: B.Tech से PhD, MBA, IAS तक" sub={`${CHAPTER_COUNT} chapters · नोट्स, formulas, AI lecture (हिंदी/English)`} onPress={() => nav.push('library')} />
+      <Item icon="🧠" title="याद रखने का पक्का तरीका" sub="समझो → बिना देखे याद करो → सही अंतराल पर दोहराओ → लगाओ · tricks" onPress={() => nav.push('method')} />
+      <Item icon="❌" title="मेरी गलतियों की कॉपी" sub="गलत सवाल तब तक लौटते हैं जब तक सही न हों" onPress={() => nav.push('mistakes')} />
       <Item icon="🎯" title="Exam analysis: पहले क्या पढ़ें" sub="Subject weightage × आपकी कमज़ोरी · बार-बार आने वाले concepts" onPress={() => nav.push('examAnalysis')} />
       <Item icon="🗓" title="14-day adaptive plan" sub="Weak subjects × exam weight × spaced revisits" onPress={() => nav.push('plan')} />
       <Item icon="📊" title="Analytics & कमज़ोरियाँ" sub="Subject/topic accuracy, speed, mock trend" onPress={() => nav.push('analytics')} />
       <Item icon="✨" title="AI से नए questions बनवाएँ" sub={`कमज़ोर topics पर unlimited practice · ${st.custom.length} saved`} onPress={() => nav.push('aigen')} />
-      <Item icon="🃏" title="Formula flashcards" sub={`${CARDS.length} cards · याद रखने के लिए SRS`} onPress={() => nav.push('cards')} />
+      <Item icon="🃏" title="Flashcards: formulas + key points" sub={`${CARDS.length} cards · हर chapter से · spaced repetition`} onPress={() => nav.push('cards')} />
       <Item icon="📚" title="Subjects, syllabus, books, IS codes" sub={`${SUBJECTS.length} subjects · ${allQuestions(st).length} MCQs`} onPress={() => nav.push('subjects')} />
       <Item icon="🏛" title="सभी civil exams की जानकारी" sub={EXAMS.map((e) => e.short).join(' · ')} onPress={() => nav.push('exams')} />
       <Item icon="🏅" title="Certificates" sub={`${(st.certs ?? []).length} earned · subject test / mock score PDF`} onPress={() => nav.push('certs')} />
@@ -312,7 +317,7 @@ export function CardsScreen() {
   const rate = (qlt: number) => { if (!card) return; set((s) => ({ srs: { ...s.srs, [card.id]: srsUpdate(s.srs[card.id], qlt) }, studied: { ...s.studied, [today()]: (s.studied[today()] ?? 0) + 1 } })); setFlip(false); setK(subj === 'due' ? k : k + 1); };
   return (
     <View>
-      <Header title="Formula flashcards" sub={`${pool.length} cards`} onBack={nav.pop} />
+      <Header title="Flashcards" sub={`${pool.length} cards`} onBack={nav.pop} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         <Chip label="Due" active={subj === 'due'} onPress={() => { setSubj('due'); setK(0); }} /><Chip label="All" active={subj === 'all'} onPress={() => { setSubj('all'); setK(0); }} />
         {[...new Set(CARDS.map((c) => c.s))].map((s) => <Chip key={s} label={SUBJECT[s].icon + ' ' + SUBJECT[s].name.split(' ')[0]} active={subj === s} onPress={() => { setSubj(s); setK(0); }} />)}

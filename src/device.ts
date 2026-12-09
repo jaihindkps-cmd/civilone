@@ -1,3 +1,4 @@
+import { revisionCounts } from './memory';
 import { ymd } from './eng/core';
 /* Device features: backup/restore files, site photos, local reminders. */
 import { Platform } from 'react-native';
@@ -87,7 +88,13 @@ export async function rescheduleReminders(s: AppState): Promise<number> {
     }
   }
   if (s.reminders.study) {
-    await Notifications.scheduleNotificationAsync({ content: { title: '🎓 आज की पढ़ाई', body: 'Plan तैयार है: revision cards और practice set पूरे करें।' }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: s.reminders.hour, minute: s.reminders.minute } });
+    const rc = revisionCounts(s.study);
+    const body = rc.chapters || rc.cards ? `आज दोहराना है: ${rc.chapters} chapter, ${rc.cards} cards/सवाल। 15 मिनट का revision भूलने से बचाता है।` : 'Plan तैयार है: एक नया chapter पढ़ें, फिर “खुद को परखो” करें।';
+    await Notifications.scheduleNotificationAsync({ content: { title: '🎓 आज की पढ़ाई', body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: s.reminders.hour, minute: s.reminders.minute } });
+    n++;
+    // Evening nudge: revision is what makes it stick
+    const eh = s.reminders.hour < 19 ? 20 : (s.reminders.hour + 2) % 24;
+    await Notifications.scheduleNotificationAsync({ content: { title: '🧠 आज का revision', body: 'सोने से पहले 10 मिनट: Due flashcards और “मेरी गलतियाँ”। नींद में याद पक्की होती है।' }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: eh, minute: 0 } });
     n++;
   }
   return n;

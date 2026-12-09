@@ -60,5 +60,14 @@ Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v ci
 ## v3.5 — Every chapter readable offline, exam analysis
 - **All 348 Library chapters have offline lessons** (B.Tech/Diploma core, M.Tech specializations, PhD, MBA, IAS optional & GS roadmap, ESE GS, IS/IRC codes, site handbook): concept, key points, worked example, exam angle.
 - **Exam analysis screen** (Study → 🎯): subject weightage for GATE/ESE/SSC JE/State exams, your priority list (weight × weakness), ~120 most-repeated concepts with ★ frequency, direct links to lessons and practice, one-attempt method.
-- **1,020 MCQs** (original exam-style questions, de-duplicated, answer positions balanced), every question mapped to a syllabus topic for weakness analytics.
+- **1,159 MCQs** (original exam-style questions, de-duplicated, answer positions balanced), every question mapped to a syllabus topic for weakness analytics.
 - **Full-length mocks**: GATE 65Q/180min, ESE, SSC JE, RRB JE, State AE/JE, UPSC Pre and PSU patterns, with subject-wise result analysis.
+
+## v3.6 — याद रखने का पक्का system (Memory system)
+- **Chapter spaced revision:** a chapter marked complete comes back after 1, ~6, ~15, ~40… days (SM-2). Forgotten chapters return sooner.
+- **Active recall revision:** recall the key points without looking, reveal them, mark each one "याद था" or "भूल गया", then practise related MCQs.
+- **"खुद को परखो"** on every chapter, plus a **1-page revision sheet** per course with a hide-and-recall mode and PDF export.
+- **820 flashcards:** formulas and key points from every chapter, auto-built from the Library.
+- **मेरी गलतियों की कॉपी:** wrongly answered questions keep coming back until they are answered right.
+- **Smart reminders:** the morning reminder shows how much revision is due, and an evening reminder suggests 10 minutes of revision.
+- **Method guide:** समझो → याद करो → दोहराओ → लगाओ → गलतियाँ → interleaving → Feynman, plus memory tricks.

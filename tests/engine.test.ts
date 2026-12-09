@@ -136,6 +136,32 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   yes(`High-yield map → real chapters, bad: ${bad.join(',') || 'none'}`, bad.length === 0);
   yes('Every chapter has note & tip', COURSES.every((c: any) => c.chapters.every((ch: any) => ch.note && ch.tip)));
 }
+// ---- Memory engine (active recall + chapter spaced revision)
+{
+  const M = require('../src/memory');
+  const parts = M.lessonParts('## समझें\nA\nB\n## मुख्य बातें\n- p1\n- p2\n## उदाहरण\nex\n## Exam में\ntip');
+  yes('lessonParts splits sections', parts.concept === 'A\nB' && parts.points.join('|') === 'p1|p2' && parts.example === 'ex' && parts.exam === 'tip');
+  const { COURSES } = require('../src/data/library');
+  const empty = COURSES.flatMap((c: any) => c.chapters).filter((ch: any) => M.recallPoints(ch.id).length === 0).length;
+  yes(`Every chapter has recall points (empty ${empty})`, empty === 0);
+  const t0 = Date.UTC(2026, 0, 1);
+  const st: any = { learned: { 'em-1': t0, 'som-1': t0 }, chrev: { 'em-1': M.firstRevision(t0) } };
+  yes('Chapter not due on day 0', M.dueChapters(st, t0 + 3600e3).length === 0);
+  yes('Both chapters due after 1 day', M.dueChapters(st, t0 + 86400e3).length === 2);
+  const r1 = M.reviseChapter(st.chrev, 'em-1', 4, 4, t0 + 86400e3);
+  const r2 = M.reviseChapter(r1.chrev, 'em-1', 4, 4, t0 + 2 * 86400e3);
+  yes(`Intervals grow when remembered (${r1.days} → ${r2.days})`, r1.days === 1 && r2.days === 6);
+  const bad = M.reviseChapter(r2.chrev, 'em-1', 0, 4, t0 + 9 * 86400e3);
+  yes('Forgotten chapter comes back next day', bad.days === 1 && bad.quality === 1);
+  const cards = M.formulaCards();
+  const { SUBJECT } = require('../src/data/subjects');
+  const ids = new Set(cards.map((c: any) => c.id));
+  yes(`Auto flashcards (${cards.length}) valid, unique, real subjects`, cards.length > 500 && ids.size === cards.length && cards.every((c: any) => SUBJECT[c.s] && c.f && c.b));
+  const html = M.revisionSheetHtml(COURSES[0]);
+  yes('Revision sheet HTML has every chapter', COURSES[0].chapters.every((ch: any) => html.includes(ch.title.replace(/&/g, '&amp;'))));
+  const { QUESTIONS } = require('../src/data/questions');
+  yes('Related questions for a chapter', M.relatedQuestions(QUESTIONS, 'som-1', 5).length === 5);
+}
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');
