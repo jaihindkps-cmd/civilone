@@ -1,0 +1,51 @@
+# Free nightly health check for PUBLIC repos (GitHub Actions minutes are free there).
+# Copy to .github/workflows/nightly-health.yml and set CHECK_CMD for the repo.
+# Optional: add repo secret GEMINI_API_KEY (free key from aistudio.google.com) for a Hindi diagnosis.
+name: Nightly health
+on:
+  schedule: [{ cron: '41 20 * * *' }]   # 02:11 IST
+  workflow_dispatch:
+permissions: { contents: read, issues: write }
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      CHECK_CMD: npm ci && npx tsc --noEmit && npm test && npm run test:server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Run checks
+        id: check
+        run: |
+          set -o pipefail
+          bash -c "$CHECK_CMD" 2>&1 | tee check.log || echo "failed=1" >> "$GITHUB_OUTPUT"
+      - name: Free AI diagnosis (optional)
+        if: steps.check.outputs.failed == '1' && env.GEMINI_API_KEY != ''
+        run: |
+          tail -c 12000 check.log > tail.log
+          python3 - <<'PY'
+          import json, os, urllib.request
+          log = open('tail.log', encoding='utf-8', errors='ignore').read()
+          body = {"contents": [{"parts": [{"text": "Explain in simple Hindi (5 bullet points) why this CI failed and the smallest fix. Log:\n" + log}]}]}
+          req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + os.environ["GEMINI_API_KEY"], data=json.dumps(body).encode(), headers={"content-type": "application/json"})
+          try:
+              out = json.load(urllib.request.urlopen(req, timeout=60))["candidates"][0]["content"]["parts"][0]["text"]
+          except Exception as e:
+              out = f"(AI diagnosis unavailable: {e.__class__.__name__})"
+          open('diagnosis.md', 'w').write(out)
+          PY
+      - name: Open or update issue
+        if: steps.check.outputs.failed == '1'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const log = fs.readFileSync('check.log', 'utf8').slice(-6000);
+            const diag = fs.existsSync('diagnosis.md') ? fs.readFileSync('diagnosis.md', 'utf8') : '';
+            const body = `Nightly check failed on ${new Date().toISOString().slice(0, 10)}.\n\n${diag ? '### AI diagnosis (free tier)\n' + diag + '\n\n' : ''}### Log (last part)\n\`\`\`\n${log}\n\`\`\``;
+            const { data } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: 'nightly-health' });
+            if (data.length) await github.rest.issues.createComment({ ...context.repo, issue_number: data[0].number, body });
+            else await github.rest.issues.create({ ...context.repo, title: 'Nightly health: checks failing', body, labels: ['nightly-health'] });
