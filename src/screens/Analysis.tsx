@@ -30,7 +30,14 @@ export function ExamAnalysisScreen() {
     <View>
       <Header title="🎯 Exam analysis & priority" sub="किस विषय में कितने marks, आपकी कमज़ोरी, पहले क्या पढ़ें" onBack={nav.pop} />
       <Chips options={civil.map((e) => e.short)} value={exam.short} onChange={(v) => setExamId(civil.find((e) => e.short === v)!.id)} />
-      {examId !== st.examId && (
+      {st.examId.startsWith('upsc') && (
+        <Card style={{ backgroundColor: '#F4F7FF' }}>
+          <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>🇮🇳 आपका target: UPSC CSE</Text>
+          <Sub style={{ color: C.ink }}>UPSC Prelims का subject-wise PYQ trend (2020–25), priority और हफ़्ते का plan Mission 2027 में है। नीचे की सूची civil engineering exams के लिए है।</Sub>
+          <Btn small label="🎯 Mission 2027: PYQ trend और priority" onPress={() => nav.push('mission')} />
+        </Card>
+      )}
+      {examId !== st.examId && !st.examId.startsWith('upsc') && (
         <Btn small kind="ghost" label={`${exam.short} को मेरा target exam बनाएँ`} onPress={() => update((s) => ({ ...s, study: { ...s.study, examId } }))} />
       )}
 

@@ -1,5 +1,5 @@
 import { revisionCounts } from './memory';
-import { WEEKS, PLAN_CHAPTERS, weekIndex } from './data/mission2027';
+import { WEEKS, PLAN_CHAPTERS, weekIndex, dueMilestones } from './data/mission2027';
 import { findChapter } from './data/library';
 import { ymd } from './eng/core';
 /* Device features: backup/restore files, site photos, local reminders. */
@@ -102,6 +102,13 @@ export async function rescheduleReminders(s: AppState): Promise<number> {
     const body = mission + (rc.chapters || rc.cards ? `आज दोहराना है: ${rc.chapters} chapter, ${rc.cards} cards/सवाल। 15 मिनट का revision भूलने से बचाता है।` : 'Plan तैयार है: एक नया chapter पढ़ें, फिर “खुद को परखो” करें।');
     await Notifications.scheduleNotificationAsync({ content: { title: '🎓 आज की पढ़ाई', body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: s.reminders.hour, minute: s.reminders.minute } });
     n++;
+    // UPSC 2027 timeline: form window and exam-day reminders (one-off)
+    if (String(s.study.examId).startsWith('upsc')) {
+      for (const m of dueMilestones(!!s.study.formDone)) {
+        await Notifications.scheduleNotificationAsync({ content: { title: m.title, body: m.body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(m.at) } });
+        n++;
+      }
+    }
     // Evening nudge: revision is what makes it stick
     const eh = s.reminders.hour < 19 ? 20 : (s.reminders.hour + 2) % 24;
     await Notifications.scheduleNotificationAsync({ content: { title: '🧠 आज का revision', body: 'सोने से पहले 10 मिनट: Due flashcards और “मेरी गलतियाँ”। नींद में याद पक्की होती है।' }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: eh, minute: 0 } });

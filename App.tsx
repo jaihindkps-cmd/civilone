@@ -16,6 +16,8 @@ import { LibraryHome, LevelScreen, CourseScreen, ChapterScreen } from './src/scr
 import { UpscHub, UpscPaper, InterviewScreen } from './src/screens/Upsc';
 import { HELP } from './src/help';
 import { ExamAnalysisScreen } from './src/screens/Analysis';
+import { loadKey } from './src/keystore';
+import { NewsScreen } from './src/screens/News';
 import { MissionScreen, MainsPracticeScreen } from './src/screens/Mission';
 import { ReviseScreen, SheetScreen, MistakesScreen, MethodScreen } from './src/screens/Memory';
 import { HelpSheet } from './src/ui';
@@ -27,7 +29,7 @@ const SCREENS: Record<string, React.ComponentType> = {
   home: Home, settings: Settings, glossary: GlossaryScreen,
   works: WorksList, work: WorkDetail, stage: StageScreen, tool: ToolScreen,
   calc: CalcHome, calcCat: CalcCat, calcForm: CalcForm, bbs: BbsList, bbsDoc: BbsDocScreen, rate: RateList, rateDoc: RateDocScreen, beam: BeamTool, truss: TrussTool, cpm: CpmTool,
-  study: StudyHome, plan: PlanScreen, quiz: QuizScreen, mock: MockScreen, cards: CardsScreen, subjects: SubjectsScreen, subject: SubjectScreen, exams: ExamsScreen, exam: ExamScreen, analytics: AnalyticsScreen, examAnalysis: ExamAnalysisScreen, revise: ReviseScreen, mission: MissionScreen, mainsPractice: MainsPracticeScreen, sheet: SheetScreen, mistakes: MistakesScreen, method: MethodScreen, aigen: AiGenScreen,
+  study: StudyHome, plan: PlanScreen, quiz: QuizScreen, mock: MockScreen, cards: CardsScreen, subjects: SubjectsScreen, subject: SubjectScreen, exams: ExamsScreen, exam: ExamScreen, analytics: AnalyticsScreen, examAnalysis: ExamAnalysisScreen, revise: ReviseScreen, mission: MissionScreen, news: NewsScreen, mainsPractice: MainsPracticeScreen, sheet: SheetScreen, mistakes: MistakesScreen, method: MethodScreen, aigen: AiGenScreen,
   library: LibraryHome, level: LevelScreen, course: CourseScreen, chapter: ChapterScreen,
   upsc: UpscHub, upscPaper: UpscPaper, interview: InterviewScreen, certs: CertsScreen,
   ai: AiHome, docgen: DocGen, tutor: Tutor,
@@ -35,7 +37,8 @@ const SCREENS: Record<string, React.ComponentType> = {
 
 function Shell() {
   const { ready, state, saveError } = useStore();
-  const remKey = state.works.map((w) => `${w.id}${w.bidDue}${w.end}${w.stage}`).join('|') + JSON.stringify(state.reminders) + `|${Object.keys(state.study.learned ?? {}).length}|${Object.keys(state.study.chrev ?? {}).length}|${new Date().toDateString()}`;
+  const remKey = state.works.map((w) => `${w.id}${w.bidDue}${w.end}${w.stage}`).join('|') + JSON.stringify(state.reminders) + `|${Object.keys(state.study.learned ?? {}).length}|${Object.keys(state.study.chrev ?? {}).length}|${new Date().toDateString()}|${state.study.examId}|${state.study.formDone ? 1 : 0}`;
+  useEffect(() => { loadKey().catch(() => {}); }, []);
   useEffect(() => { if (ready) { const t = setTimeout(() => rescheduleReminders(state).catch(() => {}), 2000); return () => clearTimeout(t); } }, [ready, remKey]);
   const [tab, setTab] = useState('home');
   const [stacks, setStacks] = useState<Record<string, Route[]>>(() => Object.fromEntries(TABS.map((t) => [t.key, [{ name: t.root }]])));

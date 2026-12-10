@@ -181,10 +181,69 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
 // ---- Mains practice data
 {
   const MN = require('../src/data/mains');
+  const ALL = require('../src/data/mains_all').ALL_MAINS;
+  yes(`All mains prompts (${ALL.length}) have unique ids`, new Set(ALL.map((q: any) => q.id)).size === ALL.length && ALL.every((q: any) => q.points.length >= 4 && q.keys));
   const ids = MN.MAINS_QS.map((q: any) => q.id);
   yes(`Mains prompts (${ids.length}) unique, every paper covered, each with ≥4 points`, new Set(ids).size === ids.length && ['GS1', 'GS2', 'GS3', 'GS4', 'Essay', 'Optional'].every((p) => MN.MAINS_QS.some((q: any) => q.paper === p)) && MN.MAINS_QS.every((q: any) => q.points.length >= 4 && q.keys));
   const st = MN.MAINS_WEEKS.map((w: any) => new Date(w.start + 'T00:00:00').getTime());
   yes('Mains weeks consecutive, start after Prelims, last week contains 20 Aug', st.every((t: number, i: number) => i === 0 || t - st[i - 1] === 7 * 86400000) && st[0] > new Date('2027-05-23T00:00:00').getTime() && new Date('2027-08-20T00:00:00').getTime() - st[st.length - 1] < 7 * 86400000);
+}
+// ---- Current affairs parser + chapter linking
+{
+  const N = require('../src/news');
+  const xml = `<?xml version="1.0"?><rss><channel><title>PIB</title>
+<item><title><![CDATA[Cabinet approves new Ramsar site &amp; wetland plan]]></title><link>https://pib.gov.in/x?PRID=1</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>RBI keeps repo rate unchanged</title><link> https://example.org/2 </link></item>
+<item><title>No link item</title></item>
+<item><title>इसरो ने उपग्रह लॉन्च किया</title><link>https://pib.gov.in/x?PRID=3</link></item></channel></rss>`;
+  const it = N.parseRss(xml, 'pib-en');
+  yes(`RSS parser: CDATA, entities, missing links (${it.length})`, it.length === 3 && it[0].title === 'Cabinet approves new Ramsar site & wetland plan' && it[1].link === 'https://example.org/2');
+  const atom = '<feed><entry><title>Atom title here</title><link href="https://a.org/1"/><updated>2026-12-08</updated></entry></feed>';
+  yes('Atom entries parsed', N.parseRss(atom, 'x')[0]?.link === 'https://a.org/1');
+  yes('Headline → chapter (English + Hindi)', N.linkChapter(it[0].title)?.ch === 'gs-env-3' && N.linkChapter(it[1].title)?.ch === 'gs-eco-4' && N.linkChapter(it[2].title)?.ch === 'gs-sci-5' && N.linkChapter('Weather is pleasant') === null);
+  const { findChapter } = require('../src/data/library');
+  yes('All feeds https', N.FEEDS.every((f: any) => f.url.startsWith('https://')));
+  const src = require('fs').readFileSync(require('path').join(process.cwd(), 'src/news.ts'), 'utf8');
+  const chs = [...src.matchAll(/'(gs-[a-z]+-\d+)'\]/g)].map((m: any) => m[1]);
+  yes(`Linked chapters exist (${chs.length})`, chs.length > 15 && chs.every((c: string) => findChapter(c)));
+}
+// ---- Direct AI helpers
+{
+  const D = require('../src/direct');
+  const raw = 'Here: [{"q":"Which writ protects personal liberty?","o":["Mandamus","Habeas corpus","Certiorari","Quo warranto"],"a":1,"e":"Habeas corpus","t":"Judiciary"},{"q":"bad item","o":["a","a","b","c"],"a":0,"e":"x"}]';
+  const v = D.validateMcq(raw, 5);
+  yes('Direct MCQ validation keeps only valid items', v.length === 1 && v[0].a === 1);
+  yes('Invalid JSON → []', D.validateMcq('no json', 3).length === 0);
+  yes('MCQ prompt clamps count', D.mcqPrompt({ subject: 'Polity', topic: 'x', count: 50, level: 9, exam: 'UPSC' }).n === 10);
+  yes('Key format check', D.looksLikeKey('sk-ant-api03-abcdefghijklmnopqrstuvwxyz012345') && !D.looksLikeKey('hello'));
+}
+// ---- Fixed full-length papers + weekly progress
+{
+  const S = require('../src/study');
+  const p1 = S.paperSet('upscpre', 1), p2 = S.paperSet('upscpre', 2), p3 = S.paperSet('upscpre', 3);
+  const ids = (p: any[]) => new Set(p.map((q) => q.id));
+  const ov = (a: any[], b: any[]) => [...ids(a)].filter((x) => ids(b).has(x)).length;
+  yes(`UPSC fixed papers: 100 Q each, unique inside (overlap 1-2: ${ov(p1, p2)}, 2-3: ${ov(p2, p3)})`, [p1, p2, p3].every((p) => p.length === 100 && ids(p).size === 100) && ov(p1, p2) <= 10 && ov(p2, p3) <= 10);
+  yes('Fixed paper is deterministic', S.paperSet('upscpre', 2).map((q: any) => q.id).join() === p2.map((q: any) => q.id).join());
+  const c = S.paperSet('upsccsat', 1);
+  yes(`CSAT fixed paper (${c.length})`, c.length === 80 && c.every((q: any) => q.s === 'ga' || q.s === 'reason'));
+  const st: any = { learned: { 'gs-pol-1': 1 }, mocks: [{ at: new Date('2026-12-09T10:00:00').getTime(), exam: 'upscpre', score: 60, max: 200, correct: 0, wrong: 0, skipped: 0, minutes: 0 }] };
+  const wp = S.weeklyProgress(st, [{ n: 1, start: '2026-12-07', ch: ['gs-pol-1', 'gs-pol-2'] }, { n: 2, start: '2030-01-07', ch: [] }], new Date('2026-12-10T00:00:00').getTime());
+  yes('Weekly progress counts chapters and best mock %', wp.length === 1 && wp[0].done === 1 && wp[0].planned === 2 && wp[0].mock === 30);
+}
+// ---- Audit fixes (A1–A3, A7, A8)
+{
+  const S = require('../src/study');
+  yes('isUpsc + UPSC defaults (23 May 2027)', S.isUpsc('upscpre') && S.isUpsc('upsccsat') && !S.isUpsc('gate') && S.UPSC_DEFAULTS.examDate === '2027-05-23');
+  const MP = require('../src/data/mission2027');
+  const before = new Date('2027-01-01T00:00:00').getTime();
+  yes('Form reminders on 13/26/31 Jan, gone once form is done', MP.dueMilestones(false, before).filter((m: any) => m.form).length === 3 && MP.dueMilestones(true, before).every((m: any) => !m.form) && MP.dueMilestones(false, new Date('2027-06-01').getTime()).length === 0);
+  const fs = require('fs'), path = require('path');
+  const src = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8');
+  yes('Mock buttons never overwrite the target exam', !/examId: 'upsc/.test(src('src/screens/Mission.tsx')) && !/examId: 'upsc/.test(src('src/screens/Upsc.tsx')));
+  const { QUESTIONS } = require('../src/data/questions');
+  const st2 = QUESTIONS.filter((q: any) => q.o.includes('Both 1 and 2'));
+  yes(`Statement options keep the real-paper order (${st2.length})`, st2.length > 50 && st2.every((q: any) => q.o.join('|') === '1 only|2 only|Both 1 and 2|Neither 1 nor 2'));
 }
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';

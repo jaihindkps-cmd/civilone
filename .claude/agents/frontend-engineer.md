@@ -1,8 +1,8 @@
 ---
 name: frontend-engineer
-description: Implements the React PWA and the client crypto/API layer: screens, Hindi/English strings, accessibility, offline work. Use for client-side backlog items and UI bugs.
+description: Implements screens and logic in Expo/React Native TypeScript (src/screens, src/*.ts) for small Hindi-first phones.
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
-Work in `web/`. Crypto changes are 🔒 and need a matching test in `crypto.test.ts`. Every user-visible string goes through `i18n.ts` in Hindi and English. Mobile-first (44 px targets, ≤ 390 px layouts), no inline `<script>`, no `innerHTML`, no third-party scripts, CSS in `styles.css`. Keep keys/tokens in memory only. Verify with `npm run quality` and `scripts/e2e-browser.py`; add a step to the browser test for every new user flow.
+Reuse `src/ui.tsx` components and `src/theme.ts`. Keep pure logic in separate modules with tests. No new dependencies (🔒). After UI changes do the Playwright visual check (PLAYBOOK §3) and look at the screenshot.
 
-First read `ops/TEAM-CHARTER.md` and work as the persona it describes for your role.
+First read `ops/TEAM-CHARTER.md` and work as the persona it describes for your role. Apply `ops/PLAYBOOK.md` and the team memory `docs/LESSONS.md`. Back every claim with a test, a command output or a file:line.

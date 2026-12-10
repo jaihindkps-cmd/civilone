@@ -28,9 +28,10 @@ export function UpscHub() {
       </Card>
       <Btn kind="good" label="🎯 Mission 2027: मेरा हफ़्ते-दर-हफ़्ता plan" onPress={() => nav.push('mission')} />
       <Btn kind="ghost" label="✍️ Mains answer writing practice" onPress={() => nav.push('mainsPractice')} />
+      <Btn kind="ghost" label="📰 Current affairs (PIB + अख़बार)" onPress={() => nav.push('news')} />
       <Row>
-        <Half><Btn label="📝 Prelims mock" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock'); }} /></Half>
-        <Half><Btn kind="ghost" label="🧮 CSAT mock" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upsccsat' } })); nav.push('mock'); }} /></Half>
+        <Half><Btn label="📝 Prelims mock" onPress={() => nav.push('mock', { exam: 'upscpre' })} /></Half>
+        <Half><Btn kind="ghost" label="🧮 CSAT mock" onPress={() => nav.push('mock', { exam: 'upsccsat' })} /></Half>
         <Half><Btn kind="ghost" label="🎤 Interview practice" onPress={() => nav.push('interview')} /></Half>
       </Row>
 

@@ -7,6 +7,7 @@ import { useStore } from '../store';
 import { COURSE, COURSES, CHAPTER_COUNT, LEVELS, findChapter, Level } from '../data/library';
 import { SUBJECT } from '../data/subjects';
 import { allQuestions } from '../study';
+import { aiReady } from '../ai';
 import { firstRevision, nextRevision, recallPoints } from '../memory';
 import { AREA, C } from '../theme';
 
@@ -171,7 +172,7 @@ export function ChapterScreen() {
         <Chips options={LANGS} value={lang} onChange={setLang} />
         <Row><Half><Btn small label="📖 पूरा lecture" onPress={() => teach('lecture')} /></Half><Half><Btn small kind="ghost" label="🧮 Solved numericals" onPress={() => teach('numericals')} /></Half></Row>
         <Row><Half><Btn small kind="ghost" label="🏅 Exam में कैसे आता है" onPress={() => teach('pyq')} /></Half><Half><Btn small kind="ghost" label="⚡ 1-page revision" onPress={() => teach('revise')} /></Half></Row>
-        {!state.account.token && <Note>AI के लिए Settings में server और login चाहिए। तब तक ऊपर के नोट्स और practice उपलब्ध हैं।</Note>}
+        {!state.account.token && !aiReady(state.proxyUrl) && <Note>AI के लिए Settings → “AI key” में अपनी key डालें। तब तक ऊपर के नोट्स और practice उपलब्ध हैं।</Note>}
       </Card>
       {c.s && pool.length > 0 && (
         <Btn kind="good" label={`✍️ Practice: ${Math.min(10, pool.length)} questions (${SUBJECT[c.s].name})`} onPress={() => nav.tab('study', { name: 'quiz', params: { ids: pool.slice(0, 10).map((q) => q.id), title: ch.title } })} />

@@ -7,6 +7,14 @@ import { MORE6 } from './questions_b6';
 import { MORE7 } from './questions_b7';
 import { MORE8 } from './questions_b8';
 import { MORE9 } from './questions_b9';
+import { MORE10 } from './questions_b10';
+import { MORE11 } from './questions_b11';
+import { MORE12 } from './questions_b12';
+import { MORE13 } from './questions_b13';
+import { MORE14 } from './questions_b14';
+import { MORE15 } from './questions_b15';
+import { MORE16 } from './questions_b16';
+import { MORE17 } from './questions_b17';
 
 export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string }
 type Raw = [string, 1 | 2 | 3, string, string[], number, string];
@@ -435,7 +443,7 @@ const GS: Partial<Record<SubjectId, Raw[]>> = {
     ['Biotechnology & health', 1, 'CRISPR-Cas9 is used for:', ['Gene editing', 'Satellite imaging', 'Nuclear fusion', 'Data encryption'], 0, 'DNA को सटीक जगह काटना।'],
     ['Basic physics, chemistry, biology (NCERT)', 1, 'A light-year is a unit of:', ['Time', 'Distance', 'Speed', 'Brightness'], 1, 'Light एक साल में जितनी दूरी तय करे।'],
     ['Basic physics, chemistry, biology (NCERT)', 1, 'Scurvy is caused by deficiency of:', ['Vitamin A', 'Vitamin C', 'Vitamin D', 'Vitamin K'], 1, 'Ascorbic acid।'],
-    ['Basic physics, chemistry, biology (NCERT)', 1, 'The universal donor blood group is:', ['AB positive', 'O negative', 'A positive', 'B negative'], 1, 'AB positive universal recipient।'],
+    ['Basic physics, chemistry, biology (NCERT)', 1, 'The universal donor blood group is:', ['AB positive', 'O negative', 'A positive', 'B negative'], 1, 'O negative में A, B, Rh antigen नहीं होते, इसलिए यह universal donor है; AB positive universal recipient है।'],
   ],
 };
 
@@ -461,6 +469,22 @@ const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap((
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-s${i + 1}`, s, t, d, q, o, a, e })),
 )).concat((Object.entries(MORE9) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-r${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE10) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-q${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE11) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-p${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE12) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-o${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE13) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-n${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE14) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-m${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE15) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-l${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE17) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-k${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE16) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-j${i + 1}`, s, t, d, q, o, a, e })),
 ));
 
 // Remove repeated questions (keep the first), then spread the correct answer evenly over A–D
@@ -468,6 +492,8 @@ const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap((
 const seenQ = new Set<string>();
 const hashId = (id: string) => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; };
 export const QUESTIONS: Question[] = ALL.filter((q) => { const k = q.q.trim().toLowerCase(); if (seenQ.has(k)) return false; seenQ.add(k); return true; }).map((q) => {
+  // Statement-type option sets (1 only / 2 only / Both … / 1 and 2 only …) keep the real-paper order
+  if (q.o.some((x) => /^(1 only|1 and 2 only|1, 2 and 3|Neither 1 nor 2|Only one|Only two)/.test(x))) return q;
   const target = hashId(q.id) % 4;
   if (target === q.a) return q;
   const o = [...q.o];

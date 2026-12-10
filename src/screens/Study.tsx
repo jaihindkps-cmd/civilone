@@ -10,9 +10,10 @@ import { SUBJECT, SUBJECTS, SubjectId } from '../data/subjects';
 import { QMAP, QUESTIONS, Question } from '../data/questions';
 import { CARDS as BASE_CARDS } from '../data/flashcards';
 import { dueChapters, formulaCards } from '../memory';
+import { MissionToday } from './Mission';
 const CARDS = [...BASE_CARDS, ...(formulaCards() as typeof BASE_CARDS)];
-import { allQuestions, Attempt, buildMock, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
-import { aiMcq } from '../api';
+import { allQuestions, Attempt, buildMock, paperSet, isUpsc, UPSC_DEFAULTS, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { generateMcq } from '../ai';
 import { certificatePdf } from '../pdf';
 import { COURSE } from '../data/library';
 import { uid } from '../store';
@@ -42,7 +43,7 @@ export function StudyHome() {
       <Header title="पढ़ाई" sub="आपकी कमज़ोरी और exam के हिसाब से रोज़ का plan" />
       <Card>
         <Sub>Target exam</Sub>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set(() => ({ examId: e.id }))} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set((s0) => ({ examId: e.id, ...(isUpsc(e.id) && !s0.examDate ? UPSC_DEFAULTS : {}) }))} />)}</View>
         <Row><Half><DateField label="Exam date" value={st.examDate} onChange={(v) => set(() => ({ examDate: v }))} /></Half><Half><NumField label="पढ़ाई घंटे/दिन" value={st.hoursPerDay} onChange={(v) => set(() => ({ hoursPerDay: v }))} /></Half></Row>
       </Card>
       <Card>
@@ -56,7 +57,8 @@ export function StudyHome() {
         {st.attempts.length < 10 && <Sub style={{ color: C.warn }}>तैयारी का % कम से कम 10 सवाल हल करने के बाद दिखेगा।</Sub>}
         {!st.examDate && <Sub style={{ color: C.warn }}>Exam date डालें: plan उसी हिसाब से phase बदलेगा।</Sub>}
       </Card>
-      <Card style={{ backgroundColor: '#F4F7FF' }}>
+      {isUpsc(st.examId) ? <MissionToday /> : null}
+      <Card style={{ backgroundColor: '#F4F7FF', display: isUpsc(st.examId) ? 'none' : 'flex' }}>
         <H>आज का plan</H>
         {todayPlan?.off ? <Sub>आज छुट्टी: सिर्फ़ revision due cards करें।</Sub> : todayPlan?.blocks.map((b) => (
           <Pressable key={b.s} onPress={() => nav.push('quiz', { ids: practiceSet(st, b.s, 10).map((q) => q.id), title: SUBJECT[b.s].name })}>
@@ -75,6 +77,7 @@ export function StudyHome() {
       <View style={{ height: 10 }} />
       {['upscpre', 'upsccsat', 'upsccse', 'ifos'].includes(st.examId) && <Item icon="🇮🇳" title="IAS / UPSC Hub" sub="GS notes, books, 12-month plan, essay/ethics तरीका, interview practice" onPress={() => nav.push('upsc')} />}
       <Item icon="📚" title="Civil Library: B.Tech से PhD, MBA, IAS तक" sub={`${CHAPTER_COUNT} chapters · नोट्स, formulas, AI lecture (हिंदी/English)`} onPress={() => nav.push('library')} />
+      <Item icon="📰" title="Current affairs: PIB + अख़बार" sub="हर ख़बर अपने Prelims chapter से जुड़ी · save करके revision" onPress={() => nav.push('news')} />
       <Item icon="🎯" title="Mission 2027: UPSC IAS/IPS plan" sub="23 May Prelims तक हफ़्ते-दर-हफ़्ता · office के दिन 1.5 घंटे + weekend" onPress={() => nav.push('mission')} />
       <Item icon="🧠" title="याद रखने का पक्का तरीका" sub="समझो → बिना देखे याद करो → सही अंतराल पर दोहराओ → लगाओ · tricks" onPress={() => nav.push('method')} />
       <Item icon="❌" title="मेरी गलतियों की कॉपी" sub="गलत सवाल तब तक लौटते हैं जब तक सही न हों" onPress={() => nav.push('mistakes')} />
@@ -197,11 +200,13 @@ export function QuizScreen() {
 export function MockScreen() {
   const nav = useNav();
   const { st, set } = useStudy();
-  const exam = EXAM[st.examId] ?? EXAM.gate;
+  // Exam can be chosen per mock (Mission/IAS Hub) without changing the saved target exam
+  const exam = EXAM[nav.route.params?.exam ?? st.examId] ?? EXAM.gate;
   const [qs, setQs] = useState<Question[] | null>(null);
   const [ans, setAns] = useState<Record<string, number>>({});
   const [i, setI] = useState(0);
-  const [full, setFull] = useState(false);
+  const paperNo: number | undefined = nav.route.params?.paper;
+  const [full, setFull] = useState(!!paperNo || !!nav.route.params?.full);
   const [pal, setPal] = useState(false);
   const minutes = full && exam.full ? exam.full.minutes : exam.mock.minutes;
   const total = full && exam.full ? exam.full.questions : exam.mock.questions;
@@ -232,12 +237,13 @@ export function MockScreen() {
   if (!qs) {
     return (
       <View>
-        <Header title={`Mock: ${exam.short}`} onBack={nav.pop} />
+        <Header title={paperNo ? `${exam.short}: Paper ${paperNo}` : `Mock: ${exam.short}`} onBack={nav.pop} />
         <Card>
           {exam.full && <Chips options={['Mini mock', 'Full-length (असली pattern)']} value={full ? 'Full-length (असली pattern)' : 'Mini mock'} onChange={(v) => setFull(v !== 'Mini mock')} />}
           <Result rows={[['Questions', String(total)], ['Time', `${minutes} min`], ['Marking', `+${Number.isInteger(exam.mock.marks) ? exam.mock.marks : f(exam.mock.marks, 1)} / −${f(exam.mock.negative, 2)}`]]} />
           <Note>{full ? 'असली exam जितने सवाल और समय। एक ही बैठक में दें, बीच में न रुकें।' : 'Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।'}</Note>
-          <Btn label="शुरू करें" onPress={() => { const m = buildMock(st, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
+          {paperNo ? <Note>📄 Fixed Paper {paperNo}: हर बार यही सवाल आते हैं, ताकि दोबारा देकर अपनी प्रगति नाप सकें।</Note> : null}
+          <Btn label="शुरू करें" onPress={() => { const m = paperNo ? paperSet(exam.id, paperNo, total) : buildMock({ ...st, examId: exam.id }, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
         </Card>
         {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${ymd(new Date(m.at))} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
       </View>
@@ -457,14 +463,13 @@ export function AiGenScreen() {
   const [msg, setMsg] = useState('');
   const [newIds, setNewIds] = useState<string[]>([]);
   const gen = async () => {
-    if (!state.account.token) { setMsg('पहले Settings में login करें'); return; }
     setBusy(true); setMsg('');
     try {
-      const r = await aiMcq(state.proxyUrl, state.account.token, { subject: subj.name, topic, count: Number(count), level: ['Easy', 'Medium', 'Hard'].indexOf(level) + 1, exam: exam.name });
+      const r = await generateMcq(state.proxyUrl, state.account.token, { subject: subj.name, topic, count: Number(count), level: ['Easy', 'Medium', 'Hard'].indexOf(level) + 1, exam: exam.name });
       const items: Question[] = r.items.map((x) => ({ id: `ai-${uid()}`, s: sid, t: topic, d: (['Easy', 'Medium', 'Hard'].indexOf(level) + 1) as 1 | 2 | 3, q: x.q, o: x.o, a: x.a, e: x.e }));
       set((s) => ({ custom: [...(s.custom ?? []), ...items].slice(-1500) }));
       setNewIds(items.map((x) => x.id));
-      setMsg(`✅ ${items.length} नए questions जुड़े · आज ${r.left} AI requests बाकी`);
+      setMsg(`✅ ${items.length} नए questions जुड़े${r.left !== undefined ? ` · आज ${r.left} AI requests बाकी` : ''}`);
     } catch (e) { setMsg(`⚠ ${(e as Error).message}`); }
     setBusy(false);
   };

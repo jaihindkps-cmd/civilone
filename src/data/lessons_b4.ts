@@ -195,7 +195,7 @@ export const L4: Record<string, string> = {
     'Sewage 1 m³/s BOD 100, नदी 9 m³/s BOD 2 → mix BOD = (100 + 18)/10 = 11.8 mg/L।',
     'Mixing और DO sag: GATE/ESE।'),
 
-  'env2-7': L('Solid waste management: collection, transport, processing, disposal (SWM Rules 2016)।',
+  'env2-7': L('Solid waste management: collection, transport, processing, disposal (SWM Rules 2026, 1 Apr 2026 से; source पर four-stream segregation: wet, dry, sanitary, special care)।',
     ['Composition: organic (भारत में ~50%), recyclables, inert',
      'Composting, vermicomposting, anaerobic digestion, incineration, RDF',
      'Sanitary landfill: liner, leachate collection, gas venting',

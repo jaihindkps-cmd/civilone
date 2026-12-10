@@ -60,7 +60,7 @@ Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v ci
 ## v3.5 — Every chapter readable offline, exam analysis
 - **All 348 Library chapters have offline lessons** (B.Tech/Diploma core, M.Tech specializations, PhD, MBA, IAS optional & GS roadmap, ESE GS, IS/IRC codes, site handbook): concept, key points, worked example, exam angle.
 - **Exam analysis screen** (Study → 🎯): subject weightage for GATE/ESE/SSC JE/State exams, your priority list (weight × weakness), ~120 most-repeated concepts with ★ frequency, direct links to lessons and practice, one-attempt method.
-- **1,506 MCQs** (original exam-style questions, de-duplicated, answer positions balanced), every question mapped to a syllabus topic for weakness analytics.
+- **1,865 MCQs** (original exam-style questions, de-duplicated, answer positions balanced), every question mapped to a syllabus topic for weakness analytics.
 - **Full-length mocks**: GATE 65Q/180min, ESE, SSC JE, RRB JE, State AE/JE, UPSC Pre and PSU patterns, with subject-wise result analysis.
 
 ## v3.6 — याद रखने का पक्का system (Memory system)
@@ -82,3 +82,7 @@ Docker: `docker build -t civilone-server server && docker run -p 8787:8787 -v ci
 - **13-week Mains plan** from 24 May to 19 August 2027.
 - **The morning reminder** now names that day's Mission 2027 chapter.
 - **Question bank:** 1,506 questions.
+
+## v3.8 — AI without a server + current affairs
+- **Your own AI key (Settings → AI key):** the AI tutor, answer review, document generator, MCQ generator and "AI से और गहराई से पढ़ें" (Hinglish/हिंदी/English) now work without deploying a server. The key is kept in a separate file on the phone only. It is not included in app state, backup or sync. Calls go to the Claude API, model `claude-sonnet-5-5`.
+- **Current affairs:** PIB (Hindi and English) and The Hindu (National, Editorial, Environment) RSS feeds are fetched on the phone. Each headline is linked to its Prelims chapter by keyword, in English and Hindi. A "सिर्फ़ Prelims वाली" filter is available. Headlines can be saved to **मेरे CA notes** with your own point, for revision from February to May.

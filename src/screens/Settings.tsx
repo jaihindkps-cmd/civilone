@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Switch, Text, View } from 'react-native';
 import { Btn, Card, Chips, confirm, Field, H, Half, Header, Note, Result, Row, Sub } from '../ui';
 import { useNav } from '../nav';
@@ -6,6 +6,8 @@ import { useStore } from '../store';
 import * as API from '../api';
 import { exportBackup, importBackup, rescheduleReminders } from '../device';
 import { C } from '../theme';
+import { keySync, loadKey, saveKey } from '../keystore';
+import { claudeDirect, looksLikeKey } from '../direct';
 
 export default function Settings() {
   const nav = useNav();
@@ -48,8 +50,10 @@ export default function Settings() {
         <Btn small kind="ghost" label="Welcome screens फिर से देखें" onPress={() => update((s) => ({ ...s, profile: { ...s.profile, onboarded: false } }), { silent: true })} />
       </Card>
 
+      <AiKeyCard />
+
       <Card>
-        <H>☁️ Server</H>
+        <H>☁️ Server (वैकल्पिक)</H>
         <Field label="Server URL" value={state.proxyUrl} onChange={(v) => update((s) => ({ ...s, proxyUrl: v.trim() }), { silent: true })} placeholder="https://civilone-server.onrender.com" />
         <Btn small kind="ghost" label={busy === 'health' ? 'जाँच रहा हूँ…' : 'Connection जाँचें'} onPress={() => run('health', async () => { const h = await API.health(state.proxyUrl); setMsg(`✅ Server v${h.version} चालू · AI ${h.ai ? 'उपलब्ध' : 'set नहीं'}`); })} />
         <Note>अपना server: repo के server/ folder को Render/Railway/VPS पर deploy करें (README देखें)।</Note>
@@ -110,5 +114,35 @@ export default function Settings() {
         <Note>CivilOne v3 · Calculations preliminary हैं: final design licensed engineer और current IS/IRC codes से।</Note>
       </Card>
     </View>
+  );
+}
+
+/** Direct AI: user's own Claude API key, stored only on this phone. */
+function AiKeyCard() {
+  const [saved, setSaved] = useState(keySync());
+  const [val, setVal] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { loadKey().then(setSaved); }, []);
+  const mask = saved ? `${saved.slice(0, 10)}…${saved.slice(-4)}` : '';
+  return (
+    <Card>
+      <H>🤖 AI key (बिना server के AI)</H>
+      <Sub style={{ marginBottom: 8 }}>अपनी Claude API key डालें, तो AI tutor, answer review, documents और MCQ generator सीधे चलेंगे। Key सिर्फ़ इसी फ़ोन में रहती है: backup, sync या किसी server पर नहीं जाती। ख़र्च आपके Anthropic account से कटेगा।</Sub>
+      {saved ? <Note>✅ Key saved: {mask}</Note> : null}
+      <Field label={saved ? 'नई key (बदलने के लिए)' : 'API key'} value={val} onChange={setVal} placeholder="sk-ant-…" secure />
+      <Row>
+        <Half><Btn small label={busy ? 'जाँच रहा हूँ…' : 'Save + जाँचें'} disabled={busy || !val.trim()} onPress={async () => {
+          if (!looksLikeKey(val)) { setMsg('⚠ यह Claude API key जैसी नहीं दिखती (sk-ant- से शुरू होती है)'); return; }
+          setBusy(true); setMsg('');
+          try { await claudeDirect(val, 'Reply with OK only.', [{ role: 'user', content: 'ping' }], 5); await saveKey(val); setSaved(val.trim()); setVal(''); setMsg('✅ Key काम कर रही है और save हो गई'); }
+          catch (e) { setMsg(`⚠ ${(e as Error).message}`); }
+          setBusy(false);
+        }} /></Half>
+        <Half><Btn small kind="ghost" label="Key हटाएँ" disabled={!saved} onPress={async () => { await saveKey(''); setSaved(''); setMsg('Key हटा दी गई'); }} /></Half>
+      </Row>
+      {!!msg && <Sub style={{ marginTop: 6 }}>{msg}</Sub>}
+      <Note>Key कहाँ से: console.anthropic.com → API Keys → Create key। Server URL भरा हो तो AI server से चलेगा, नहीं तो इस key से।</Note>
+    </Card>
   );
 }
