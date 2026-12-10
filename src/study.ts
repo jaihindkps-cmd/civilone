@@ -3,6 +3,7 @@ import { ymd, parseYmd } from './eng/core';
 import { EXAM, Exam } from './data/exams';
 import { QUESTIONS, Question } from './data/questions';
 import { SubjectId, SUBJECT } from './data/subjects';
+import { CHAPTER_TOPICS } from './data/chapter_topics';
 
 export interface Attempt { qid: string; s: SubjectId; t: string; ok: boolean; ms: number; at: number }
 export interface SrsItem { ef: number; n: number; iv: number; due: number }   // ease, reps, interval days, due ts
@@ -216,4 +217,45 @@ export function streak(studied: Record<string, number>): number {
     if ((studied[d] ?? 0) > 0) k++; else if (i > 0) break;
   }
   return k;
+}
+
+/** Stable 32-bit string hash (FNV-1a): the seed for deterministic, week/chapter-specific ordering. */
+export function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+/** Questions whose subject+topic belong to the given chapters (empty if none of them is mapped in CHAPTER_TOPICS). */
+export function topicQuestions(st: StudyState, chapterIds: string[]): Question[] {
+  const keys = new Set<string>();
+  chapterIds.forEach((id) => { const m = CHAPTER_TOPICS[id]; if (m) m.t.forEach((t) => keys.add(`${m.s}|${t}`)); });
+  return keys.size ? allQuestions(st).filter((q) => keys.has(`${q.s}|${q.t}`)) : [];
+}
+
+/** Unattempted or last-answered-wrong first, then by a seeded hash: same seed + same history = same set. */
+function seededPick(st: StudyState, pool: Question[], seed: string, n: number): Question[] {
+  const last = new Map<string, boolean>();
+  (st.attempts ?? []).forEach((a) => last.set(a.qid, a.ok));
+  const rank = (q: Question) => (last.get(q.id) === true ? 1 : 0);
+  return [...pool].sort((a, b) => rank(a) - rank(b) || hashStr(`${seed}|${a.id}`) - hashStr(`${seed}|${b.id}`)).slice(0, n);
+}
+
+/**
+ * Mission 2027 weekly test: only questions whose topics map to that week's chapters, a different set each week
+ * (week number is the seed). Falls back to the whole subject(s) of the week's chapters when fewer than `min` match.
+ */
+export function weeklyTest(st: StudyState, week: { n: number; ch: string[] }, subjectOf: (chId: string) => SubjectId | undefined, n = 20, min = 20): Question[] {
+  let pool = topicQuestions(st, week.ch);
+  if (pool.length < min) {
+    const subj = new Set(week.ch.map(subjectOf).filter(Boolean));
+    pool = allQuestions(st).filter((q) => subj.has(q.s));
+  }
+  return seededPick(st, pool, `week${week.n}`, n);
+}
+
+/** Chapter "Practice": the chapter's own topics (seeded by chapter id); null when the chapter has no mapping or < min questions. */
+export function chapterPractice(st: StudyState, chId: string, n = 10, min = 3): Question[] | null {
+  const pool = topicQuestions(st, [chId]);
+  return pool.length >= min ? seededPick(st, pool, chId, n) : null;
 }

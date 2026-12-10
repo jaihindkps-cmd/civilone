@@ -9,7 +9,7 @@ import { useStore } from '../store';
 import { findChapter } from '../data/library';
 import { DATES, PHASES, PLAN_CHAPTERS, STRATEGY, TREND, WEEKDAY, WEEKEND, WEEKS, daysTo, weekIndex } from '../data/mission2027';
 import { dueChapters, firstRevision } from '../memory';
-import { allQuestions, weeklyProgress } from '../study';
+import { weeklyProgress, weeklyTest } from '../study';
 import { AREA, C } from '../theme';
 
 const MON = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
@@ -35,10 +35,7 @@ export function MissionScreen() {
     if (l[id]) { delete l[id]; delete rv[id]; } else { l[id] = Date.now(); rv[id] = firstRevision(); }
     return { ...s, study: { ...s.study, learned: l, chrev: rv } };
   });
-  const weekQs = (w: typeof week) => {
-    const subj = new Set(w.ch.map((id) => findChapter(id)?.course.s).filter(Boolean));
-    return allQuestions(st).filter((q) => subj.has(q.s)).slice(0, 20).map((q) => q.id);
-  };
+  const weekQs = (w: typeof week) => weeklyTest(st, w, (id) => findChapter(id)?.course.s).map((q) => q.id);
 
   return (
     <View>

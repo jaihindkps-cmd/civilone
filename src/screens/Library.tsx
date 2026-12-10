@@ -6,7 +6,7 @@ import { useNav } from '../nav';
 import { useStore } from '../store';
 import { COURSE, COURSES, CHAPTER_COUNT, LEVELS, findChapter, Level } from '../data/library';
 import { SUBJECT } from '../data/subjects';
-import { allQuestions } from '../study';
+import { allQuestions, chapterPractice } from '../study';
 import { aiReady } from '../ai';
 import { firstRevision, nextRevision, recallPoints } from '../memory';
 import { AREA, C } from '../theme';
@@ -129,7 +129,8 @@ export function ChapterScreen() {
   const prev = c.chapters[idx - 1], next = c.chapters[idx + 1];
   const words = ch.title.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3);
   const related = allQuestions(state.study).filter((q) => q.s === c.s && words.some((w) => `${q.t} ${q.q}`.toLowerCase().includes(w)));
-  const pool = related.length >= 3 ? related : allQuestions(state.study).filter((q) => q.s === c.s);
+  const topicPool = chapterPractice(state.study, ch.id);   // GS chapters: only this chapter's topics (A5)
+  const pool = topicPool ?? (related.length >= 3 ? related : allQuestions(state.study).filter((q) => q.s === c.s));
   const teach = (mode: 'lecture' | 'numericals' | 'pyq' | 'revise') => {
     const base = `Course: ${c.name} (${LEVELS.find((l) => l.id === c.level)?.name}). Chapter: "${ch.title}". Scope: ${ch.note}. Key formulas: ${ch.formulas.join('; ') || '—'}.`;
     const ask = {
@@ -175,7 +176,7 @@ export function ChapterScreen() {
         {!state.account.token && !aiReady(state.proxyUrl) && <Note>AI के लिए Settings → “AI key” में अपनी key डालें। तब तक ऊपर के नोट्स और practice उपलब्ध हैं।</Note>}
       </Card>
       {c.s && pool.length > 0 && (
-        <Btn kind="good" label={`✍️ Practice: ${Math.min(10, pool.length)} questions (${SUBJECT[c.s].name})`} onPress={() => nav.tab('study', { name: 'quiz', params: { ids: pool.slice(0, 10).map((q) => q.id), title: ch.title } })} />
+        <Btn kind="good" label={`✍️ Practice: ${Math.min(10, pool.length)} questions (${topicPool ? 'इसी chapter के topics' : SUBJECT[c.s].name})`} onPress={() => nav.tab('study', { name: 'quiz', params: { ids: pool.slice(0, 10).map((q) => q.id), title: ch.title } })} />
       )}
       <Card style={{ backgroundColor: '#F4F7FF' }}>
         <T style={{ marginTop: 0 }}>🧠 याद पक्का करो</T>
