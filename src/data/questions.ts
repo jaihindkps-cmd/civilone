@@ -7,6 +7,12 @@ import { MORE6 } from './questions_b6';
 import { MORE7 } from './questions_b7';
 import { MORE8 } from './questions_b8';
 import { MORE9 } from './questions_b9';
+import { MORE10 } from './questions_b10';
+import { MORE11 } from './questions_b11';
+import { MORE12 } from './questions_b12';
+import { MORE13 } from './questions_b13';
+import { MORE14 } from './questions_b14';
+import { MORE15 } from './questions_b15';
 
 export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string }
 type Raw = [string, 1 | 2 | 3, string, string[], number, string];
@@ -461,6 +467,18 @@ const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap((
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-s${i + 1}`, s, t, d, q, o, a, e })),
 )).concat((Object.entries(MORE9) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-r${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE10) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-q${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE11) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-p${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE12) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-o${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE13) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-n${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE14) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-m${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE15) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-l${i + 1}`, s, t, d, q, o, a, e })),
 ));
 
 // Remove repeated questions (keep the first), then spread the correct answer evenly over A–D
