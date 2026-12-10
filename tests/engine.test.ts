@@ -181,6 +181,8 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
 // ---- Mains practice data
 {
   const MN = require('../src/data/mains');
+  const ALL = require('../src/data/mains_all').ALL_MAINS;
+  yes(`All mains prompts (${ALL.length}) have unique ids`, new Set(ALL.map((q: any) => q.id)).size === ALL.length && ALL.every((q: any) => q.points.length >= 4 && q.keys));
   const ids = MN.MAINS_QS.map((q: any) => q.id);
   yes(`Mains prompts (${ids.length}) unique, every paper covered, each with ≥4 points`, new Set(ids).size === ids.length && ['GS1', 'GS2', 'GS3', 'GS4', 'Essay', 'Optional'].every((p) => MN.MAINS_QS.some((q: any) => q.paper === p)) && MN.MAINS_QS.every((q: any) => q.points.length >= 4 && q.keys));
   const st = MN.MAINS_WEEKS.map((w: any) => new Date(w.start + 'T00:00:00').getTime());
@@ -214,6 +216,20 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   yes('Invalid JSON → []', D.validateMcq('no json', 3).length === 0);
   yes('MCQ prompt clamps count', D.mcqPrompt({ subject: 'Polity', topic: 'x', count: 50, level: 9, exam: 'UPSC' }).n === 10);
   yes('Key format check', D.looksLikeKey('sk-ant-api03-abcdefghijklmnopqrstuvwxyz012345') && !D.looksLikeKey('hello'));
+}
+// ---- Fixed full-length papers + weekly progress
+{
+  const S = require('../src/study');
+  const p1 = S.paperSet('upscpre', 1), p2 = S.paperSet('upscpre', 2), p3 = S.paperSet('upscpre', 3);
+  const ids = (p: any[]) => new Set(p.map((q) => q.id));
+  const ov = (a: any[], b: any[]) => [...ids(a)].filter((x) => ids(b).has(x)).length;
+  yes(`UPSC fixed papers: 100 Q each, unique inside (overlap 1-2: ${ov(p1, p2)}, 2-3: ${ov(p2, p3)})`, [p1, p2, p3].every((p) => p.length === 100 && ids(p).size === 100) && ov(p1, p2) <= 10 && ov(p2, p3) <= 10);
+  yes('Fixed paper is deterministic', S.paperSet('upscpre', 2).map((q: any) => q.id).join() === p2.map((q: any) => q.id).join());
+  const c = S.paperSet('upsccsat', 1);
+  yes(`CSAT fixed paper (${c.length})`, c.length === 80 && c.every((q: any) => q.s === 'ga' || q.s === 'reason'));
+  const st: any = { learned: { 'gs-pol-1': 1 }, mocks: [{ at: new Date('2026-12-09T10:00:00').getTime(), exam: 'upscpre', score: 60, max: 200, correct: 0, wrong: 0, skipped: 0, minutes: 0 }] };
+  const wp = S.weeklyProgress(st, [{ n: 1, start: '2026-12-07', ch: ['gs-pol-1', 'gs-pol-2'] }, { n: 2, start: '2030-01-07', ch: [] }], new Date('2026-12-10T00:00:00').getTime());
+  yes('Weekly progress counts chapters and best mock %', wp.length === 1 && wp[0].done === 1 && wp[0].planned === 2 && wp[0].mock === 30);
 }
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';

@@ -211,7 +211,7 @@ const RAW: RawCourse[] = [
     'Secondary treatment ~ Activated sludge (F/M, SRT, SVI), trickling filter, UASB, SBR, MBBR, oxidation ponds ~ F/M = QS0/(VX) ~ SVI high = bulking',
     'Sludge treatment & disposal ~ Thickening, digestion (anaerobic), drying beds, biogas ~ Digester solids retention ~ Methane ~60–65%',
     'Stream sanitation ~ Self-purification, DO sag (Streeter-Phelps) ~ Dc = (kd L0/kr) 10^(−kd tc) ~ Critical point downstream',
-    'Solid waste management ~ Generation, collection, processing (compost, RDF, WtE), sanitary landfill, SWM Rules 2016 ~ Leachate & gas control ~ Segregation at source',
+    'Solid waste management ~ Generation, collection, processing (compost, RDF, WtE), sanitary landfill, SWM Rules 2026 (four-stream segregation) ~ Leachate & gas control ~ Segregation at source',
     'Air & noise pollution ~ Pollutants, AQI, plume behaviour, control devices (ESP, scrubbers), noise levels ~ AQI sub-index linear interpolation ~ dB(A) logarithmic',
     'EIA & environmental law ~ EIA process, EMP, Environment Protection Act, Water/Air Acts ~ Screening → scoping → assessment → public hearing ~ Infra projects पर ज़रूरी',
   ] },

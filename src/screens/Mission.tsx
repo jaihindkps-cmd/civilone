@@ -1,14 +1,15 @@
 /* Mission 2027: personalised UPSC CSE 2027 plan (weekday 1.5 h + full weekends), Prelims → Mains → Interview. */
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { MAINS_QS, MAINS_WEEKS, PAPER_INFO, MainsQ } from '../data/mains';
+import { MAINS_WEEKS, PAPER_INFO, MainsQ } from '../data/mains';
+import { ALL_MAINS as MAINS_QS } from '../data/mains_all';
 import { Bar, Btn, Card, Chips, Header, Item, Note, Row, Half, Section, Stat, Sub, T, Tip } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { findChapter } from '../data/library';
 import { DATES, PHASES, PLAN_CHAPTERS, STRATEGY, TREND, WEEKDAY, WEEKEND, WEEKS, daysTo, weekIndex } from '../data/mission2027';
 import { dueChapters, firstRevision } from '../memory';
-import { allQuestions } from '../study';
+import { allQuestions, weeklyProgress } from '../study';
 import { AREA, C } from '../theme';
 
 const MON = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
@@ -87,9 +88,34 @@ export function MissionScreen() {
         })}
         {week.extra.length > 0 && <><T>📌 इस हफ़्ते और</T>{week.extra.map((e) => <Sub key={e} style={{ color: C.ink, marginBottom: 3 }}>• {e}</Sub>)}</>}
         {week.ch.length > 0 && <Btn small label="✍️ इस हफ़्ते का test (20 सवाल)" onPress={() => nav.push('quiz', { ids: weekQs(week), title: `हफ़्ता ${week.n} test` })} />}
+        {week.phase !== 'A' && <Row>{[1, 2, 3].map((n) => <Half key={n}><Btn small kind="ghost" label={`📄 Paper ${n}`} onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock', { paper: n }); }} /></Half>)}</Row>}
         {week.phase !== 'A' && <Btn small kind="ghost" label="📝 GS Prelims mock (full: 100 सवाल, 2 घंटे)" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock'); }} />}
         {week.n >= 5 && <Btn small kind="ghost" label="🧮 CSAT mock (qualifying 66.67/200)" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upsccsat' } })); nav.push('mock'); }} />}
+        {week.phase !== 'A' && <Row>{[1, 2, 3].map((n) => <Half key={n}><Btn small kind="ghost" label={`🧮 CSAT ${n}`} onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upsccsat' } })); nav.push('mock', { paper: n }); }} /></Half>)}</Row>}
       </Card>
+
+      {(() => {
+        const wp = weeklyProgress(st, WEEKS);
+        if (!wp.length) return null;
+        return (
+          <>
+            <Section>हफ़्ते-दर-हफ़्ता प्रगति</Section>
+            <Card>
+              {wp.map((w) => (
+                <View key={w.n} style={{ marginBottom: 8 }}>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 13 }}>हफ़्ता {w.n}</Text>
+                    <Sub>{w.planned ? `${w.done}/${w.planned} chapters` : 'revision/tests'}{w.mock !== null ? ` · mock ${w.mock}%` : ''}</Sub>
+                  </Row>
+                  {w.planned > 0 && <Bar pct={(w.done / w.planned) * 100} color={w.done >= w.planned ? C.good : AREA.study.color} h={6} />}
+                  {w.mock !== null && <Bar pct={w.mock} color={w.mock >= 50 ? C.good : C.warn} h={4} />}
+                </View>
+              ))}
+              <Sub>ऊपर की पट्टी: chapters पूरे; नीचे की: उस हफ़्ते का सबसे अच्छा UPSC mock (%)। Mocks में 50%+ (100 में से ~105 अंक) का लक्ष्य।</Sub>
+            </Card>
+          </>
+        );
+      })()}
 
       <Section>रोज़ का ढाँचा</Section>
       <Card>
@@ -183,7 +209,7 @@ export function MainsPracticeScreen() {
                 <Sub style={{ marginTop: 4 }}>आपने {got}/{q.points.length} points लिखे। {got >= q.points.length - 1 ? 'बहुत अच्छा!' : 'छूटे points को एक बार फिर से लिखें। यही आदत marks बढ़ाती है।'}</Sub>
                 <Row>
                   <Half><Btn small kind="good" label={done[q.id] ? '✓ Done' : '✓ Done मार्क करें'} onPress={() => mark(q.id)} /></Half>
-                  <Half><Btn small kind="ghost" label="🤖 AI से जाँच" onPress={() => nav.tab('ai')} /></Half>
+                  <Half><Btn small kind="ghost" label="🤖 AI से जाँच" onPress={() => nav.tab('ai', { name: 'tutor', params: { mode: 'answer', q: q.q, marks: String(q.marks), points: q.points } })} /></Half>
                 </Row>
               </>
             )}

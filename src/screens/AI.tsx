@@ -70,7 +70,8 @@ export function Tutor() {
   const answerMode = nav.route.params?.mode === 'answer';
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState<string>(nav.route.params?.seed ?? '');
-  const [q, setQ] = useState(''); const [marks, setMarks] = useState('15');
+  const [q, setQ] = useState<string>(nav.route.params?.q ?? ''); const [marks, setMarks] = useState<string>(nav.route.params?.marks ?? '15');
+  const pts: string[] = nav.route.params?.points ?? [];
   const [busy, setBusy] = useState(false);
   const autoDone = React.useRef(false);
   React.useEffect(() => { if (nav.route.params?.auto && nav.route.params?.seed && !autoDone.current) { autoDone.current = true; send(nav.route.params.seed); } }, []);
@@ -90,7 +91,8 @@ export function Tutor() {
           <Field label="Question" value={q} onChange={setQ} multiline />
           <Field label="Max marks" value={marks} onChange={setMarks} kb="numeric" />
           <Field label="आपका उत्तर" value={input} onChange={setInput} multiline />
-          <Btn label="Evaluate" onPress={() => send(`Evaluate my answer.\nQuestion (${marks} marks): ${q}\n\nMy answer:\n${input}`)} />
+          {pts.length > 0 && <Note>AI इन points से भी मिलाएगा: {pts.length} structure points</Note>}
+          <Btn label="Evaluate" disabled={!input.trim()} onPress={() => send(`Evaluate my answer.\nQuestion (${marks} marks): ${q}\n${pts.length ? `\nA good answer should cover:\n- ${pts.join('\n- ')}\n` : ''}\nMy answer:\n${input}\n\nGive marks out of ${marks}, what I did well, missing points (from the list above too), and a model outline. Reply in simple Hinglish.`)} />
         </Card>
       )}
       {!answerMode && msgs.length === 0 && (

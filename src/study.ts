@@ -146,6 +146,39 @@ export function buildMock(st: StudyState, count?: number): Question[] {
   while (pool.length < n && extra.length) pool.push(extra.pop()!);
   return shuffle(pool).slice(0, n);
 }
+/**
+ * Fixed full-length paper N (1-based) for an exam: deterministic, same for every attempt, follows exam weights,
+ * and different papers use different questions per subject while the bank allows (slices of a stable hash order).
+ */
+export function paperSet(examId: string, paperNo: number, n?: number): Question[] {
+  const exam = EXAM[examId] ?? EXAM.gate;
+  const total = n ?? exam.full?.questions ?? exam.mock.questions;
+  const h = (id: string) => { let x = 2166136261; for (let i = 0; i < id.length; i++) x = Math.imul(x ^ id.charCodeAt(i), 16777619) >>> 0; return x; };
+  const subs = Object.entries(exam.weights);
+  const wsum = subs.reduce((a, [, w]) => a + (w as number), 0) || 1;
+  const out: Question[] = [];
+  const used = new Set<string>();
+  subs.forEach(([s, w]) => {
+    const k = Math.round((total * (w as number)) / wsum);
+    const list = QUESTIONS.filter((q) => q.s === s).sort((a, b) => h(a.id) - h(b.id));
+    if (!list.length) return;
+    const start = ((paperNo - 1) * k) % list.length;
+    for (let j = 0; j < k && j < list.length; j++) { const q = list[(start + j) % list.length]; if (!used.has(q.id)) { used.add(q.id); out.push(q); } }
+  });
+  const extra = QUESTIONS.filter((q) => exam.weights[q.s] !== undefined && !used.has(q.id)).sort((a, b) => h(a.id + paperNo) - h(b.id + paperNo));
+  while (out.length < total && extra.length) out.push(extra.shift()!);
+  return out.slice(0, total).sort((a, b) => h(a.id + 'o' + paperNo) - h(b.id + 'o' + paperNo));
+}
+
+/** Mission progress per week: chapters done vs planned, and best UPSC mock % in that week. */
+export function weeklyProgress(st: StudyState, weeks: { n: number; start: string; ch: string[] }[], now = Date.now()) {
+  return weeks.filter((w) => new Date(`${w.start}T00:00:00`).getTime() <= now).map((w) => {
+    const s = new Date(`${w.start}T00:00:00`).getTime(), e = s + 7 * DAY;
+    const ms = (st.mocks ?? []).filter((m) => m.exam.startsWith('upsc') && m.at >= s && m.at < e && m.max > 0);
+    return { n: w.n, planned: w.ch.length, done: w.ch.filter((id) => st.learned?.[id]).length, mock: ms.length ? Math.max(...ms.map((m) => Math.round((m.score / m.max) * 100))) : null };
+  });
+}
+
 export function scoreMock(exam: Exam, qs: Question[], answers: Record<string, number>) {
   let correct = 0, wrong = 0;
   qs.forEach((q) => { const a = answers[q.id]; if (a === undefined) return; if (a === q.a) correct++; else wrong++; });

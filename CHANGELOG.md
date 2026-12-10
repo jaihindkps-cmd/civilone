@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased (develop)
+- CSAT: +70 सवाल (30 reading comprehension + 40 maths/reasoning), Mission में CSAT के 3 fixed papers।
+- GS Prelims के 3 fixed full papers (100 सवाल; दोबारा देकर प्रगति नापें)।
+- Mains: +52 नए prompts (कुल 79), “AI से जाँच” अब सवाल और structure points पहले से भरकर खोलता है।
+- Mission 2027: हफ़्ते-दर-हफ़्ता प्रगति chart (chapters + mock %)।
+- सुधार: SWM Rules 2026, BNSS 2023 के हिसाब से content अपडेट।
 - Team setup: autonomous team, quality gate `tools/team/check.sh`, backlog.
 - +290 नए UPSC Prelims सवाल (Polity, Economy, Environment, Geography, Science-Tech, History): हर सवाल अलग fact-checker ने जाँचा; 2026 के नए base year (GDP, IIP, WPI, ICI) के हिसाब से सुधार।
 
