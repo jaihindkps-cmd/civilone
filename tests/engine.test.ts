@@ -250,5 +250,17 @@ import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');
 yes('parseYmd local midnight', new Date(parseYmd('2026-03-10')).getHours() === 0 && Number.isNaN(parseYmd('2026-02-31')));
 
+// ---- A8: GS explanations must give a reason (not a bare answer)
+{
+  const { QUESTIONS } = require('../src/data/questions');
+  const UPSC = ['polity', 'history', 'geog', 'economy', 'envgs', 'scitech', 'gk', 'eseGs'];
+  const shortAll = QUESTIONS.filter((q: any) => q.e.length < 25);
+  const shortUpsc = shortAll.filter((q: any) => UPSC.includes(q.s));
+  console.log(`Short explanations (<25 chars): UPSC subjects ${shortUpsc.length}, all subjects ${shortAll.length}`);
+  yes('No UPSC GS explanation is under 25 chars', shortUpsc.length === 0);
+  const longUpsc = QUESTIONS.filter((q: any) => UPSC.includes(q.s) && q.e.length > 400);
+  yes('No UPSC GS explanation over 400 chars', longUpsc.length === 0);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
