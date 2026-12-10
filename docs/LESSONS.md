@@ -8,6 +8,7 @@
 - Fact-checkers found 5 fixes in 290 items (all in economy/scitech): economy needs a web check of every "current" index/limit.
 - SWM Rules 2026 (in force 1 Apr 2026, four-stream segregation) replaced the 2016 Rules; BNSS 2023 replaced CrPC from 1 Jul 2024 — never cite the old ones as current.
 - Castigliano naming differs between Indian and international books: write the formula (δ = ∂U/∂P), not "first/second theorem".
+- 'How many statements' items drift to answer "Only two" (70 of 110 in the first draft of A4); author from truth flags and check the answer histogram before commit.
 
 ## Cycle log
 - 2026-12-10 · cycle 1 (manual) · C1–C6: +290 Prelims MCQs (polity, economy, env, geography, S&T, history) · 3 fact-checkers: 285 OK, 5 fixed, 0 dropped · TEAM-CHECK PASS
