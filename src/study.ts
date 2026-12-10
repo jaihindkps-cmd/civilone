@@ -18,6 +18,7 @@ export interface StudyState {
   certs: Cert[];                     // certificates earned
   chrev?: Record<string, SrsItem>;   // chapter id → spaced revision schedule
   mainsDone?: Record<string, number>; // mains practice question id → time written
+  formDone?: boolean;                // UPSC form submitted (stops form reminders)
   caNotes?: { title: string; link: string; feed: string; at: number; area?: string; ch?: string; note?: string }[];   // saved current affairs
 }
 export interface Cert { id: string; kind: 'course' | 'mock'; title: string; detail: string; score: number; max: number; at: number }
@@ -25,6 +26,10 @@ export const EMPTY_STUDY: StudyState = { examId: 'gate', examDate: '', hoursPerD
 
 const DAY = 86400000;
 /** Built-in bank + user's AI-generated questions */
+/** UPSC CSE targets follow the Mission 2027 plan instead of the generic subject plan. */
+export const isUpsc = (examId: string) => examId.startsWith('upsc');
+export const UPSC_DEFAULTS = { examDate: '2027-05-23', hoursPerDay: 2 };
+
 export const allQuestions = (st: StudyState): Question[] => (st.custom?.length ? [...QUESTIONS, ...st.custom] : QUESTIONS);
 export const qById = (st: StudyState, id: string): Question | undefined => QUESTIONS.find((q) => q.id === id) ?? st.custom?.find((q) => q.id === id);
 export const today = () => ymd();

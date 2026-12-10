@@ -50,6 +50,8 @@ export function MissionScreen() {
           <Stat label="Mains (20 Aug)" value={`${Math.max(0, daysTo(DATES.mains))} दिन`} />
         </Row>
         <Sub style={{ marginTop: 6 }}>Notification {fmt(DATES.notification)} · Form {fmt(DATES.applyBy)} तक · तारीख़ें UPSC calendar 2027 से; notification से मिलाएँ।</Sub>
+        <Btn small kind={st.formDone ? 'good' : 'ghost'} label={st.formDone ? '✓ Form भर दिया (form reminders बंद)' : '📝 Form भर दिया? यहाँ दबाएँ'} onPress={() => update((s) => ({ ...s, study: { ...s.study, formDone: !s.study.formDone } }))} />
+        {!st.formDone && <Sub>Form की याद: 13, 26 और 31 Jan को notification (Settings में reminders चालू हों)।</Sub>}
       </Card>
 
       <Card>
@@ -88,10 +90,10 @@ export function MissionScreen() {
         })}
         {week.extra.length > 0 && <><T>📌 इस हफ़्ते और</T>{week.extra.map((e) => <Sub key={e} style={{ color: C.ink, marginBottom: 3 }}>• {e}</Sub>)}</>}
         {week.ch.length > 0 && <Btn small label="✍️ इस हफ़्ते का test (20 सवाल)" onPress={() => nav.push('quiz', { ids: weekQs(week), title: `हफ़्ता ${week.n} test` })} />}
-        {week.phase !== 'A' && <Row>{[1, 2, 3].map((n) => <Half key={n}><Btn small kind="ghost" label={`📄 Paper ${n}`} onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock', { paper: n }); }} /></Half>)}</Row>}
-        {week.phase !== 'A' && <Btn small kind="ghost" label="📝 GS Prelims mock (full: 100 सवाल, 2 घंटे)" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upscpre' } })); nav.push('mock'); }} />}
-        {week.n >= 5 && <Btn small kind="ghost" label="🧮 CSAT mock (qualifying 66.67/200)" onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upsccsat' } })); nav.push('mock'); }} />}
-        {week.phase !== 'A' && <Row>{[1, 2, 3].map((n) => <Half key={n}><Btn small kind="ghost" label={`🧮 CSAT ${n}`} onPress={() => { update((s) => ({ ...s, study: { ...s.study, examId: 'upsccsat' } })); nav.push('mock', { paper: n }); }} /></Half>)}</Row>}
+        {week.phase !== 'A' && <Row>{[1, 2, 3].map((n) => <Half key={n}><Btn small kind="ghost" label={`📄 Paper ${n}`} onPress={() => nav.push('mock', { exam: 'upscpre', paper: n })} /></Half>)}</Row>}
+        {week.phase !== 'A' && <Btn small kind="ghost" label="📝 GS Prelims mock (full: 100 सवाल, 2 घंटे)" onPress={() => nav.push('mock', { exam: 'upscpre', full: true })} />}
+        {week.n >= 5 && <Btn small kind="ghost" label="🧮 CSAT mock (qualifying 66.67/200)" onPress={() => nav.push('mock', { exam: 'upsccsat' })} />}
+        {week.phase !== 'A' && <Row>{[1, 2, 3].map((n) => <Half key={n}><Btn small kind="ghost" label={`🧮 CSAT ${n}`} onPress={() => nav.push('mock', { exam: 'upsccsat', paper: n })} /></Half>)}</Row>}
       </Card>
 
       {(() => {
@@ -224,5 +226,34 @@ export function MainsPracticeScreen() {
         </Card>
       ))}
     </View>
+  );
+}
+
+/** Compact "today" card for UPSC aspirants (Home + Study): one plan only — Mission 2027. */
+export function MissionToday() {
+  const nav = useNav();
+  const { state } = useStore();
+  const st = state.study;
+  const learned = st.learned ?? {};
+  const wi = weekIndex();
+  const w = WEEKS[wi];
+  const nextCh = w.ch.find((id) => !learned[id]) ?? PLAN_CHAPTERS.find((id) => !learned[id]);
+  const due = dueChapters(st).length;
+  const expected = WEEKS.slice(0, wi).flatMap((x) => x.ch).length;
+  const behind = Math.max(0, expected - PLAN_CHAPTERS.filter((id) => learned[id]).length);
+  const formLeft = !st.formDone && daysTo(DATES.applyBy) >= 0;
+  return (
+    <Card style={{ backgroundColor: AREA.study.soft, borderLeftWidth: 5, borderLeftColor: AREA.study.color }}>
+      <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink }}>🎯 आज: Mission 2027 · हफ़्ता {w.n}</Text>
+      <Sub>{w.focus} · Prelims में {Math.max(0, daysTo(DATES.prelims))} दिन</Sub>
+      {formLeft && <Note>📝 UPSC form: {daysTo(DATES.notification) > 0 ? `notification ${daysTo(DATES.notification)} दिन में (13 Jan)` : `आख़िरी दिन 2 Feb (${daysTo(DATES.applyBy)} दिन)`}</Note>}
+      {behind > 0 && <Sub style={{ color: C.bad }}>⚠ Plan से {behind} chapter पीछे</Sub>}
+      {nextCh && <Btn label={`▶ ${findChapter(nextCh)?.chapter.title}`} onPress={() => nav.push('chapter', { id: nextCh })} />}
+      {due > 0 && <Btn kind="good" small label={`🧠 पहले revision: ${due} chapter`} onPress={() => nav.push('revise')} />}
+      <Row>
+        <Half><Btn small kind="ghost" label="📰 Current affairs" onPress={() => nav.push('news')} /></Half>
+        <Half><Btn small kind="ghost" label="🎯 पूरा Mission" onPress={() => nav.push('mission')} /></Half>
+      </Row>
+    </Card>
   );
 }

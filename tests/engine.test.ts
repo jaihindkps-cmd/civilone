@@ -231,6 +231,20 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const wp = S.weeklyProgress(st, [{ n: 1, start: '2026-12-07', ch: ['gs-pol-1', 'gs-pol-2'] }, { n: 2, start: '2030-01-07', ch: [] }], new Date('2026-12-10T00:00:00').getTime());
   yes('Weekly progress counts chapters and best mock %', wp.length === 1 && wp[0].done === 1 && wp[0].planned === 2 && wp[0].mock === 30);
 }
+// ---- Audit fixes (A1–A3, A7, A8)
+{
+  const S = require('../src/study');
+  yes('isUpsc + UPSC defaults (23 May 2027)', S.isUpsc('upscpre') && S.isUpsc('upsccsat') && !S.isUpsc('gate') && S.UPSC_DEFAULTS.examDate === '2027-05-23');
+  const MP = require('../src/data/mission2027');
+  const before = new Date('2027-01-01T00:00:00').getTime();
+  yes('Form reminders on 13/26/31 Jan, gone once form is done', MP.dueMilestones(false, before).filter((m: any) => m.form).length === 3 && MP.dueMilestones(true, before).every((m: any) => !m.form) && MP.dueMilestones(false, new Date('2027-06-01').getTime()).length === 0);
+  const fs = require('fs'), path = require('path');
+  const src = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8');
+  yes('Mock buttons never overwrite the target exam', !/examId: 'upsc/.test(src('src/screens/Mission.tsx')) && !/examId: 'upsc/.test(src('src/screens/Upsc.tsx')));
+  const { QUESTIONS } = require('../src/data/questions');
+  const st2 = QUESTIONS.filter((q: any) => q.o.includes('Both 1 and 2'));
+  yes(`Statement options keep the real-paper order (${st2.length})`, st2.length > 50 && st2.every((q: any) => q.o.join('|') === '1 only|2 only|Both 1 and 2|Neither 1 nor 2'));
+}
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');

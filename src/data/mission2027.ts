@@ -148,3 +148,15 @@ export function weekIndex(now = new Date()): number {
 }
 export const daysTo = (ymdStr: string, now = new Date()) => Math.ceil((new Date(`${ymdStr}T00:00:00`).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
 export const PLAN_CHAPTERS = WEEKS.flatMap((w) => w.ch);
+
+/** One-off reminders for the UPSC 2027 timeline (local time). `form: true` ones stop once the form is marked submitted. */
+export const MILESTONES: { at: string; title: string; body: string; form?: boolean }[] = [
+  { at: '2027-01-13T09:05:00', title: '📝 UPSC CSE 2027 notification', body: 'आज notification आने वाला है (UPSC calendar)। upsc.gov.in पर पढ़ें; form 2 Feb तक।', form: true },
+  { at: '2027-01-26T09:05:00', title: '📝 UPSC form: 1 हफ़्ता बाकी', body: 'Form आख़िरी दिन 2 Feb। Centre जल्दी चुनें, photo/signature नियम देखें।', form: true },
+  { at: '2027-01-31T09:05:00', title: '⚠ UPSC form: 2 दिन बाकी', body: 'अगर form नहीं भरा तो आज ही भरें। भर दिया तो Mission 2027 में “Form भर दिया ✓” दबाएँ।', form: true },
+  { at: '2027-05-02T09:05:00', title: '🎫 Prelims admit card', body: 'Admit card आमतौर पर exam से लगभग 3 हफ़्ते पहले आता है: upsc.gov.in देखें और download करके रखें।' },
+  { at: '2027-05-22T18:05:00', title: '🎯 कल Prelims (23 May)', body: 'आज कुछ नया नहीं। Admit card, फ़ोटो ID, काला पेन तैयार रखें, जल्दी सोएँ।' },
+];
+export function dueMilestones(formDone: boolean, now = Date.now()) {
+  return MILESTONES.filter((m) => (!m.form || !formDone) && new Date(m.at).getTime() > now);
+}

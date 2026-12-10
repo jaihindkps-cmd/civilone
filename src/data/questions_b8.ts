@@ -128,7 +128,7 @@ export const MORE8: Partial<Record<SubjectId, Raw[]>> = {
     ['Basic physics, chemistry, biology (NCERT)', 2, 'The chemical name of baking soda is:', ['Sodium carbonate', 'Sodium bicarbonate', 'Calcium carbonate', 'Sodium chloride'], 1, 'NaHCO₃।'],
     ['Basic physics, chemistry, biology (NCERT)', 2, 'LPG mainly consists of:', ['Methane', 'Propane and butane', 'Ethane', 'Hydrogen'], 1, 'CNG – methane।'],
     ['Basic physics, chemistry, biology (NCERT)', 2, 'Antibiotics are effective against:', ['Viruses', 'Bacteria', 'All pathogens', 'Prions'], 1, 'Virus पर नहीं।'],
-    ['Basic physics, chemistry, biology (NCERT)', 2, 'The universal blood donor group is:', ['AB positive', 'O negative', 'A positive', 'B negative'], 1, 'AB+ universal recipient।'],
+    ['Basic physics, chemistry, biology (NCERT)', 2, 'The universal blood donor group is:', ['AB positive', 'O negative', 'A positive', 'B negative'], 1, 'O negative में A, B, Rh antigen नहीं होते, इसलिए यह universal donor है; AB+ universal recipient है।'],
     ['Biotechnology & health', 2, 'Bt cotton is resistant to:', ['Drought', 'Bollworm (insect pests)', 'Herbicides', 'Salinity'], 1, 'Bacillus thuringiensis gene।'],
     ['Biotechnology & health', 2, 'mRNA vaccines work by:', ['Injecting weakened virus', 'Instructing cells to make a viral protein that triggers immunity', 'Killing bacteria directly', 'Changing human DNA'], 1, 'DNA नहीं बदलता।'],
     ['Space (ISRO missions)', 2, 'Sun-synchronous polar orbits are preferred for:', ['Communication satellites', 'Earth observation (remote sensing) satellites', 'Navigation satellites only', 'Deep space missions'], 1, 'Same local time।'],
