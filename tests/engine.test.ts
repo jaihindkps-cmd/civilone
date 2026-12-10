@@ -245,6 +245,43 @@ yes('Similar work', similarWorkCheck(1e7, [9e6]).ok);
   const st2 = QUESTIONS.filter((q: any) => q.o.includes('Both 1 and 2'));
   yes(`Statement options keep the real-paper order (${st2.length})`, st2.length > 50 && st2.every((q: any) => q.o.join('|') === '1 only|2 only|Both 1 and 2|Neither 1 nor 2'));
 }
+// ---- A5: chapter-true weekly test, chapter practice, news fallback
+{
+  const S = require('../src/study');
+  const { WEEKS, PLAN_CHAPTERS } = require('../src/data/mission2027');
+  const { CHAPTER_TOPICS } = require('../src/data/chapter_topics');
+  const { SUBJECT } = require('../src/data/subjects');
+  const { findChapter } = require('../src/data/library');
+  const st: any = { attempts: [], custom: [] };
+  const subjOf = (id: string) => findChapter(id)?.course.s;
+  yes('Chapter topic map uses real subject topics', Object.entries(CHAPTER_TOPICS).every(([, m]: any) => m.t.every((t: string) => SUBJECT[m.s].topics.includes(t))));
+  yes('Every Mission chapter is mapped, except gs-ir/gs-csat', PLAN_CHAPTERS.every((id: string) => CHAPTER_TOPICS[id] || /^gs-(ir|csat)-/.test(id)));
+  const inTopics = (w: any, qs: any[]) => { const ok = new Set<string>(); w.ch.forEach((id: string) => CHAPTER_TOPICS[id]?.t.forEach((t: string) => ok.add(`${CHAPTER_TOPICS[id].s}|${t}`))); return qs.every((q) => ok.has(`${q.s}|${q.t}`)); };
+  const t1 = S.weeklyTest(st, WEEKS[0], subjOf), t2 = S.weeklyTest(st, WEEKS[1], subjOf);
+  yes(`Week 1 test: 20 unique Q, all in week-1 topics (${t1.length})`, t1.length === 20 && new Set(t1.map((q: any) => q.id)).size === 20 && inTopics(WEEKS[0], t1));
+  yes('Week 2 test: all in week-2 topics and differs from week 1', t2.length === 20 && inTopics(WEEKS[1], t2) && t1.map((q: any) => q.id).join() !== t2.map((q: any) => q.id).join());
+  yes('Weekly test is deterministic', S.weeklyTest(st, WEEKS[0], subjOf).map((q: any) => q.id).join() === t1.map((q: any) => q.id).join());
+  const bad = WEEKS.filter((w: any) => w.ch.some((id: string) => CHAPTER_TOPICS[id])).filter((w: any) => { const q = S.weeklyTest(st, w, subjOf); const pool = S.topicQuestions(st, w.ch); return pool.length >= 20 ? !(q.length === 20 && inTopics(w, q)) : q.length === 0; });
+  yes(`Every mapped week yields a test (${bad.map((w: any) => w.n)})`, bad.length === 0);
+  const ir = S.weeklyTest(st, WEEKS[18], subjOf);   // gs-ir week: no topics mapped, falls back to the whole subject
+  yes(`Unmapped week falls back to whole subject (${ir.length})`, ir.length > 0 && ir.every((q: any) => q.s === 'gk'));
+  const wrongFirst: any = { attempts: [{ qid: t1[0].id, s: t1[0].s, t: t1[0].t, ok: true, ms: 1, at: 1 }] };
+  yes('Correctly answered questions go last', !S.weeklyTest(wrongFirst, WEEKS[0], subjOf).slice(0, 19).some((q: any) => q.id === t1[0].id) || S.topicQuestions(st, WEEKS[0].ch).length <= 20);
+  const pr = S.chapterPractice(st, 'gs-pol-4');
+  yes(`Chapter practice stays in the chapter's topics (${pr?.length})`, !!pr && pr.length === 10 && pr.every((q: any) => q.s === 'polity' && q.t === 'Fundamental Rights & Duties, DPSP'));
+  yes('Chapter practice null for unmapped chapter', S.chapterPractice(st, 'gs-ir-1') === null && S.chapterPractice(st, 'cons-1') === null);
+}
+{
+  const N = require('../src/news');
+  const f = N.FEEDS;
+  (async () => {
+    const dead = await N.loadFirstWorking(f, 'hindu', async () => { throw new Error('offline'); });
+    yes('News: all feeds fail -> no throw, feed null, all listed', dead.feed === null && dead.failed.length === f.length && dead.items.length === 0 && N.OFFLINE_NEWS_TIPS.length >= 3);
+    const calls: string[] = [];
+    const ok = await N.loadFirstWorking(f, 'hindu', async (x: any) => { calls.push(x.id); if (x.id === 'hindu') throw new Error('x'); return [{ title: 't', link: 'https://a', date: '', feed: x.id }]; });
+    yes('News: preferred tried first, then falls through to a working feed', calls[0] === 'hindu' && ok.feed === calls[1] && ok.items.length === 1);
+  })();
+}
 // ---- Local date helpers
 import { ymd, parseYmd } from '../src/eng/core';
 yes('ymd local date', ymd(new Date(2026, 0, 5, 1, 0)) === '2026-01-05');

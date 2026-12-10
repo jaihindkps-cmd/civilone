@@ -4,7 +4,7 @@ import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 import { Btn, Card, Chips, Empty, Field, Header, Note, Row, Half, Sub, T, Tip } from '../ui';
 import { useNav } from '../nav';
 import { useStore } from '../store';
-import { FEEDS, NewsItem, fetchFeed, linkChapter } from '../news';
+import { FEEDS, NewsItem, OFFLINE_NEWS_TIPS, linkChapter, loadFirstWorking } from '../news';
 import { findChapter } from '../data/library';
 import { AREA, C } from '../theme';
 
@@ -22,9 +22,13 @@ export function NewsScreen() {
   const [onlyLinked, setOnlyLinked] = useState(true);
   const [filter, setFilter] = useState('');
   const load = async (id = feed) => {
-    const f = FEEDS.find((x) => x.id === id)!;
     setBusy(true); setErr('');
-    try { setItems(await fetchFeed(f)); } catch { setItems([]); setErr('ख़बरें नहीं आ सकीं। इंटरनेट जाँचें, या दूसरा स्रोत चुनें।'); }
+    try {
+      const r = await loadFirstWorking(FEEDS, id);
+      setItems(r.items);
+      if (!r.feed) setErr('ख़बरें अभी नहीं आ सकीं: कोई भी स्रोत (PIB, The Hindu) नहीं खुला। शायद इंटरनेट बंद है।');
+      else if (r.feed !== id) setFeed(r.feed);
+    } catch { setItems([]); setErr('ख़बरें अभी नहीं आ सकीं: कोई भी स्रोत नहीं खुला। शायद इंटरनेट बंद है।'); }
     setBusy(false);
   };
   useEffect(() => { load(); }, []);
@@ -51,7 +55,17 @@ export function NewsScreen() {
           </Row>
           <Tip>रोज़ 20 मिनट: Prelims से जुड़ी ख़बरें पढ़ें, ज़रूरी को 📌 save करें, फिर उसका chapter खोलकर static भाग दोहराएँ। Revision के लिए “मेरे CA notes” हैं।</Tip>
           {busy && <ActivityIndicator style={{ margin: 20 }} color={AREA.study.color} />}
-          {!!err && <Note>⚠ {err}</Note>}
+          {!!err && (
+            <Card style={{ borderLeftWidth: 5, borderLeftColor: C.bad }}>
+              <Text style={{ fontSize: 15.5, fontWeight: '800', color: C.ink, lineHeight: 22 }}>⚠ {err}</Text>
+              <T>बिना इंटरनेट के क्या करें</T>
+              {OFFLINE_NEWS_TIPS.map((t) => <Sub key={t} style={{ color: C.ink, marginBottom: 3 }}>• {t}</Sub>)}
+              <Row>
+                <Half><Btn small label="🔄 फिर कोशिश करें" onPress={() => load()} /></Half>
+                <Half><Btn small kind="ghost" label={`📌 मेरे CA notes (${notes.length})`} onPress={() => setTab(`मेरे CA notes (${notes.length})`)} /></Half>
+              </Row>
+            </Card>
+          )}
           {!busy && !err && !shown.length && <Empty icon="📭" text={onlyLinked ? 'इस स्रोत में अभी Prelims से जुड़ी ख़बर नहीं मिली। “सब ख़बरें” दबाएँ।' : 'कोई ख़बर नहीं मिली'} />}
           {shown.map((it) => {
             const l = linkChapter(it.title);

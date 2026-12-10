@@ -72,3 +72,25 @@ export async function fetchFeed(f: Feed, timeoutMs = 15000): Promise<NewsItem[]>
     return parseRss(await r.text(), f.id);
   } finally { clearTimeout(t); }
 }
+
+export interface FeedLoad { items: NewsItem[]; feed: string | null; failed: string[] }
+/**
+ * Try the preferred feed first, then the others, and return the first non-empty result.
+ * Never throws: if every feed fails, `feed` is null and `failed` lists all ids (the screen shows an offline message).
+ */
+export async function loadFirstWorking(feeds: Feed[], preferred: string, fetcher: (f: Feed) => Promise<NewsItem[]> = fetchFeed): Promise<FeedLoad> {
+  const order = [...feeds.filter((f) => f.id === preferred), ...feeds.filter((f) => f.id !== preferred)];
+  const failed: string[] = [];
+  for (const f of order) {
+    try { const items = await fetcher(f); if (items.length) return { items, feed: f.id, failed }; failed.push(f.id); } catch { failed.push(f.id); }
+  }
+  return { items: [], feed: null, failed };
+}
+
+/** Shown when no feed could be loaded (no internet or sources blocked). */
+export const OFFLINE_NEWS_TIPS = [
+  'अपने “मेरे CA notes” देखें: पहले save की हुई ख़बरें बिना इंटरनेट के खुलती हैं।',
+  'इंटरनेट आते ही “🔄 ताज़ा करें” दबाएँ; Wi-Fi या मोबाइल data बदलकर देखें।',
+  'अभी के लिए अपने monthly magazine / compilation से current affairs पढ़ें।',
+  'हर ख़बर का chapter app में offline खुलता है: उसका static भाग दोहराएँ।',
+];
