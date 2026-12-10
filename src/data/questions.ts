@@ -13,6 +13,8 @@ import { MORE12 } from './questions_b12';
 import { MORE13 } from './questions_b13';
 import { MORE14 } from './questions_b14';
 import { MORE15 } from './questions_b15';
+import { MORE16 } from './questions_b16';
+import { MORE17 } from './questions_b17';
 
 export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string }
 type Raw = [string, 1 | 2 | 3, string, string[], number, string];
@@ -479,6 +481,10 @@ const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap((
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-m${i + 1}`, s, t, d, q, o, a, e })),
 )).concat((Object.entries(MORE15) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-l${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE17) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-k${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MORE16) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-j${i + 1}`, s, t, d, q, o, a, e })),
 ));
 
 // Remove repeated questions (keep the first), then spread the correct answer evenly over A–D

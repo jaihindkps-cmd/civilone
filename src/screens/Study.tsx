@@ -11,7 +11,7 @@ import { QMAP, QUESTIONS, Question } from '../data/questions';
 import { CARDS as BASE_CARDS } from '../data/flashcards';
 import { dueChapters, formulaCards } from '../memory';
 const CARDS = [...BASE_CARDS, ...(formulaCards() as typeof BASE_CARDS)];
-import { allQuestions, Attempt, buildMock, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { allQuestions, Attempt, buildMock, paperSet, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
 import { generateMcq } from '../ai';
 import { certificatePdf } from '../pdf';
 import { COURSE } from '../data/library';
@@ -202,7 +202,8 @@ export function MockScreen() {
   const [qs, setQs] = useState<Question[] | null>(null);
   const [ans, setAns] = useState<Record<string, number>>({});
   const [i, setI] = useState(0);
-  const [full, setFull] = useState(false);
+  const paperNo: number | undefined = nav.route.params?.paper;
+  const [full, setFull] = useState(!!paperNo);
   const [pal, setPal] = useState(false);
   const minutes = full && exam.full ? exam.full.minutes : exam.mock.minutes;
   const total = full && exam.full ? exam.full.questions : exam.mock.questions;
@@ -233,12 +234,13 @@ export function MockScreen() {
   if (!qs) {
     return (
       <View>
-        <Header title={`Mock: ${exam.short}`} onBack={nav.pop} />
+        <Header title={paperNo ? `${exam.short}: Paper ${paperNo}` : `Mock: ${exam.short}`} onBack={nav.pop} />
         <Card>
           {exam.full && <Chips options={['Mini mock', 'Full-length (असली pattern)']} value={full ? 'Full-length (असली pattern)' : 'Mini mock'} onChange={(v) => setFull(v !== 'Mini mock')} />}
           <Result rows={[['Questions', String(total)], ['Time', `${minutes} min`], ['Marking', `+${Number.isInteger(exam.mock.marks) ? exam.mock.marks : f(exam.mock.marks, 1)} / −${f(exam.mock.negative, 2)}`]]} />
           <Note>{full ? 'असली exam जितने सवाल और समय। एक ही बैठक में दें, बीच में न रुकें।' : 'Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।'}</Note>
-          <Btn label="शुरू करें" onPress={() => { const m = buildMock(st, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
+          {paperNo ? <Note>📄 Fixed Paper {paperNo}: हर बार यही सवाल आते हैं, ताकि दोबारा देकर अपनी प्रगति नाप सकें।</Note> : null}
+          <Btn label="शुरू करें" onPress={() => { const m = paperNo ? paperSet(exam.id, paperNo, total) : buildMock(st, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
         </Card>
         {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${ymd(new Date(m.at))} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
       </View>
