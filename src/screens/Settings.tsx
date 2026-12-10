@@ -101,6 +101,12 @@ export default function Settings() {
       </Card>
 
       <Card>
+        <H>📖 Questions</H>
+        <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: C.ink, flex: 1 }}>हिन्दी में सवाल</Text><Switch value={state.hindiQ === true} onValueChange={(v) => update((s) => ({ ...s, hindiQ: v }), { silent: true })} /></Row>
+        <Sub>जिन सवालों का हिन्दी अनुवाद है (अभी Polity और History के चुने हुए), वे हिन्दी में दिखेंगे। बाकी English में ही रहेंगे। Quiz/Mock में 'हि/EN' से बदल सकते हैं।</Sub>
+      </Card>
+
+      <Card>
         <H>🔔 Reminders</H>
         <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: C.ink, flex: 1 }}>Bid due और completion date (3 और 1 दिन पहले)</Text><Switch value={state.reminders.bids} onValueChange={(v) => remind({ bids: v })} /></Row>
         <Row style={{ alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}><Text style={{ color: C.ink, flex: 1 }}>रोज़ पढ़ाई का reminder</Text><Switch value={state.reminders.study} onValueChange={(v) => remind({ study: v })} /></Row>

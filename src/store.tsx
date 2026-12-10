@@ -40,7 +40,7 @@ export const EMPTY: AppState = {
   account: { email: '', name: '', token: '', rev: 0, lastSync: 0, dirty: false },
   reminders: { bids: true, study: false, hour: 7, minute: 30 },
   profile: { role: 'engineer', onboarded: false },
-  calcMem: {}, recent: [],
+  calcMem: {}, recent: [], hindiQ: false,
 };
 
 export function newWork(p: Partial<Work> = {}): Work {
@@ -73,6 +73,7 @@ export function normalize(s: any): AppState {
     account: { ...EMPTY.account, ...(o.account ?? {}) },
     reminders: { ...EMPTY.reminders, ...(o.reminders ?? {}) },
     calcMem: o.calcMem && typeof o.calcMem === 'object' ? o.calcMem : {}, recent: Array.isArray(o.recent) ? o.recent.slice(0, 12) : [],
+    hindiQ: o.hindiQ === true,
     profile: { ...EMPTY.profile, ...(o.profile ?? {}), onboarded: o.profile?.onboarded ?? (Array.isArray(o.works) && o.works.length > 0) },
   };
 }

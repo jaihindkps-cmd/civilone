@@ -45,6 +45,7 @@ export interface AppState {
   profile: Profile;
   calcMem: Record<string, Record<string, string>>;   // last inputs per calculator
   recent: string[];                                  // recently opened tools (ids)
+  hindiQ?: boolean;                                  // A6: show Hindi question text when available (default off)
 }
 export type Role = 'student' | 'engineer' | 'contractor' | 'consultant';
 export interface Profile { role: Role; onboarded: boolean }

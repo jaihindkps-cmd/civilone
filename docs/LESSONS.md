@@ -13,3 +13,4 @@
 ## Cycle log
 - 2026-12-10 · cycle 1 (manual) · C1–C6: +290 Prelims MCQs (polity, economy, env, geography, S&T, history) · 3 fact-checkers: 285 OK, 5 fixed, 0 dropped · TEAM-CHECK PASS
 - 2026-12-10 · cycle 2 (manual) · C7 CSAT +70 (30 RC + 40 quant/reasoning), C8 Mains +52 prompts, C9 fixed papers (GS 3 + CSAT 3), U1 AI answer check prefilled, U2 weekly progress chart · fact-check 6 fixed, 0 dropped · TEAM-CHECK PASS
+- A6 Hindi: key translations by question id and re-map options through the a0 swap in questions.ts; polity/history 'count' and statement sets reuse shared Hindi option constants (hindi_q.ts).

@@ -299,5 +299,48 @@ yes('parseYmd local midnight', new Date(parseYmd('2026-03-10')).getHours() === 0
   yes('No UPSC GS explanation over 400 chars', longUpsc.length === 0);
 }
 
+// ---- A6: optional Hindi question text (kept correct through the per-id option shuffle)
+{
+  const { QUESTIONS, QMAP } = require('../src/data/questions');
+  const { HINDI_Q, H_S2, H_S3, H_N3, H_N4, H_SI, H_AR } = require('../src/data/hindi_q');
+  const { hindiFor, shownQuestion } = require('../src/data/hindi');
+  const ids = Object.keys(HINDI_Q);
+  console.log(`Hindi entries: ${ids.length}`);
+  yes('Hindi: at least 120 entries (polity + history)', ids.length >= 120 && ids.every((id) => /^(polity|history)-/.test(id)));
+  yes('Hindi: every id exists in the question bank', ids.every((id) => !!QMAP[id]));
+  yes('Hindi: 4 non-empty, distinct options and a Devanagari stem', ids.every((id) => { const h = HINDI_Q[id]; return h.o.length === 4 && new Set(h.o).size === 4 && h.o.every((x: string) => x.trim()) && /[ऀ-ॿ]/.test(h.q); }));
+  yes('Hindi: option count equals English option count', ids.every((id) => HINDI_Q[id].o.length === QMAP[id].o.length));
+  // stored authored-order answer index equals the English authored answer (a0)
+  yes('Hindi: stored answer index = English authored answer (a0)', ids.every((id) => HINDI_Q[id].a === QMAP[id].a0));
+  // after shuffle mapping the Hindi option at the English correct index is the translation of the correct option
+  const orig = (q: any) => { const o = [...q.o]; if (q.a !== q.a0) [o[q.a], o[q.a0]] = [o[q.a0], o[q.a]]; return o; };
+  yes('Hindi: mapped correct option sits at the English correct index', ids.every((id) => { const q = QMAP[id], v = hindiFor(q); return !!v && v.o[q.a] === HINDI_Q[id].o[HINDI_Q[id].a]; }));
+  // the mapping is a permutation identical to the English one: option k of English <-> option k of Hindi (via authored order)
+  yes('Hindi: mapped options are a permutation of the stored ones', ids.every((id) => { const v = hindiFor(QMAP[id]); return !!v && [...v.o].sort().join('|') === [...HINDI_Q[id].o].sort().join('|'); }));
+  // English text check on the correct option: standard sets resolve to the right Hindi set entry
+  const SET = (o: string[]) => (/^1 only/.test(o[0]) ? H_S2 : /^1 and 2 only/.test(o[0]) ? H_S3 : /^Only one/.test(o[0]) ? (o[2] === 'All three' ? H_N3 : H_N4) : /^Both Statement-I/.test(o[0]) ? H_SI : /^Both A and R/.test(o[0]) ? H_AR : null);
+  const setIds = ids.filter((id) => SET(orig(QMAP[id])));
+  console.log(`Hindi entries with a standard option set: ${setIds.length}`);
+  yes('Hindi: standard option sets map position-for-position (English text -> shared Hindi set)', setIds.every((id) => { const eo = orig(QMAP[id]); return SET(eo).every((x: string, k: number) => HINDI_Q[id].o[k] === x) && eo.length === 4; }));
+  // every digit run in the English correct option (article/amendment numbers, years) survives in the Hindi correct option
+  yes('Hindi: numbers in the correct option are preserved', ids.every((id) => { const e = orig(QMAP[id])[HINDI_Q[id].a], h = HINDI_Q[id].o[HINDI_Q[id].a]; return (e.match(/\d+/g) ?? []).every((n: string) => h.includes(n)); }));
+  // numbers in every option and statement numbering lines are preserved in the stem
+  yes('Hindi: statement lines keep the same count and numbering as English', ids.every((id) => { const e = QMAP[id].q.split('\n'), h = HINDI_Q[id].q.split('\n'); return e.length === h.length && e.every((l: string, k: number) => (l.match(/^\d\./)?.[0] ?? '') === (h[k].match(/^\d\./)?.[0] ?? '')); }));
+  yes('Hindi: digits in every English option appear in the Hindi option', ids.every((id) => { const eo = orig(QMAP[id]); return eo.every((e: string, k: number) => (e.match(/\d+/g) ?? []).every((n: string) => HINDI_Q[id].o[k].includes(n))); }));
+  // shuffle-safety: a synthetic shuffled question keeps the right answer in Hindi
+  const syn = { id: 'x1', o: ['B', 'A', 'C', 'D'], a: 1, a0: 0 };   // authored ['A','B','C','D'], answer A swapped with B
+  const mp = { x1: { q: 'प्र', o: ['ए', 'बी', 'सी', 'डी'], a: 0 } };
+  const hv = hindiFor(syn, mp);
+  yes('hindiFor: swap-back keeps correct option', !!hv && hv.o[1] === 'ए' && hv.o[0] === 'बी' && hv.o[2] === 'सी' && hv.o[3] === 'डी');
+  yes('hindiFor: stale answer index or missing entry falls back to null', hindiFor({ ...syn, a0: 2 }, mp) === null && hindiFor({ id: 'zz', o: ['a', 'b', 'c', 'd'], a: 0 }, mp) === null);
+  yes('shownQuestion: off => English, on+missing => English, on+present => Hindi', shownQuestion({ ...syn, q: 'Q' }, false, mp).q === 'Q' && shownQuestion({ id: 'zz', o: ['a', 'b', 'c', 'd'], a: 0, q: 'Q' }, true, mp).hi === false && shownQuestion({ ...syn, q: 'Q' }, true, mp).q === 'प्र');
+  const shuffled = ids.filter((id) => QMAP[id].a !== QMAP[id].a0).length;
+  console.log(`Hindi entries whose English options were shuffled: ${shuffled}`);
+  yes('Hindi: some entries exercise the shuffle path', shuffled > 0);
+  const rd = (f: string) => require('fs').readFileSync(require('path').join(process.cwd(), f), 'utf8');
+  yes('Hindi flag: default false in EMPTY and normalised to a strict boolean (backup-safe; store.tsx is RN-only so checked by source)', /hindiQ: false,\n\};/.test(rd('src/store.tsx')) && /hindiQ: o\.hindiQ === true/.test(rd('src/store.tsx')) && /hindiQ\?: boolean/.test(rd('src/types.ts')));
+  yes('Hindi: English bank is untouched (answers still in range)', QUESTIONS.every((q: any) => q.a >= 0 && q.a < q.o.length));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
