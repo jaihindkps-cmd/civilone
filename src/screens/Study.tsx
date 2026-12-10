@@ -10,8 +10,9 @@ import { SUBJECT, SUBJECTS, SubjectId } from '../data/subjects';
 import { QMAP, QUESTIONS, Question } from '../data/questions';
 import { CARDS as BASE_CARDS } from '../data/flashcards';
 import { dueChapters, formulaCards } from '../memory';
+import { MissionToday } from './Mission';
 const CARDS = [...BASE_CARDS, ...(formulaCards() as typeof BASE_CARDS)];
-import { allQuestions, Attempt, buildMock, paperSet, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { allQuestions, Attempt, buildMock, paperSet, isUpsc, UPSC_DEFAULTS, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
 import { generateMcq } from '../ai';
 import { certificatePdf } from '../pdf';
 import { COURSE } from '../data/library';
@@ -42,7 +43,7 @@ export function StudyHome() {
       <Header title="पढ़ाई" sub="आपकी कमज़ोरी और exam के हिसाब से रोज़ का plan" />
       <Card>
         <Sub>Target exam</Sub>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set(() => ({ examId: e.id }))} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set((s0) => ({ examId: e.id, ...(isUpsc(e.id) && !s0.examDate ? UPSC_DEFAULTS : {}) }))} />)}</View>
         <Row><Half><DateField label="Exam date" value={st.examDate} onChange={(v) => set(() => ({ examDate: v }))} /></Half><Half><NumField label="पढ़ाई घंटे/दिन" value={st.hoursPerDay} onChange={(v) => set(() => ({ hoursPerDay: v }))} /></Half></Row>
       </Card>
       <Card>
@@ -56,7 +57,8 @@ export function StudyHome() {
         {st.attempts.length < 10 && <Sub style={{ color: C.warn }}>तैयारी का % कम से कम 10 सवाल हल करने के बाद दिखेगा।</Sub>}
         {!st.examDate && <Sub style={{ color: C.warn }}>Exam date डालें: plan उसी हिसाब से phase बदलेगा।</Sub>}
       </Card>
-      <Card style={{ backgroundColor: '#F4F7FF' }}>
+      {isUpsc(st.examId) ? <MissionToday /> : null}
+      <Card style={{ backgroundColor: '#F4F7FF', display: isUpsc(st.examId) ? 'none' : 'flex' }}>
         <H>आज का plan</H>
         {todayPlan?.off ? <Sub>आज छुट्टी: सिर्फ़ revision due cards करें।</Sub> : todayPlan?.blocks.map((b) => (
           <Pressable key={b.s} onPress={() => nav.push('quiz', { ids: practiceSet(st, b.s, 10).map((q) => q.id), title: SUBJECT[b.s].name })}>
@@ -198,12 +200,13 @@ export function QuizScreen() {
 export function MockScreen() {
   const nav = useNav();
   const { st, set } = useStudy();
-  const exam = EXAM[st.examId] ?? EXAM.gate;
+  // Exam can be chosen per mock (Mission/IAS Hub) without changing the saved target exam
+  const exam = EXAM[nav.route.params?.exam ?? st.examId] ?? EXAM.gate;
   const [qs, setQs] = useState<Question[] | null>(null);
   const [ans, setAns] = useState<Record<string, number>>({});
   const [i, setI] = useState(0);
   const paperNo: number | undefined = nav.route.params?.paper;
-  const [full, setFull] = useState(!!paperNo);
+  const [full, setFull] = useState(!!paperNo || !!nav.route.params?.full);
   const [pal, setPal] = useState(false);
   const minutes = full && exam.full ? exam.full.minutes : exam.mock.minutes;
   const total = full && exam.full ? exam.full.questions : exam.mock.questions;
@@ -240,7 +243,7 @@ export function MockScreen() {
           <Result rows={[['Questions', String(total)], ['Time', `${minutes} min`], ['Marking', `+${Number.isInteger(exam.mock.marks) ? exam.mock.marks : f(exam.mock.marks, 1)} / −${f(exam.mock.negative, 2)}`]]} />
           <Note>{full ? 'असली exam जितने सवाल और समय। एक ही बैठक में दें, बीच में न रुकें।' : 'Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।'}</Note>
           {paperNo ? <Note>📄 Fixed Paper {paperNo}: हर बार यही सवाल आते हैं, ताकि दोबारा देकर अपनी प्रगति नाप सकें।</Note> : null}
-          <Btn label="शुरू करें" onPress={() => { const m = paperNo ? paperSet(exam.id, paperNo, total) : buildMock(st, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
+          <Btn label="शुरू करें" onPress={() => { const m = paperNo ? paperSet(exam.id, paperNo, total) : buildMock({ ...st, examId: exam.id }, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
         </Card>
         {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${ymd(new Date(m.at))} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
       </View>

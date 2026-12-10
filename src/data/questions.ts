@@ -443,7 +443,7 @@ const GS: Partial<Record<SubjectId, Raw[]>> = {
     ['Biotechnology & health', 1, 'CRISPR-Cas9 is used for:', ['Gene editing', 'Satellite imaging', 'Nuclear fusion', 'Data encryption'], 0, 'DNA को सटीक जगह काटना।'],
     ['Basic physics, chemistry, biology (NCERT)', 1, 'A light-year is a unit of:', ['Time', 'Distance', 'Speed', 'Brightness'], 1, 'Light एक साल में जितनी दूरी तय करे।'],
     ['Basic physics, chemistry, biology (NCERT)', 1, 'Scurvy is caused by deficiency of:', ['Vitamin A', 'Vitamin C', 'Vitamin D', 'Vitamin K'], 1, 'Ascorbic acid।'],
-    ['Basic physics, chemistry, biology (NCERT)', 1, 'The universal donor blood group is:', ['AB positive', 'O negative', 'A positive', 'B negative'], 1, 'AB positive universal recipient।'],
+    ['Basic physics, chemistry, biology (NCERT)', 1, 'The universal donor blood group is:', ['AB positive', 'O negative', 'A positive', 'B negative'], 1, 'O negative में A, B, Rh antigen नहीं होते, इसलिए यह universal donor है; AB positive universal recipient है।'],
   ],
 };
 
@@ -492,6 +492,8 @@ const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap((
 const seenQ = new Set<string>();
 const hashId = (id: string) => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; };
 export const QUESTIONS: Question[] = ALL.filter((q) => { const k = q.q.trim().toLowerCase(); if (seenQ.has(k)) return false; seenQ.add(k); return true; }).map((q) => {
+  // Statement-type option sets (1 only / 2 only / Both … / 1 and 2 only …) keep the real-paper order
+  if (q.o.some((x) => /^(1 only|1 and 2 only|1, 2 and 3|Neither 1 nor 2|Only one|Only two)/.test(x))) return q;
   const target = hashId(q.id) % 4;
   if (target === q.a) return q;
   const o = [...q.o];

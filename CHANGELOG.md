@@ -1,5 +1,14 @@
 # Changelog
 
+
+## Unreleased (audit fixes)
+- UPSC aspirants see one plan: the Mission 2027 card on Home and Study (next chapter, due revisions, form countdown, current affairs).
+- Choosing IAS Prelims/CSAT fills exam date 23 May 2027 and 2 h/day.
+- Mock buttons in Mission/IAS Hub no longer change your target exam; "full 100" opens the full paper.
+- UPSC form reminders (13, 26, 31 Jan), admit-card and eve-of-exam reminders; "Form भर दिया ✓" stops form reminders.
+- Exam analysis links UPSC users to the Mission PYQ trend.
+- Statement-type questions keep the real-paper option order; better universal-donor explanation; AI note in Library fixed.
+
 ## Unreleased (develop)
 - CSAT: +70 सवाल (30 reading comprehension + 40 maths/reasoning), Mission में CSAT के 3 fixed papers।
 - GS Prelims के 3 fixed full papers (100 सवाल; दोबारा देकर प्रगति नापें)।

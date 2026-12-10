@@ -37,7 +37,7 @@ const SCREENS: Record<string, React.ComponentType> = {
 
 function Shell() {
   const { ready, state, saveError } = useStore();
-  const remKey = state.works.map((w) => `${w.id}${w.bidDue}${w.end}${w.stage}`).join('|') + JSON.stringify(state.reminders) + `|${Object.keys(state.study.learned ?? {}).length}|${Object.keys(state.study.chrev ?? {}).length}|${new Date().toDateString()}`;
+  const remKey = state.works.map((w) => `${w.id}${w.bidDue}${w.end}${w.stage}`).join('|') + JSON.stringify(state.reminders) + `|${Object.keys(state.study.learned ?? {}).length}|${Object.keys(state.study.chrev ?? {}).length}|${new Date().toDateString()}|${state.study.examId}|${state.study.formDone ? 1 : 0}`;
   useEffect(() => { loadKey().catch(() => {}); }, []);
   useEffect(() => { if (ready) { const t = setTimeout(() => rescheduleReminders(state).catch(() => {}), 2000); return () => clearTimeout(t); } }, [ready, remKey]);
   const [tab, setTab] = useState('home');
