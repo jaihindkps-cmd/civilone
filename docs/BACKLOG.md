@@ -24,3 +24,4 @@
 - [ ] A6 (gs-expert + frontend) Hindi question text: optional `qh`/`oh` fields, toggle in Settings; start with polity + history.
 - [ ] A8 (gs-expert) Lengthen 385 explanations under 25 characters (why the answer is right + one trap).
 - [ ] A9 (QA) Check RSS feeds on a real phone (web preview cannot, CORS); fallback text if a feed is down.
+- [ ] A8b (civil-expert) 511 short explanations (<25 chars) remain in engineering/aptitude subjects (som, sa, rcc, steel, cpm, soil, fm, hyd, env, tr, sur, maths, ga, reason, bmc, em). Rewrite in Hinglish, 60-160 chars; do not change question/options/answer. Test prints the remaining count.
