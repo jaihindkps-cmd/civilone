@@ -19,7 +19,7 @@
 - [x] A3 Form reminders 13/26/31 Jan, admit card (2 May), eve of Prelims; "Form भर दिया ✓" stops them.
 - [x] A7 Exam analysis points UPSC users to the Mission PYQ trend; no "make target" button for them.
 - [x] A10 Library AI note fixed; O− explanation; statement options keep the 1 only/2 only/Both/Neither order.
-- [ ] A4 (in progress: batch 2, 72 items, id f) (gs-expert) 300+ new-format GS items: "How many of the above", Statement-I/II, pairs; 150+ difficulty-3. Fact-checker before merge.
+- [ ] A4 (222/300 done: b18+b19 150, b20 72; next batch ~80, favour Statement-I/II and d3) (gs-expert) 300+ new-format GS items: "How many of the above", Statement-I/II, pairs; 150+ difficulty-3. Fact-checker before merge.
 - [ ] A5 (frontend) Weekly test = only that week's chapters, fresh set each week; chapter "practice" filters to the chapter's topics.
 - [x] A6 (gs-expert + frontend) Hindi question text: optional `qh`/`oh` fields, toggle in Settings; start with polity + history.
 - [ ] A8 (gs-expert) Lengthen 385 explanations under 25 characters (why the answer is right + one trap).
