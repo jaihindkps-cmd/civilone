@@ -10,6 +10,7 @@
 - Statement-type questions keep the real-paper option order; better universal-donor explanation; AI note in Library fixed.
 
 ## Unreleased (develop)
+- UPSC नए format के 72 और सवाल (सभी 6 GS विषय: Statement-I/II, "How many of the above", pairs; आधे से ज़्यादा कठिन), fact-checked।
 - CSAT: +70 सवाल (30 reading comprehension + 40 maths/reasoning), Mission में CSAT के 3 fixed papers।
 - GS Prelims के 3 fixed full papers (100 सवाल; दोबारा देकर प्रगति नापें)।
 - Mains: +52 नए prompts (कुल 79), “AI से जाँच” अब सवाल और structure points पहले से भरकर खोलता है।

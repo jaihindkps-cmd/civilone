@@ -342,5 +342,25 @@ yes('parseYmd local midnight', new Date(parseYmd('2026-03-10')).getHours() === 0
   yes('Hindi: English bank is untouched (answers still in range)', QUESTIONS.every((q: any) => q.a >= 0 && q.a < q.o.length));
 }
 
+{
+  // A4 batch 2 (questions_b20, id letter f): new-format GS items, balanced keys, canonical option sets
+  const { MOREN: B20 } = require('../src/data/questions_b20');
+  const { SUBJECTS: SUBJ } = require('../src/data/subjects');
+  const SI = ['Both Statement-I and Statement-II are correct and Statement-II explains Statement-I', 'Both Statement-I and Statement-II are correct, but Statement-II does not explain Statement-I', 'Statement-I is correct, but Statement-II is incorrect', 'Statement-I is incorrect, but Statement-II is correct'];
+  const N3 = ['Only one', 'Only two', 'All three', 'None'], N4 = ['Only one', 'Only two', 'Only three', 'All four'];
+  const subs = Object.keys(B20);
+  const all: any[] = subs.flatMap((s) => B20[s].map((r: any) => ({ s, r })));
+  yes('A4b: 72 items, 12 in each of the six GS subjects', all.length === 72 && ['polity', 'economy', 'envgs', 'geog', 'scitech', 'history'].every((s) => B20[s]?.length === 12));
+  yes('A4b: topics exist in SUBJECTS', all.every(({ s, r }) => (SUBJ.find((x: any) => x.id === s)?.topics ?? []).includes(r[0])));
+  yes('A4b: every item uses a canonical set (Statement-I/II or how-many) in UPSC order', all.every(({ r }) => [SI, N3, N4].some((set) => set.join('|') === r[3].join('|'))));
+  yes('A4b: at least half are difficulty 3', all.filter(({ r }) => r[1] === 3).length >= 36);
+  const hm = all.filter(({ r }) => r[3][0] === 'Only one'), hist = [0, 1, 2, 3].map((k) => hm.filter(({ r }) => r[4] === k).length);
+  console.log(`A4b how-many answer histogram: ${hist.join('/')}`);
+  yes('A4b: how-many keys are not skewed (no index above 40%)', hist.every((n) => n <= hm.length * 0.4));
+  yes('A4b: explanations are Devanagari and at least 60 chars', all.every(({ r }) => /[ऀ-ॿ]/.test(r[5]) && r[5].length >= 60));
+  const ids = require('../src/data/questions').QUESTIONS.filter((q: any) => /-f\d+$/.test(q.id));
+  yes('A4b: all 72 reach QUESTIONS with unique -f ids (none removed as duplicates)', ids.length === 72 && new Set(ids.map((q: any) => q.id)).size === 72);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
