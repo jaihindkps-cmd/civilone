@@ -8,6 +8,7 @@ import { useStore } from '../store';
 import { EXAM, EXAMS } from '../data/exams';
 import { SUBJECT, SUBJECTS, SubjectId } from '../data/subjects';
 import { QMAP, QUESTIONS, Question } from '../data/questions';
+import { hindiFor, shownQuestion } from '../data/hindi';
 import { CARDS as BASE_CARDS } from '../data/flashcards';
 import { dueChapters, formulaCards } from '../memory';
 import { MissionToday } from './Mission';
@@ -26,7 +27,15 @@ function useStudy() {
   const { state, update } = useStore();
   const st = state.study;
   const set = (fn: (s: StudyState) => Partial<StudyState>) => update((s) => ({ ...s, study: { ...s.study, ...fn(s.study) } }));
-  return { st, set };
+  const hindi = state.hindiQ === true;
+  const setHindi = (v: boolean) => update((s) => ({ ...s, hindiQ: v }), { silent: true });
+  return { st, set, hindi, setHindi };
+}
+
+/** Small 'हि/EN' switch for a question card; shown only when this question has a Hindi translation. */
+function HiSwitch({ q, hindi, setHindi }: { q: Question; hindi: boolean; setHindi: (v: boolean) => void }) {
+  if (!hindiFor(q)) return null;
+  return <View style={{ marginLeft: 'auto' }}><Chip label="हि/EN" active={hindi} onPress={() => setHindi(!hindi)} /></View>;
 }
 
 export function StudyHome() {
@@ -124,7 +133,7 @@ export function PlanScreen() {
 
 export function QuizScreen() {
   const nav = useNav();
-  const { st, set } = useStudy();
+  const { st, set, hindi, setHindi } = useStudy();
   const ids: string[] = nav.route.params?.ids ?? [];
   const qs = ids.map((id) => qById(st, id)).filter(Boolean) as Question[];
   const [i, setI] = useState(0);
@@ -168,15 +177,16 @@ export function QuizScreen() {
     set((s) => ({ attempts: [...s.attempts, att].slice(-3000), srs: { ...s.srs, [q.id]: srsUpdate(s.srs[q.id], qualityFrom(ok, ms)) }, studied: { ...s.studied, [today()]: (s.studied[today()] ?? 0) + Math.max(1, Math.round(ms / 60000)) } }));
   };
   const bm = st.bookmarks.includes(q.id);
+  const shown = shownQuestion(q, hindi);
   return (
     <View>
       <Header title={nav.route.params?.title ?? 'Practice'} sub={`${i + 1}/${qs.length} · ${SUBJECT[q.s].name} · ${q.t}`} onBack={nav.pop}
         right={<Pressable onPress={() => set((s) => ({ bookmarks: bm ? s.bookmarks.filter((x) => x !== q.id) : [...s.bookmarks, q.id] }))}><Text style={{ fontSize: 22 }}>{bm ? '🔖' : '📑'}</Text></Pressable>} />
       <Bar pct={((i + (pick !== null ? 1 : 0)) / qs.length) * 100} />
       <Card style={{ marginTop: 10 }}>
-        <Row><Pill text={['', 'Easy', 'Medium', 'Hard'][q.d]} color={q.d === 1 ? C.good : q.d === 2 ? C.warn : C.bad} /></Row>
-        <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23, marginTop: 6 }}>{q.q}</Text>
-        {q.o.map((o, k) => {
+        <Row><Pill text={['', 'Easy', 'Medium', 'Hard'][q.d]} color={q.d === 1 ? C.good : q.d === 2 ? C.warn : C.bad} /><HiSwitch q={q} hindi={hindi} setHindi={setHindi} /></Row>
+        <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23, marginTop: 6 }}>{shown.q}</Text>
+        {shown.o.map((o, k) => {
           const show = pick !== null, right = k === q.a, mine = k === pick;
           return (
             <Pressable key={k} onPress={() => answer(k)} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: show && right ? C.good : show && mine ? C.bad : C.line, backgroundColor: show && right ? '#EEFBF3' : show && mine ? '#FFF1F0' : '#fff' }}>
@@ -199,7 +209,7 @@ export function QuizScreen() {
 
 export function MockScreen() {
   const nav = useNav();
-  const { st, set } = useStudy();
+  const { st, set, hindi, setHindi } = useStudy();
   // Exam can be chosen per mock (Mission/IAS Hub) without changing the saved target exam
   const exam = EXAM[nav.route.params?.exam ?? st.examId] ?? EXAM.gate;
   const [qs, setQs] = useState<Question[] | null>(null);
@@ -278,9 +288,9 @@ export function MockScreen() {
         {qs.map((q, k) => (
           <Card key={q.id}>
             <Sub>{k + 1}. {SUBJECT[q.s].name}</Sub>
-            <Text style={{ color: C.ink, fontWeight: '600' }}>{q.q}</Text>
+            <Text style={{ color: C.ink, fontWeight: '600' }}>{shownQuestion(q, hindi).q}</Text>
             <Text style={{ color: ans[q.id] === q.a ? C.good : ans[q.id] === undefined ? C.sub : C.bad, marginTop: 4 }}>
-              {ans[q.id] === undefined ? 'Skipped' : ans[q.id] === q.a ? '✓ सही' : `✗ आपका: ${q.o[ans[q.id]]}`} · सही: {q.o[q.a]}
+              {ans[q.id] === undefined ? 'Skipped' : ans[q.id] === q.a ? '✓ सही' : `✗ आपका: ${shownQuestion(q, hindi).o[ans[q.id]]}`} · सही: {shownQuestion(q, hindi).o[q.a]}
             </Text>
             <Sub>{q.e}</Sub>
           </Card>
@@ -289,6 +299,7 @@ export function MockScreen() {
     );
   }
   const q = qs[i];
+  const shown = shownQuestion(q, hindi);
   const mm = Math.floor(left / 60), ss = left % 60;
   return (
     <View>
@@ -298,8 +309,9 @@ export function MockScreen() {
         {qs.map((x, k) => <Pressable key={x.id} onPress={() => { setI(k); setPal(false); }} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] !== undefined ? C.good : '#E3E7EF' }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
       </View>}
       <Card>
-        <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23 }}>{q.q}</Text>
-        {q.o.map((o, k) => (
+        <Row><HiSwitch q={q} hindi={hindi} setHindi={setHindi} /></Row>
+        <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23 }}>{shown.q}</Text>
+        {shown.o.map((o, k) => (
           <Pressable key={k} onPress={() => setAns({ ...ans, [q.id]: k })} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: ans[q.id] === k ? C.brand : C.line, backgroundColor: ans[q.id] === k ? '#EAF0FF' : '#fff' }}>
             <Text style={{ color: C.ink }}>{String.fromCharCode(65 + k)}. {o}</Text>
           </Pressable>

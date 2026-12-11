@@ -18,7 +18,7 @@ import { MORE17 } from './questions_b17';
 import { MOREN as MORE18 } from './questions_b18';
 import { MOREN as MORE19 } from './questions_b19';
 
-export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string }
+export interface Question { id: string; s: SubjectId; t: string; d: 1 | 2 | 3; q: string; o: string[]; a: number; e: string; a0?: number }
 type Raw = [string, 1 | 2 | 3, string, string[], number, string];
 
 const BANK: Partial<Record<SubjectId, Raw[]>> = {
@@ -499,11 +499,11 @@ const seenQ = new Set<string>();
 const hashId = (id: string) => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; };
 export const QUESTIONS: Question[] = ALL.filter((q) => { const k = q.q.trim().toLowerCase(); if (seenQ.has(k)) return false; seenQ.add(k); return true; }).map((q) => {
   // Statement-type option sets (1 only / 2 only / Both … / 1 and 2 only …) keep the real-paper order
-  if (q.o.some((x) => /^(1 only|1 and 2 only|1, 2 and 3|Neither 1 nor 2|Only one|Only two)/.test(x))) return q;
+  if (q.o.some((x) => /^(1 only|1 and 2 only|1, 2 and 3|Neither 1 nor 2|Only one|Only two)/.test(x))) return { ...q, a0: q.a };
   const target = hashId(q.id) % 4;
-  if (target === q.a) return q;
+  if (target === q.a) return { ...q, a0: q.a };
   const o = [...q.o];
   [o[q.a], o[target]] = [o[target], o[q.a]];
-  return { ...q, o, a: target };
+  return { ...q, o, a: target, a0: q.a };  // a0 = answer index in the authored (pre-shuffle) order, used by hindi_q.ts
 });
 export const QMAP = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
