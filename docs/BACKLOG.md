@@ -21,7 +21,7 @@
 - [x] A10 Library AI note fixed; O− explanation; statement options keep the 1 only/2 only/Both/Neither order.
 - [ ] A4 (gs-expert) 300+ new-format GS items: "How many of the above", Statement-I/II, pairs; 150+ difficulty-3. Fact-checker before merge.
 - [ ] A5 (frontend) Weekly test = only that week's chapters, fresh set each week; chapter "practice" filters to the chapter's topics.
-- [~] A6 (gs-expert + frontend) Hindi question text: optional `qh`/`oh` fields, toggle in Settings; start with polity + history.
+- [x] A6 (gs-expert + frontend) Hindi question text: optional `qh`/`oh` fields, toggle in Settings; start with polity + history.
 - [ ] A8 (gs-expert) Lengthen 385 explanations under 25 characters (why the answer is right + one trap).
 - [ ] A9 (QA) Check RSS feeds on a real phone (web preview cannot, CORS); fallback text if a feed is down.
 - [ ] A8b (civil-expert) 511 short explanations (<25 chars) remain in engineering/aptitude subjects (som, sa, rcc, steel, cpm, soil, fm, hyd, env, tr, sur, maths, ga, reason, bmc, em). Rewrite in Hinglish, 60-160 chars; do not change question/options/answer. Test prints the remaining count.
