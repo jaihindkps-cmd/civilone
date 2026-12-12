@@ -6,6 +6,8 @@
  */
 import { SubjectId } from './subjects';
 import { GS_RAW } from './gs_courses';
+import { TGT_GEO_COURSE, TGT_HIST_COURSE, TGT_ECO_COURSE, TGT_CIV_COURSE } from './tgt_courses';
+const TGT_RAW = [TGT_GEO_COURSE, TGT_HIST_COURSE, TGT_ECO_COURSE, TGT_CIV_COURSE];
 
 export type Level = 'upsc' | 'btech' | 'mtech' | 'phd' | 'mba' | 'exam';
 export const LEVELS: { id: Level; name: string; icon: string; desc: string }[] = [
@@ -471,7 +473,7 @@ const RAW: RawCourse[] = [
   ] },
 ];
 
-export const COURSES: Course[] = [...GS_RAW, ...RAW].map((c) => ({
+export const COURSES: Course[] = [...GS_RAW, ...TGT_RAW, ...RAW].map((c) => ({
   ...c,
   chapters: c.ch.map((line, i) => {
     const [title, note = '', formulas = '', tip = ''] = line.split('~').map((x) => x.trim());

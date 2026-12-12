@@ -18,6 +18,19 @@ export interface Exam {
 
 export const EXAMS: Exam[] = [
   {
+    id: 'uptgtsst', name: 'UPESSC TGT सामाजिक विज्ञान (विषय कोड-09)', short: 'UP TGT SST', body: 'UPESSC, प्रयागराज', level: 'शिक्षक (TGT)',
+    stages: [
+      { name: 'लिखित परीक्षा', detail: 'Advt 07/2026: परीक्षा 23–24 दिसंबर 2026 बताई गई है (समाचार स्रोत; official site से मिलाएँ)। Offline OMR, 2 घंटे। Pattern के दो अलग-अलग स्रोत हैं: 120 प्रश्न (3 अंक, −1) या 125 प्रश्न (4 अंक) — official advertisement PDF से पक्का करें; app में सुरक्षित तरीके से −1 मानकर अभ्यास होगा।' },
+      { name: 'Syllabus (चार भाग)', detail: '(अ) भूगोल · (ब) इतिहास · (स) अर्थशास्त्र · (द) नागरिक शास्त्र — subject code 09 का आयोग का पाठ्यक्रम।' },
+      { name: 'चयन', detail: 'लिखित परीक्षा के अंकों पर merit, फिर दस्तावेज़ सत्यापन (स्रोत: समाचार/coaching; official से मिलाएँ)।' },
+    ],
+    weights: { geog: 25, history: 25, economy: 25, polity: 25 },
+    mock: { questions: 25, minutes: 25, marks: 3, negative: 1 },
+    full: { questions: 120, minutes: 120 },
+    strategy: ['पहले NCERT 6–12 (Social Science) से बुनियाद, फिर syllabus के चार भाग क्रम से', 'हर chapter: एक बार पढ़ें → तुरंत 5 सवाल → कल revision', 'Match-the-list और statement वाले सवाल रोज़ 10', 'आख़िरी हफ़्ते सिर्फ़ revision sheet + mistakes + mocks', 'Exam में −1 संभव मानें: दो option कटने पर ही अंदाज़ा लगाएँ'],
+    officialSite: 'upessc.up.gov.in',
+  },
+  {
     id: 'gate', name: 'GATE Civil Engineering (CE)', short: 'GATE CE', body: 'IITs/IISc (GATE 2027: IIT Madras)', level: 'M.Tech / PSU / Research',
     stages: [
       { name: 'CBT (3 घंटे)', detail: '65 प्रश्न, 100 marks: General Aptitude 15, Engg. Maths 13, Civil 72। MCQ, MSQ, NAT। गलत MCQ पर 1-mark में ⅓ और 2-mark में ⅔ कटते हैं; MSQ/NAT में negative नहीं।' },
