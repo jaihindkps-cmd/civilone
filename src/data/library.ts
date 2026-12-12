@@ -8,10 +8,12 @@ import { SubjectId } from './subjects';
 import { GS_RAW } from './gs_courses';
 import { TGT_GEO_COURSE, TGT_HIST_COURSE, TGT_ECO_COURSE, TGT_CIV_COURSE } from './tgt_courses';
 const TGT_RAW = [TGT_GEO_COURSE, TGT_HIST_COURSE, TGT_ECO_COURSE, TGT_CIV_COURSE];
+import { FND_RAW } from './fnd_courses';
 
-export type Level = 'upsc' | 'btech' | 'mtech' | 'phd' | 'mba' | 'exam';
+export type Level = 'upsc' | 'comp' | 'btech' | 'mtech' | 'phd' | 'mba' | 'exam';
 export const LEVELS: { id: Level; name: string; icon: string; desc: string }[] = [
   { id: 'upsc', name: 'UPSC Prelims GS: Mission 2027', icon: '🎯', desc: 'Polity, Economy, History, Geography, Environment, Science, IR, CSAT: हर chapter का आसान lesson' },
+  { id: 'comp', name: 'प्रतियोगी परीक्षा: SSC, Bank, Railway, TET, PCS, Police', icon: '📚', desc: 'गणित, Reasoning, English, हिन्दी, Pedagogy, Computer: एक बार पढ़ें, हर exam में काम आए' },
   { id: 'btech', name: 'B.Tech / Diploma core', icon: '🎓', desc: 'सभी core subjects: नींव से design तक' },
   { id: 'mtech', name: 'M.Tech specializations', icon: '🏛', desc: 'Structural, Geotech, Transportation, Water, Environment, CTM, GIS' },
   { id: 'phd', name: 'PhD / Research', icon: '🔬', desc: 'Research methods, computation, आज के research frontiers' },
@@ -473,7 +475,7 @@ const RAW: RawCourse[] = [
   ] },
 ];
 
-export const COURSES: Course[] = [...GS_RAW, ...TGT_RAW, ...RAW].map((c) => ({
+export const COURSES: Course[] = [...GS_RAW, ...TGT_RAW, ...FND_RAW, ...RAW].map((c) => ({
   ...c,
   chapters: c.ch.map((line, i) => {
     const [title, note = '', formulas = '', tip = ''] = line.split('~').map((x) => x.trim());

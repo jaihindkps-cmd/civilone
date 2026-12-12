@@ -18,6 +18,11 @@ import { MORE17 } from './questions_b17';
 import { MOREN as MORE18 } from './questions_b18';
 import { MOREN as MORE19 } from './questions_b19';
 import { MOREN as MORE20 } from './questions_b20';
+import { MOREN as MOREG_quant } from './questions_g_quant';
+import { MOREN as MOREG_english } from './questions_g_english';
+import { MOREN as MOREG_hindi } from './questions_g_hindi';
+import { MOREN as MOREG_cdp } from './questions_g_cdp';
+import { MOREN as MOREG_computer } from './questions_g_computer';
 import { MOREN as MORET1 } from './questions_t1';
 import { MOREN as MORET2 } from './questions_t2';
 import { MOREN as MORET3 } from './questions_t3';
@@ -506,6 +511,16 @@ const ALL: Question[] = (Object.entries(BANK) as [SubjectId, Raw[]][]).flatMap((
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-c${i + 1}`, s, t, d, q, o, a, e })),
 )).concat((Object.entries(MORET4) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
   list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-b${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MOREG_quant) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-a${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MOREG_english) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-a${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MOREG_hindi) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-a${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MOREG_cdp) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-a${i + 1}`, s, t, d, q, o, a, e })),
+)).concat((Object.entries(MOREG_computer) as [SubjectId, Raw[]][]).flatMap(([s, list]) =>
+  list.map(([t, d, q, o, a, e], i) => ({ id: `${s}-a${i + 1}`, s, t, d, q, o, a, e })),
 ));
 
 // Remove repeated questions (keep the first), then spread the correct answer evenly over A–D

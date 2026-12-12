@@ -1,0 +1,9 @@
+/** Competitive-exam foundation MCQs: General Hindi. Original; fact-checked before merge. */
+import { SubjectId } from './subjects';
+
+type Raw = [string, 1 | 2 | 3, string, string[], number, string];
+
+export const MOREN: Partial<Record<SubjectId, Raw[]>> = {
+  hindi: [
+  ],
+};

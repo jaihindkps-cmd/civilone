@@ -1,7 +1,8 @@
 export type SubjectId =
   | 'em' | 'som' | 'sa' | 'rcc' | 'steel' | 'bmc' | 'cpm' | 'soil' | 'fm' | 'hyd' | 'env' | 'tr' | 'sur'
   | 'maths' | 'ga' | 'reason' | 'gk' | 'eseGs'
-  | 'polity' | 'history' | 'geog' | 'economy' | 'envgs' | 'scitech';
+  | 'polity' | 'history' | 'geog' | 'economy' | 'envgs' | 'scitech'
+  | 'quant' | 'english' | 'hindi' | 'cdp' | 'computer';
 
 export interface Subject {
   id: SubjectId; name: string; hi: string; icon: string;
@@ -161,6 +162,36 @@ export const SUBJECTS: Subject[] = [
     topics: ['Space (ISRO missions)', 'Defence technology', 'Biotechnology & health', 'IT, AI, quantum, semiconductors', 'Energy & nuclear', 'Basic physics, chemistry, biology (NCERT)'],
     books: ['NCERT Class 6–10 Science', 'PIB / ISRO / DST releases', 'The Hindu – Science page', 'India Year Book'],
     tips: ['Current tech को basic science से समझाएँ', 'ISRO missions: उद्देश्य, orbit, launcher', 'Mains GS III में "applications & concerns"'],
+  },
+  {
+    id: 'quant', name: 'Quantitative Aptitude (Maths)', hi: 'गणित / संख्यात्मक अभियोग्यता', icon: '🔢',
+    topics: ['Number system & simplification', 'Percentage, ratio & average', 'Profit-loss & interest', 'Time-work, pipes & speed', 'Algebra', 'Geometry & mensuration', 'Trigonometry', 'Data interpretation & statistics'],
+    books: ['NCERT गणित 6–10', 'R. S. Aggarwal – Quantitative Aptitude'],
+    tips: ['हर अध्याय के 3–4 shortcut याद रखें, फिर रोज़ 20 सवाल टाइमर के साथ', 'पहले आसान सवाल, कठिन को छोड़कर आगे बढ़ें'],
+  },
+  {
+    id: 'english', name: 'General English', hi: 'सामान्य अंग्रेज़ी', icon: '🔤',
+    topics: ['Grammar: parts of speech & tenses', 'Error spotting & sentence improvement', 'Vocabulary: synonyms, antonyms, one-word', 'Idioms & phrases', 'Voice & narration', 'Reading comprehension & cloze'],
+    books: ['Wren & Martin – High School English Grammar', 'NCERT English 9–10'],
+    tips: ['रोज़ 10 नए शब्द, वाक्य में प्रयोग के साथ', 'Error spotting में पहले subject-verb agreement देखें'],
+  },
+  {
+    id: 'hindi', name: 'सामान्य हिन्दी', hi: 'सामान्य हिन्दी', icon: '📝',
+    topics: ['वर्ण, संधि और समास', 'संज्ञा, सर्वनाम, विशेषण, क्रिया', 'शब्द-भंडार: पर्यायवाची, विलोम, अनेकार्थी', 'वाक्य-शुद्धि और वर्तनी', 'मुहावरे और लोकोक्तियाँ', 'अलंकार, रस, छंद', 'हिन्दी साहित्य: लेखक और रचनाएँ'],
+    books: ['NCERT हिन्दी 6–12', 'वासुदेवनन्दन प्रसाद – आधुनिक हिन्दी व्याकरण और रचना'],
+    tips: ['संधि-समास के नियम उदाहरण से याद करें', 'लेखक–रचना की सूची रोज़ एक बार दोहराएँ'],
+  },
+  {
+    id: 'cdp', name: 'Child Development & Pedagogy', hi: 'बाल विकास एवं शिक्षाशास्त्र', icon: '🧒',
+    topics: ['Growth & development principles', 'Learning theories (Piaget, Vygotsky, Kohlberg)', 'Intelligence, personality & individual differences', 'Inclusive education & special needs', 'Assessment & evaluation (CCE)', 'Teaching methods & NCF/NEP', 'Language & maths/EVS pedagogy'],
+    books: ['NCERT/NCF 2005 और NEP 2020 दस्तावेज़', 'CTET के पिछले वर्षों के प्रश्न-पत्र (अभ्यास हेतु)'],
+    tips: ['हर सिद्धांतकार: नाम → सिद्धांत → चरण → कक्षा में उपयोग', 'Pedagogy में बाल-केंद्रित उत्तर सबसे सुरक्षित'],
+  },
+  {
+    id: 'computer', name: 'Computer Awareness', hi: 'कंप्यूटर ज्ञान', icon: '💻',
+    topics: ['Computer basics & generations', 'Hardware, memory & devices', 'Software & operating systems', 'MS Office basics', 'Internet, networking & email', 'Cyber security & shortcuts'],
+    books: ['NCERT/NIELIT CCC अध्ययन सामग्री'],
+    tips: ['Units (bit, byte, KB…) और abbreviations की सूची रोज़ दोहराएँ'],
   },
 ];
 
