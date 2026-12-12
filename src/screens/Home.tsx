@@ -10,8 +10,9 @@ import { useNav } from '../nav';
 import { useStore } from '../store';
 import { EXAM } from '../data/exams';
 import { SUBJECT } from '../data/subjects';
-import { dueIds, isUpsc, readiness, streak, studyPlan, subjectStats } from '../study';
+import { dueIds, isTgt, isUpsc, readiness, streak, studyPlan, subjectStats } from '../study';
 import { MissionToday } from './Mission';
+import { TgtToday } from './Tgt';
 import { STAGES } from '../data/lifecycle';
 import { workAlerts, stageProgress } from './Works';
 import { inr, f } from '../eng/core';
@@ -48,7 +49,7 @@ export default function Home() {
     return out.slice(0, 14);
   }, [q, state.works]);
 
-  const studyCard = isUpsc(st.examId) ? <View key="study"><MissionToday /></View> : (
+  const studyCard = isUpsc(st.examId) ? <View key="study"><MissionToday /></View> : isTgt(st.examId) ? <View key="study"><TgtToday /></View> : (
     <Pressable key="study" onPress={() => nav.tab('study')}>
       <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.study.color }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>

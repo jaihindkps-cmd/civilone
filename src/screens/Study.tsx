@@ -12,8 +12,9 @@ import { hindiFor, shownQuestion } from '../data/hindi';
 import { CARDS as BASE_CARDS } from '../data/flashcards';
 import { dueChapters, formulaCards } from '../memory';
 import { MissionToday } from './Mission';
+import { TgtToday } from './Tgt';
 const CARDS = [...BASE_CARDS, ...(formulaCards() as typeof BASE_CARDS)];
-import { allQuestions, Attempt, buildMock, paperSet, isUpsc, UPSC_DEFAULTS, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { allQuestions, Attempt, buildMock, paperSet, isUpsc, isTgt, examDefaults, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
 import { generateMcq } from '../ai';
 import { certificatePdf } from '../pdf';
 import { COURSE } from '../data/library';
@@ -52,7 +53,7 @@ export function StudyHome() {
       <Header title="पढ़ाई" sub="आपकी कमज़ोरी और exam के हिसाब से रोज़ का plan" />
       <Card>
         <Sub>Target exam</Sub>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set((s0) => ({ examId: e.id, ...(isUpsc(e.id) && !s0.examDate ? UPSC_DEFAULTS : {}) }))} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EXAMS.map((e) => <Chip key={e.id} label={e.short} active={st.examId === e.id} onPress={() => set((s0) => ({ examId: e.id, ...(!s0.examDate || s0.examId !== e.id ? examDefaults(e.id) : {}) }))} />)}</View>
         <Row><Half><DateField label="Exam date" value={st.examDate} onChange={(v) => set(() => ({ examDate: v }))} /></Half><Half><NumField label="पढ़ाई घंटे/दिन" value={st.hoursPerDay} onChange={(v) => set(() => ({ hoursPerDay: v }))} /></Half></Row>
       </Card>
       <Card>
@@ -66,8 +67,8 @@ export function StudyHome() {
         {st.attempts.length < 10 && <Sub style={{ color: C.warn }}>तैयारी का % कम से कम 10 सवाल हल करने के बाद दिखेगा।</Sub>}
         {!st.examDate && <Sub style={{ color: C.warn }}>Exam date डालें: plan उसी हिसाब से phase बदलेगा।</Sub>}
       </Card>
-      {isUpsc(st.examId) ? <MissionToday /> : null}
-      <Card style={{ backgroundColor: '#F4F7FF', display: isUpsc(st.examId) ? 'none' : 'flex' }}>
+      {isUpsc(st.examId) ? <MissionToday /> : isTgt(st.examId) ? <TgtToday /> : null}
+      <Card style={{ backgroundColor: '#F4F7FF', display: isUpsc(st.examId) || isTgt(st.examId) ? 'none' : 'flex' }}>
         <H>आज का plan</H>
         {todayPlan?.off ? <Sub>आज छुट्टी: सिर्फ़ revision due cards करें।</Sub> : todayPlan?.blocks.map((b) => (
           <Pressable key={b.s} onPress={() => nav.push('quiz', { ids: practiceSet(st, b.s, 10).map((q) => q.id), title: SUBJECT[b.s].name })}>
