@@ -129,11 +129,19 @@ export function revisionCounts(st: StudyState & { chrev?: Record<string, SrsItem
 }
 
 /** Questions related to a chapter (title words matched against topic/question), else the subject bank. */
+const STOP = new Set(['india', 'indian', 'world', 'with', 'from', 'post', 'early', 'basic', 'age', 'and', 'the', 'their', 'other', 'types', 'concepts', 'practice']);
+/** Practice questions that best match a chapter (scored by distinctive words of its title, note and facts). TGT chapters draw only from the TGT bank. */
 export function relatedQuestions(all: { id: string; s: string; t: string; q: string }[], chId: string, n = 5) {
   const f = findChapter(chId);
   if (!f?.course.s) return [];
-  const words = f.chapter.title.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3);
-  const subj = all.filter((q) => q.s === f.course.s);
-  const rel = subj.filter((q) => words.some((w) => `${q.t} ${q.q}`.toLowerCase().includes(w)));
-  return (rel.length >= 3 ? rel : subj).slice(0, n);
+  const text = `${f.chapter.title} ${f.chapter.note} ${f.chapter.formulas.join(' ')}`.toLowerCase();
+  const words = [...new Set(text.split(/[^a-z\u0900-\u097f]+/).filter((w) => w.length > 3 && !STOP.has(w)))];
+  const tgt = f.course.id.startsWith('tgt-');
+  const subj = all.filter((q) => q.s === f.course.s && (!tgt || /^(geog-e|history-d|economy-c|polity-b)\d+$/.test(q.id)));
+  const scored = subj.map((q) => {
+    const h = `${q.t} ${q.q}`.toLowerCase();
+    return { q, k: words.reduce((a, w) => a + (h.includes(w) ? 1 : 0), 0) };
+  }).filter((x) => x.k > 0).sort((a, b) => b.k - a.k);
+  const rel = scored.map((x) => x.q);
+  return (rel.length >= 3 ? rel : [...rel, ...subj.filter((q) => !rel.includes(q))]).slice(0, n);
 }

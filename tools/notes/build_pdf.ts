@@ -36,7 +36,7 @@ function course(c: Course) {
       + (p?.exam ? `<div class="exam" style="margin-top:6px"><b>Exam में:</b> ${esc(p.exam)}</div>` : '')
       + (ch.formulas.length ? `<div class="k">Formulas / Facts</div><div class="f">${ch.formulas.map(esc).join('<br>')}</div>` : '')
       + (ch.tip ? `<div class="tip">💡 ${esc(ch.tip)}</div>` : '')
-      + (qs.length ? `<div class="k">खुद से पूछें (active recall)</div>${qs.map((q) => `<div class="q">• ${esc(q.q.split('\n')[0])} <span class="a">→ ${esc(q.o[q.a])}</span></div>`).join('')}` : '')
+      + (qs.length ? `<div class="k">खुद से पूछें (active recall)</div>${qs.map((q) => `<div class="q">• ${esc(q.q)}<br> <span class="a">→ ${esc(q.o[q.a])}</span></div>`).join('')}` : '')
       + `</div>`;
   }).join('');
   return `<section><h1>${esc(c.hi || c.name)}</h1><div class="sub">${esc(c.name)} · ${c.chapters.length} chapters</div><br>${body}</section>`;
