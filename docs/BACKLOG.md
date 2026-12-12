@@ -25,3 +25,10 @@
 - [ ] A8 (gs-expert) Lengthen 385 explanations under 25 characters (why the answer is right + one trap).
 - [ ] A9 (QA) Check RSS feeds on a real phone (web preview cannot, CORS); fallback text if a feed is down.
 - [ ] A8b (civil-expert) 511 short explanations (<25 chars) remain in engineering/aptitude subjects (som, sa, rcc, steel, cpm, soil, fm, hyd, env, tr, sur, maths, ga, reason, bmc, em). Rewrite in Hinglish, 60-160 chars; do not change question/options/answer. Test prints the remaining count.
+
+## UP TGT Social Science (code 09), Dec 2026
+- [x] T1 Exam entry, TGT today card, 4 courses (27 chapters), 357 MCQs, fact-checked (eco, civics, history, geography).
+- [ ] T2 (owner) Confirm the exam pattern from the official advertisement (120 Q / 3 marks / −1 vs 125 Q / 4 marks) and update EXAM.uptgtsst + the card note.
+- [ ] T3 (gs-expert) Hindi text for TGT questions that are in English (use hindi_q.ts mapping).
+- [ ] T4 (gs-expert) 2 more full-length 120-question TGT papers with fixed seeds (paperSet) after the exam pattern is confirmed.
+- [ ] T5 (gs-expert) General awareness part if the official pattern has it (30 Q).

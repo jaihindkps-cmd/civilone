@@ -30,6 +30,13 @@ const DAY = 86400000;
 /** UPSC CSE targets follow the Mission 2027 plan instead of the generic subject plan. */
 export const isUpsc = (examId: string) => examId.startsWith('upsc');
 export const UPSC_DEFAULTS = { examDate: '2027-05-23', hoursPerDay: 2 };
+/** UPESSC TGT Social Science (code 09). Exam date as reported for Advt 07/2026 (verify on upessc.up.gov.in). */
+export const isTgt = (examId: string) => examId === 'uptgtsst';
+export const TGT_DEFAULTS = { examDate: '2026-12-23', hoursPerDay: 2 };
+/** Default exam date/hours when a target exam is first chosen. */
+export const examDefaults = (examId: string) => (isUpsc(examId) ? UPSC_DEFAULTS : isTgt(examId) ? TGT_DEFAULTS : {});
+/** TGT-only practice bank: the four TGT batches (ids geog-e*, history-d*, economy-c*, polity-b*). */
+export const isTgtQuestion = (id: string) => /^(geog-e|history-d|economy-c|polity-b)\d+$/.test(id);
 
 export const allQuestions = (st: StudyState): Question[] => (st.custom?.length ? [...QUESTIONS, ...st.custom] : QUESTIONS);
 export const qById = (st: StudyState, id: string): Question | undefined => QUESTIONS.find((q) => q.id === id) ?? st.custom?.find((q) => q.id === id);

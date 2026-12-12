@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { examDefaults } from '../study';
 import { Pressable, Text, View } from 'react-native';
 import { Btn, Card, Field, Header, Sub } from '../ui';
 import { useStore } from '../store';
@@ -21,7 +22,7 @@ export function Onboarding() {
   const [name, setName] = useState(state.name);
   const [role, setRole] = useState<Role>('engineer');
   const [exam, setExam] = useState(state.study.examId);
-  const finish = () => update((s) => ({ ...s, name: name.trim(), profile: { role, onboarded: true }, study: { ...s.study, examId: exam, ...(exam.startsWith('upsc') && !s.study.examDate ? { examDate: '2027-05-23', hoursPerDay: 2 } : {}) } }), { silent: true });
+  const finish = () => update((s) => ({ ...s, name: name.trim(), profile: { role, onboarded: true }, study: { ...s.study, examId: exam, ...(!s.study.examDate ? examDefaults(exam) : {}) } }), { silent: true });
   return (
     <View style={{ paddingTop: 10 }}>
       {step === 0 && (

@@ -364,3 +364,17 @@ yes('parseYmd local midnight', new Date(parseYmd('2026-03-10')).getHours() === 0
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
+// ---- UPESSC TGT Social Science
+{
+  const S = require('../src/study');
+  const { COURSE } = require('../src/data/library');
+  const { LESSONS } = require('../src/data/lessons');
+  const { QUESTIONS } = require('../src/data/questions');
+  const { EXAM } = require('../src/data/exams');
+  const ids = ['tgt-geo', 'tgt-hist', 'tgt-eco', 'tgt-civ'];
+  const chs = ids.flatMap((c: string) => COURSE[c]?.chapters ?? []);
+  yes(`TGT: 4 sections, 27 chapters, all with lessons (${chs.length})`, chs.length === 27 && chs.every((c: any) => !!LESSONS[c.id] && LESSONS[c.id].length > 1500));
+  const tq = QUESTIONS.filter((q: any) => S.isTgtQuestion(q.id));
+  yes(`TGT: 300+ practice questions in all four sections (${tq.length})`, tq.length >= 300 && ['geog', 'history', 'economy', 'polity'].every((s) => tq.filter((q: any) => q.s === s).length >= 60));
+  yes('TGT exam: defaults and mock pattern', S.isTgt('uptgtsst') && S.examDefaults('uptgtsst').examDate === '2026-12-23' && EXAM.uptgtsst.full.questions === 120 && EXAM.uptgtsst.mock.negative === 1);
+}
