@@ -1,6 +1,14 @@
 # Changelog
 
 
+
+## Unreleased: UP TGT सामाजिक विज्ञान (कोड-09)
+- New target exam "UP TGT SST" (UPESSC): picking it sets exam date 23 Dec 2026 and shows one TGT card on Home and Study (countdown, chapters per day, next chapter, revision, notes for all four sections, practice, 25-question and 120-question mocks with −1 marking).
+- 27 chapters of deep Hinglish notes in four sections: (अ) भूगोल 9, (ब) इतिहास 7, (स) अर्थशास्त्र 4, (द) नागरिक शास्त्र 7, with memory aids (mnemonics, timelines, comparisons) and worked examples.
+- 357 original TGT-style practice questions (match-the-list, chronology, statements, "which is NOT", time-difference sums), each fact-checked by an independent checker.
+- Owner-only tool: tools/notes/build_pdf.ts makes master-notes PDFs (not part of the app).
+- Exam pattern figures come from news/coaching summaries (official site could not be opened); verify on upessc.up.gov.in.
+
 ## Unreleased (audit fixes)
 - UPSC aspirants see one plan: the Mission 2027 card on Home and Study (next chapter, due revisions, form countdown, current affairs).
 - Choosing IAS Prelims/CSAT fills exam date 23 May 2027 and 2 h/day.
