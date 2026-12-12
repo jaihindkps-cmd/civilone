@@ -7,3 +7,4 @@ dist/
 *.keystore
 !android/app/debug.keystore
 .env
+out/
