@@ -50,7 +50,7 @@ function pack(examId: string) {
   const inBank = examBankFilter(examId);
   const own = QUESTIONS.filter((q) => inBank(q.id));
   const paper = (own.length >= 30 ? own : paperSet(examId, 1, 60) as any[]).slice(0, 60);
-  const qHtml = paper.map((q, i) => `<div class="q"><b>${i + 1}.</b> ${esc(q.q)}<br>${q.o.map((o: string, k: number) => `(${'ABCD'[k]}) ${esc(o)}`).join(' &nbsp; ')}</div>`).join('');
+  const qHtml = paper.map((q, i) => `<div class="q" style="page-break-inside:avoid;margin-bottom:9px"><b>${i + 1}.</b> ${esc(q.q)}<div style="margin-left:14px">${q.o.map((o: string, k: number) => `(${'ABCD'[k]}) ${esc(o)}`).join('<br>')}</div></div>`).join('');
   const keyHtml = paper.map((q, i) => `<div class="q"><b>${i + 1}.</b> <span class="a">${'ABCD'[q.a]}</span> — ${esc(q.e)}</div>`).join('');
 
   const html = `<html><head><meta charset="utf-8"><style>${CSS} table{border-collapse:collapse;width:100%;font-size:10pt}td,th{border:1px solid #cbd5e1;padding:4px 6px;vertical-align:top}th{background:#eff6ff}h1.big{font-size:24pt}.box{border-left:5px solid #1d4ed8;background:#f8fafc;padding:8px 12px;margin:8px 0}</style></head><body>
