@@ -14,20 +14,36 @@ export interface Exam {
   full?: { questions: number; minutes: number };  // real exam pattern (full-length mock)
   strategy: string[];
   officialSite: string;
+  category?: 'civil' | 'teaching' | 'ssc' | 'bank' | 'railway' | 'police' | 'defence' | 'engg';
+  /** Library courses that make up this exam's notes (shown in the exam's today card). */
+  courses?: string[];
 }
 
 export const EXAMS: Exam[] = [
   {
-    id: 'uptgtsst', name: 'UPESSC TGT सामाजिक विज्ञान (विषय कोड-09)', short: 'UP TGT SST', body: 'UPESSC, प्रयागराज', level: 'शिक्षक (TGT)',
+    id: 'uptgtsst', name: 'UPESSC TGT सामाजिक विज्ञान (विषय कोड-09)', short: 'UP TGT SST', body: 'UPESSC, प्रयागराज', level: 'शिक्षक (TGT)', category: 'teaching', courses: ['tgt-geo', 'tgt-hist', 'tgt-eco', 'tgt-civ'],
     stages: [
-      { name: 'लिखित परीक्षा', detail: 'Advt 07/2026: परीक्षा 23–24 दिसंबर 2026 बताई गई है (समाचार स्रोत; official site से मिलाएँ)। Offline OMR, 2 घंटे। Pattern के दो अलग-अलग स्रोत हैं: 120 प्रश्न (3 अंक, −1) या 125 प्रश्न (4 अंक) — official advertisement PDF से पक्का करें; app में सुरक्षित तरीके से −1 मानकर अभ्यास होगा।' },
+      { name: 'लिखित परीक्षा', detail: 'Advt 07/2026 (UPESSC): 120 प्रश्न × 3 अंक = 360 अंक, 2 घंटे, offline OMR। 90 प्रश्न विषय के + 30 सामान्य अध्ययन (इतिहास, भारत-UP भूगोल, राजव्यवस्था, अर्थव्यवस्था, विज्ञान, UP GK, current affairs)। Negative marking है; कितनी, यह official advertisement से मिलाएँ (app में −1 मानकर अभ्यास)। परीक्षा 23–24 दिसंबर 2026 बताई गई है।' },
+      { name: 'चयन', detail: 'TGT में interview नहीं; लिखित परीक्षा की merit से चयन, फिर दस्तावेज़ सत्यापन।' },
       { name: 'Syllabus (चार भाग)', detail: '(अ) भूगोल · (ब) इतिहास · (स) अर्थशास्त्र · (द) नागरिक शास्त्र — subject code 09 का आयोग का पाठ्यक्रम।' },
-      { name: 'चयन', detail: 'लिखित परीक्षा के अंकों पर merit, फिर दस्तावेज़ सत्यापन (स्रोत: समाचार/coaching; official से मिलाएँ)।' },
     ],
-    weights: { geog: 25, history: 25, economy: 25, polity: 25 },
+    weights: { geog: 20, history: 22, economy: 17, polity: 21, scitech: 10, gk: 10 },
     mock: { questions: 25, minutes: 25, marks: 3, negative: 1 },
     full: { questions: 120, minutes: 120 },
-    strategy: ['पहले NCERT 6–12 (Social Science) से बुनियाद, फिर syllabus के चार भाग क्रम से', 'हर chapter: एक बार पढ़ें → तुरंत 5 सवाल → कल revision', 'Match-the-list और statement वाले सवाल रोज़ 10', 'आख़िरी हफ़्ते सिर्फ़ revision sheet + mistakes + mocks', 'Exam में −1 संभव मानें: दो option कटने पर ही अंदाज़ा लगाएँ'],
+    strategy: ['पहले NCERT 6–12 (Social Science) से बुनियाद, फिर syllabus के चार भाग क्रम से', 'हर chapter: एक बार पढ़ें → तुरंत 10 सवाल → कल revision', '30 सामान्य अध्ययन वाले सवालों के लिए UP GK और current affairs रोज़ 15 मिनट', 'आख़िरी 2 दिन सिर्फ़ revision sheet + गलतियाँ + एक full mock', 'Negative marking: दो option कटने पर ही अंदाज़ा लगाएँ'],
+    officialSite: 'upessc.up.gov.in',
+  },
+  {
+    id: 'uptgtmath', name: 'UPESSC TGT गणित (Mathematics)', short: 'UP TGT Maths', body: 'UPESSC, प्रयागराज', level: 'शिक्षक (TGT)', category: 'teaching', courses: ['tgt-math'],
+    stages: [
+      { name: 'लिखित परीक्षा', detail: 'Advt 07/2026 (UPESSC): 120 प्रश्न × 3 अंक = 360 अंक, 2 घंटे, offline OMR। 90 प्रश्न विषय के + 30 सामान्य अध्ययन (इतिहास, भारत-UP भूगोल, राजव्यवस्था, अर्थव्यवस्था, विज्ञान, UP GK, current affairs)। Negative marking है; कितनी, यह official advertisement से मिलाएँ (app में −1 मानकर अभ्यास)। परीक्षा 23–24 दिसंबर 2026 बताई गई है।' },
+      { name: 'चयन', detail: 'TGT में interview नहीं; लिखित परीक्षा की merit से चयन, फिर दस्तावेज़ सत्यापन।' },
+      { name: 'Syllabus (14 इकाइयाँ)', detail: 'व्यावसायिक गणित, सांख्यिकी, बीजगणित, प्रायिकता, समुच्चय व समूह, वास्तविक विश्लेषण, त्रिकोणमिति, सम्मिश्र संख्याएँ, ज्यामिति, निर्देशांक ज्यामिति, कलन, सदिश, स्थैतिकी, गतिकी।' },
+    ],
+    weights: { math: 75, history: 5, geog: 5, polity: 5, economy: 3, scitech: 4, gk: 3 },
+    mock: { questions: 25, minutes: 25, marks: 3, negative: 1 },
+    full: { questions: 120, minutes: 120 },
+    strategy: ['हर इकाई का 1 पेज formula sheet बनाएँ और रोज़ एक बार दोहराएँ', 'पहले scoring इकाइयाँ: व्यावसायिक गणित, सांख्यिकी, बीजगणित, त्रिकोणमिति, कलन, निर्देशांक', 'हर chapter के बाद 15 सवाल, गलत वाले अगले दिन दोबारा', 'लंबे सवाल पर 2 मिनट से ज़्यादा न रुकें, बाद में लौटें', '30 सामान्य अध्ययन के सवालों के लिए रोज़ 15 मिनट UP GK + current affairs'],
     officialSite: 'upessc.up.gov.in',
   },
   {

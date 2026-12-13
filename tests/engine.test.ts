@@ -378,3 +378,14 @@ if (fail) process.exit(1);
   yes(`TGT: 300+ practice questions in all four sections (${tq.length})`, tq.length >= 300 && ['geog', 'history', 'economy', 'polity'].every((s) => tq.filter((q: any) => q.s === s).length >= 60));
   yes('TGT exam: defaults and mock pattern', S.isTgt('uptgtsst') && S.examDefaults('uptgtsst').examDate === '2026-12-23' && EXAM.uptgtsst.full.questions === 120 && EXAM.uptgtsst.mock.negative === 1);
 }
+// ---- UP TGT Maths
+{
+  const S = require('../src/study');
+  const { EXAM } = require('../src/data/exams');
+  const { COURSE } = require('../src/data/library');
+  const { SUBJECT } = require('../src/data/subjects');
+  const m = EXAM.uptgtmath;
+  const w = Object.values(m.weights).reduce((a: number, b: any) => a + b, 0);
+  yes('TGT Maths exam: 120 Q × 3, weights 100, 14-unit course', S.isTgt('uptgtmath') && m.full.questions === 120 && m.mock.marks === 3 && w === 100 && COURSE['tgt-math']?.chapters.length === 14 && SUBJECT.math.topics.length === 14);
+  yes('TGT banks: maths bank only maths, SST bank only SST', S.examBankFilter('uptgtmath')('math-a1') && !S.examBankFilter('uptgtmath')('history-d1') && S.examBankFilter('uptgtsst')('history-d1'));
+}
