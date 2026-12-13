@@ -14,7 +14,21 @@ export interface Exam {
   full?: { questions: number; minutes: number };  // real exam pattern (full-length mock)
   strategy: string[];
   officialSite: string;
+  category?: ExamCat;
+  /** Library courses that make up this exam's notes (shown in the exam's today card). */
+  courses?: string[];
 }
+export type ExamCat = 'civil' | 'teaching' | 'ssc' | 'bank' | 'railway' | 'police' | 'defence' | 'engg';
+export const EXAM_CATS: { id: ExamCat; name: string; icon: string }[] = [
+  { id: 'civil', name: 'सिविल सेवा (IAS, PCS)', icon: '🏛' },
+  { id: 'teaching', name: 'शिक्षक (TET, TGT, PGT)', icon: '👩‍🏫' },
+  { id: 'ssc', name: 'SSC', icon: '📋' },
+  { id: 'bank', name: 'बैंक (PO, Clerk)', icon: '🏦' },
+  { id: 'railway', name: 'रेलवे', icon: '🚆' },
+  { id: 'police', name: 'पुलिस', icon: '👮' },
+  { id: 'defence', name: 'रक्षा (NDA, CDS)', icon: '🎖' },
+  { id: 'engg', name: 'इंजीनियरिंग (GATE, ESE, JE, AE)', icon: '🏗' },
+];
 
 export const EXAMS: Exam[] = [
   {
