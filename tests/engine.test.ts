@@ -362,8 +362,6 @@ yes('parseYmd local midnight', new Date(parseYmd('2026-03-10')).getHours() === 0
   yes('A4b: all 72 reach QUESTIONS with unique -f ids (none removed as duplicates)', ids.length === 72 && new Set(ids.map((q: any) => q.id)).size === 72);
 }
 
-console.log(`\n${pass} passed, ${fail} failed`);
-if (fail) process.exit(1);
 // ---- UPESSC TGT Social Science
 {
   const S = require('../src/study');
@@ -389,3 +387,5 @@ if (fail) process.exit(1);
   yes('TGT Maths exam: 120 Q × 3, weights 100, 14-unit course', S.isTgt('uptgtmath') && m.full.questions === 120 && m.mock.marks === 3 && w === 100 && COURSE['tgt-math']?.chapters.length === 14 && SUBJECT.math.topics.length === 14);
   yes('TGT banks: maths bank only maths, SST bank only SST', S.examBankFilter('uptgtmath')('math-a1') && !S.examBankFilter('uptgtmath')('history-d1') && S.examBankFilter('uptgtsst')('history-d1'));
 }
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);
