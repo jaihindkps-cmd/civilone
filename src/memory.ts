@@ -137,7 +137,7 @@ export function relatedQuestions(all: { id: string; s: string; t: string; q: str
   const text = `${f.chapter.title} ${f.chapter.note} ${f.chapter.formulas.join(' ')}`.toLowerCase();
   const words = [...new Set(text.split(/[^a-z\u0900-\u097f]+/).filter((w) => w.length > 3 && !STOP.has(w)))];
   const tgt = f.course.id.startsWith('tgt-');
-  const subj = all.filter((q) => q.s === f.course.s && (!tgt || /^(geog-e|history-d|economy-c|polity-b)\d+$/.test(q.id)));
+  const subj = all.filter((q) => q.s === f.course.s && (!tgt || /^(geog-e|history-d|economy-c|polity-b|math-[abc])\d+$/.test(q.id)));
   const scored = subj.map((q) => {
     const h = `${q.t} ${q.q}`.toLowerCase();
     return { q, k: words.reduce((a, w) => a + (h.includes(w) ? 1 : 0), 0) };
