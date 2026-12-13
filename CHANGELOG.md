@@ -29,3 +29,7 @@
 
 ## v3.0.17
 - Mission 2027, Prelims GS chapters, Mains practice, 1,506 MCQs (see README).
+
+## Unreleased: UP TGT Maths
+- New exam "UP TGT Maths" (14 chapters, 210 fact-checked MCQs), notes with formulas, practice and mocks.
+- Owner-only `tools/notes/exam_pack.ts`: per-exam "crack the exam" PDF (not in the app).
