@@ -7,7 +7,8 @@
 import { SubjectId } from './subjects';
 import { GS_RAW } from './gs_courses';
 import { TGT_GEO_COURSE, TGT_HIST_COURSE, TGT_ECO_COURSE, TGT_CIV_COURSE } from './tgt_courses';
-const TGT_RAW = [TGT_GEO_COURSE, TGT_HIST_COURSE, TGT_ECO_COURSE, TGT_CIV_COURSE];
+const TGT_RAW = [TGT_GEO_COURSE, TGT_HIST_COURSE, TGT_ECO_COURSE, TGT_CIV_COURSE, TGT_MATH_COURSE];
+import { TGT_MATH_COURSE } from './tgt_math';
 
 export type Level = 'upsc' | 'btech' | 'mtech' | 'phd' | 'mba' | 'exam';
 export const LEVELS: { id: Level; name: string; icon: string; desc: string }[] = [

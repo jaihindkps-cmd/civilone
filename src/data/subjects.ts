@@ -1,7 +1,8 @@
 export type SubjectId =
   | 'em' | 'som' | 'sa' | 'rcc' | 'steel' | 'bmc' | 'cpm' | 'soil' | 'fm' | 'hyd' | 'env' | 'tr' | 'sur'
   | 'maths' | 'ga' | 'reason' | 'gk' | 'eseGs'
-  | 'polity' | 'history' | 'geog' | 'economy' | 'envgs' | 'scitech';
+  | 'polity' | 'history' | 'geog' | 'economy' | 'envgs' | 'scitech'
+  | 'math';
 
 export interface Subject {
   id: SubjectId; name: string; hi: string; icon: string;
@@ -161,6 +162,12 @@ export const SUBJECTS: Subject[] = [
     topics: ['Space (ISRO missions)', 'Defence technology', 'Biotechnology & health', 'IT, AI, quantum, semiconductors', 'Energy & nuclear', 'Basic physics, chemistry, biology (NCERT)'],
     books: ['NCERT Class 6–10 Science', 'PIB / ISRO / DST releases', 'The Hindu – Science page', 'India Year Book'],
     tips: ['Current tech को basic science से समझाएँ', 'ISRO missions: उद्देश्य, orbit, launcher', 'Mains GS III में "applications & concerns"'],
+  },
+  {
+    id: 'math', name: 'Mathematics (TGT)', hi: 'गणित (TGT)', icon: '📐',
+    topics: ['Commercial maths', 'Statistics', 'Algebra', 'Probability', 'Sets & abstract algebra', 'Real analysis', 'Trigonometry', 'Complex numbers', 'Geometry', 'Coordinate geometry', 'Calculus', 'Vectors', 'Statics', 'Dynamics'],
+    books: ['NCERT गणित 9–12', 'B.Sc. गणित (बीजगणित, विश्लेषण, स्थैतिकी-गतिकी)'],
+    tips: ['हर unit के formulas की 1 पेज सूची बनाकर रोज़ दोहराएँ', 'पहले वे सवाल जो formula लगाते ही हल हो जाएँ'],
   },
 ];
 
