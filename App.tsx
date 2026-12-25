@@ -11,6 +11,7 @@ import { CalcHome, CalcCat, CalcForm, BbsList, BbsDocScreen, RateList, RateDocSc
 import { StudyHome, PlanScreen, QuizScreen, MockScreen, CardsScreen, SubjectsScreen, SubjectScreen, ExamsScreen, ExamScreen, AnalyticsScreen, AiGenScreen, CertsScreen } from './src/screens/Study';
 import { AiHome, DocGen, Tutor } from './src/screens/AI';
 import Settings from './src/screens/Settings';
+import { TermsGate, TermsScreen } from './src/screens/Terms';
 import { Onboarding, GlossaryScreen } from './src/screens/Onboard';
 import { LibraryHome, LevelScreen, CourseScreen, ChapterScreen } from './src/screens/Library';
 import { UpscHub, UpscPaper, InterviewScreen } from './src/screens/Upsc';
@@ -26,7 +27,7 @@ import { rescheduleReminders } from './src/device';
 import { AREA, C } from './src/theme';
 
 const SCREENS: Record<string, React.ComponentType> = {
-  home: Home, settings: Settings, glossary: GlossaryScreen,
+  home: Home, settings: Settings, terms: TermsScreen, glossary: GlossaryScreen,
   works: WorksList, work: WorkDetail, stage: StageScreen, tool: ToolScreen,
   calc: CalcHome, calcCat: CalcCat, calcForm: CalcForm, bbs: BbsList, bbsDoc: BbsDocScreen, rate: RateList, rateDoc: RateDocScreen, beam: BeamTool, truss: TrussTool, cpm: CpmTool,
   study: StudyHome, plan: PlanScreen, quiz: QuizScreen, mock: MockScreen, cards: CardsScreen, subjects: SubjectsScreen, subject: SubjectScreen, exams: ExamsScreen, exam: ExamScreen, analytics: AnalyticsScreen, examAnalysis: ExamAnalysisScreen, revise: ReviseScreen, mission: MissionScreen, news: NewsScreen, mainsPractice: MainsPracticeScreen, sheet: SheetScreen, mistakes: MistakesScreen, method: MethodScreen, aigen: AiGenScreen,
@@ -106,7 +107,7 @@ export default function App() {
       <StoreProvider>
         <SafeAreaView style={s.root} edges={['top', 'bottom']}>
           <StatusBar style="dark" />
-          <Shell />
+          <TermsGate><Shell /></TermsGate>
         </SafeAreaView>
       </StoreProvider>
     </SafeAreaProvider>

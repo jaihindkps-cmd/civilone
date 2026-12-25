@@ -50,6 +50,12 @@ export default function Settings() {
         <Btn small kind="ghost" label="Welcome screens फिर से देखें" onPress={() => update((s) => ({ ...s, profile: { ...s.profile, onboarded: false } }), { silent: true })} />
       </Card>
 
+      <Card>
+        <H>📜 शर्तें और निजता</H>
+        <Sub>App में कौन-सा data कहाँ जाता है, और इस्तेमाल की शर्तें।</Sub>
+        <Btn small kind="ghost" label="पढ़ें" onPress={() => nav.push('terms')} />
+      </Card>
+
       <AiKeyCard />
 
       <Card>
@@ -73,8 +79,8 @@ export default function Settings() {
             )}
             <Row><Half><Btn label="🔄 Sync now" onPress={() => syncNow('auto')} /></Half><Half><Btn kind="danger" label="Logout" onPress={() => confirm('Logout करें?', 'इस फ़ोन का data बना रहेगा; sync रुक जाएगा।', () => update((s) => ({ ...s, account: { ...s.account, token: '', rev: 0, dirty: false } }), { silent: true }), 'Logout')} /></Half></Row>
             <Note>बदलाव 20 सेकंड बाद अपने-आप sync होते हैं। Photos सिर्फ़ इसी फ़ोन में रहती हैं।</Note>
-            <Field label="Password (बदलने / account हटाने के लिए)" value={pw} onChange={setPw} />
-            {pw.length > 0 && <Field label="नया password (8+ अक्षर)" value={newPw} onChange={setNewPw} />}
+            <Field label="Password (बदलने / account हटाने के लिए)" value={pw} onChange={setPw} secure />
+            {pw.length > 0 && <Field label="नया password (8+ अक्षर)" value={newPw} onChange={setNewPw} secure />}
             <Row>
               <Half><Btn small kind="ghost" label="Password बदलें" disabled={!pw || newPw.length < 8} onPress={() => run('pw', async () => { await API.changePassword(state.proxyUrl, acc.token, pw, newPw); setPw(''); setNewPw(''); setMsg('✅ Password बदल गया'); })} /></Half>
               <Half><Btn small kind="danger" label="Account हटाएँ" disabled={!pw} onPress={() => confirm('Account हमेशा के लिए हटाएँ?', 'Server से आपका account और cloud data मिट जाएगा। इस फ़ोन का data बना रहेगा।', () => run('del', async () => { await API.deleteAccount(state.proxyUrl, acc.token, pw); update((s) => ({ ...s, account: { email: '', name: '', token: '', rev: 0, lastSync: 0, dirty: false } }), { silent: true }); setPw(''); setMsg('✅ Account और cloud data हटा दिए गए'); }))} /></Half>
@@ -84,7 +90,7 @@ export default function Settings() {
           <>
             <Field label="नाम" value={name} onChange={setName} />
             <Field label="Email" value={email} onChange={setEmail} kb="email-address" />
-            <Field label="Password (8+ अक्षर)" value={pw} onChange={setPw} />
+            <Field label="Password (8+ अक्षर)" value={pw} onChange={setPw} secure />
             <Row><Half><Btn label={busy === 'login' ? '…' : 'Login'} onPress={() => signIn(false)} disabled={!!busy} /></Half><Half><Btn kind="ghost" label={busy === 'register' ? '…' : 'नया account'} onPress={() => signIn(true)} disabled={!!busy} /></Half></Row>
             <Note>Login से: कई फ़ोन पर वही data, फ़ोन खोने पर भी data सुरक्षित, AI tutor/documents/MCQ generator।</Note>
           </>

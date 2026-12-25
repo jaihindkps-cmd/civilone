@@ -1,3 +1,4 @@
+import { TERMS_HI, accepted, record } from '../src/terms';
 import { analyzeBeam, analyzeTruss, prattPreset, iSec, rectSec } from '../src/eng/structural';
 import { designBeam, designShear, tauC, designSlab, designColumn, designFooting, devLength } from '../src/eng/rcc';
 import { compression, boltValue, filletWeld, tension } from '../src/eng/steel';
@@ -387,5 +388,12 @@ yes('parseYmd local midnight', new Date(parseYmd('2026-03-10')).getHours() === 0
   yes('TGT Maths exam: 120 Q × 3, weights 100, 14-unit course', S.isTgt('uptgtmath') && m.full.questions === 120 && m.mock.marks === 3 && w === 100 && COURSE['tgt-math']?.chapters.length === 14 && SUBJECT.math.topics.length === 14);
   yes('TGT banks: maths bank only maths, SST bank only SST', S.examBankFilter('uptgtmath')('math-a1') && !S.examBankFilter('uptgtmath')('history-d1') && S.examBankFilter('uptgtsst')('history-d1'));
 }
+// ---- शर्तें
+yes('Terms: पहली बार नहीं मानी', !accepted(null));
+yes('Terms: ख़राब data पर दोबारा पूछे', !accepted('{oops') && !accepted('null') && !accepted('{}'));
+yes('Terms: पुराना version दोबारा पूछे', !accepted(JSON.stringify({ v: '1.0|2025-01-01', at: 'x' })));
+yes('Terms: मानने के बाद याद रहे', accepted(record(new Date(0))));
+yes('Terms: ज़रूरी बातें मौजूद', ['Anthropic', 'PIB', 'IS code', 'sync'].every((k) => TERMS_HI.some(([, b]) => b.includes(k))));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
