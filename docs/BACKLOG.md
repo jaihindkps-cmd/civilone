@@ -20,11 +20,13 @@
 - [x] A7 Exam analysis points UPSC users to the Mission PYQ trend; no "make target" button for them.
 - [x] A10 Library AI note fixed; O− explanation; statement options keep the 1 only/2 only/Both/Neither order.
 - [ ] A4 (222/300 done: b18+b19 150, b20 72; next batch ~80, favour Statement-I/II and d3) (gs-expert) 300+ new-format GS items: "How many of the above", Statement-I/II, pairs; 150+ difficulty-3. Fact-checker before merge.
-- [ ] A5 (frontend) Weekly test = only that week's chapters, fresh set each week; chapter "practice" filters to the chapter's topics.
+- [x] A5 (frontend) Weekly test = only that week's chapters, fresh set each week; chapter "practice" filters to the chapter's topics.
 - [x] A6 (gs-expert + frontend) Hindi question text: optional `qh`/`oh` fields, toggle in Settings; start with polity + history.
 - [ ] A8 (gs-expert) Lengthen 385 explanations under 25 characters (why the answer is right + one trap).
 - [ ] A9 (QA) Check RSS feeds on a real phone (web preview cannot, CORS); fallback text if a feed is down.
 - [ ] A8b (civil-expert) 511 short explanations (<25 chars) remain in engineering/aptitude subjects (som, sa, rcc, steel, cpm, soil, fm, hyd, env, tr, sur, maths, ga, reason, bmc, em). Rewrite in Hinglish, 60-160 chars; do not change question/options/answer. Test prints the remaining count.
+
+- [x] U4 (frontend) अधूरा mock सहेजना और वहीं से जारी रखना; "पक्का नहीं" निशान और negative-marking सलाह (auto/A5-weekly-test)।
 
 ## UP TGT Social Science (code 09), Dec 2026
 - [x] T1 Exam entry, TGT today card, 4 courses (27 chapters), 357 MCQs, fact-checked (eco, civics, history, geography).

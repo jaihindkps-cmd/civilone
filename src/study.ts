@@ -7,7 +7,9 @@ import { CHAPTER_TOPICS } from './data/chapter_topics';
 
 export interface Attempt { qid: string; s: SubjectId; t: string; ok: boolean; ms: number; at: number }
 export interface SrsItem { ef: number; n: number; iv: number; due: number }   // ease, reps, interval days, due ts
-export interface MockResult { at: number; exam: string; score: number; max: number; correct: number; wrong: number; skipped: number; minutes: number }
+export interface MockResult { at: number; exam: string; score: number; max: number; correct: number; wrong: number; skipped: number; minutes: number; g?: { n: number; ok: number } }   // g = "पक्का नहीं" वाले जवाब और उनमें सही
+/** चलता हुआ mock: हर जवाब पर सहेजा जाता है, ताकि फ़ोन app बंद कर दे तब भी 2 घंटे की मेहनत न जाए */
+export interface RunningMock { exam: string; full: boolean; paper?: number; ids: string[]; ans: Record<string, number>; unsure: string[]; i: number; at: number; minutes: number }
 export interface StudyState {
   examId: string; examDate: string; hoursPerDay: number; offDay: number;  // 0=Sun … 6=Sat, -1 none
   attempts: Attempt[]; srs: Record<string, SrsItem>; mocks: MockResult[];
@@ -17,6 +19,7 @@ export interface StudyState {
   learned: Record<string, number>;   // library chapter id → completed at (ms)
   notes: Record<string, string>;     // chapter id → AI lecture saved for offline reading
   certs: Cert[];                     // certificates earned
+  run?: RunningMock;                 // अधूरा mock, अगर कोई चल रहा है
   chrev?: Record<string, SrsItem>;   // chapter id → spaced revision schedule
   mainsDone?: Record<string, number>; // mains practice question id → time written
   formDone?: boolean;                // UPSC form submitted (stops form reminders)
@@ -199,6 +202,37 @@ export function scoreMock(exam: Exam, qs: Question[], answers: Record<string, nu
   qs.forEach((q) => { const a = answers[q.id]; if (a === undefined) return; if (a === q.a) correct++; else wrong++; });
   const score = correct * exam.mock.marks - wrong * exam.mock.negative;
   return { correct, wrong, skipped: qs.length - correct - wrong, score, max: qs.length * exam.mock.marks };
+}
+/** सहेजा हुआ mock वापस लाना। सवाल अब bank में न हों, या 24 घंटे बीत गए हों तो null। over = समय पूरा हो चुका (घड़ी रुकती नहीं)। */
+export function resumeMock(st: StudyState, now = Date.now()): { run: RunningMock; qs: Question[]; over: boolean } | null {
+  const run = st.run;
+  if (!run || !Array.isArray(run.ids) || !run.ids.length || !EXAM[run.exam] || now - run.at > DAY || now < run.at) return null;
+  const by = new Map(allQuestions(st).map((q) => [q.id, q]));
+  const qs = run.ids.map((id) => by.get(id)).filter((q): q is Question => !!q);
+  return qs.length === run.ids.length ? { run, qs, over: now >= run.at + run.minutes * 60000 } : null;
+}
+
+/** "पक्का नहीं" लगाए जवाबों का हिसाब */
+export function guessStats(qs: Question[], ans: Record<string, number>, unsure: string[]): { n: number; ok: number } {
+  const u = new Set(unsure), a = qs.filter((q) => u.has(q.id) && ans[q.id] !== undefined);
+  return { n: a.length, ok: a.filter((q) => ans[q.id] === q.a).length };
+}
+/** इतने प्रतिशत से ऊपर सही हों तभी अंदाज़ा फ़ायदे का है: −⅓ पर 25% */
+export const breakEven = (exam: Exam) => exam.mock.negative / (exam.mock.marks + exam.mock.negative);
+
+/**
+ * पिछले 10 mocks से सलाह: अंदाज़ा लगाएँ या छोड़ें। कम जवाब या फ़र्क़ इत्तफ़ाक़ जितना हो तो साफ़ कहता है कि अभी पता नहीं।
+ */
+export function guessAdvice(mocks: MockResult[], exam: Exam): { n: number; ok: number; net: number; verdict: 'few' | 'unclear' | 'attempt' | 'skip'; text: string } {
+  const g = mocks.filter((m) => m.exam === exam.id && m.g).slice(-10).reduce((a, m) => ({ n: a.n + m.g!.n, ok: a.ok + m.g!.ok }), { n: 0, ok: 0 });
+  const be = breakEven(exam), net = g.ok * exam.mock.marks - (g.n - g.ok) * exam.mock.negative, pc = Math.round((g.ok / Math.max(1, g.n)) * 100), at = Math.round(be * 100);
+  const out = (verdict: 'few' | 'unclear' | 'attempt' | 'skip', text: string) => ({ ...g, net, verdict, text });
+  if (!exam.mock.negative) return out('attempt', 'इस exam में negative marking नहीं है: कोई सवाल खाली न छोड़ें।');
+  if (g.n < 20) return out('few', `अब तक ऐसे ${g.n} जवाब। 20 होने पर सलाह मिलेगी कि आपको अंदाज़ा लगाना चाहिए या छोड़ना।`);
+  const se = Math.sqrt((be * (1 - be)) / g.n), z = (g.ok / g.n - be) / se;
+  if (z >= 1) return out('attempt', `आपके अंदाज़े ${pc}% सही हैं, ज़रूरत ${at}% की है। दो विकल्प कट जाएँ तो जवाब दें।`);
+  if (z <= -1) return out('skip', `आपके अंदाज़े सिर्फ़ ${pc}% सही हैं, ज़रूरत ${at}% की है। ऐसे सवाल अभी छोड़ें।`);
+  return out('unclear', `आपके अंदाज़े ${pc}% सही हैं और बराबरी ${at}% पर है। फ़र्क़ अभी इत्तफ़ाक़ हो सकता है; कुछ और mocks दें।`);
 }
 export function shuffle<T>(a: T[]): T[] {
   const r = [...a];

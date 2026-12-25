@@ -1,6 +1,6 @@
 import { parseYmd, ymd } from './eng/core';
 import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardTypeOptions, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { Alert, KeyboardTypeOptions, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { C, R, SHADOW } from './theme';
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => <View style={[s.card, style]}>{children}</View>;
@@ -11,6 +11,8 @@ export const Row = ({ children, style }: { children: React.ReactNode; style?: Vi
 export const Half = ({ children }: { children: React.ReactNode }) => <View style={{ flex: 1 }}>{children}</View>;
 /** Ask before destructive actions */
 export const confirm = (title: string, msg: string, onYes: () => void, yes = 'हाँ, हटाएँ') =>
+  // web पर Alert.alert कुछ नहीं दिखाता, इसलिए browser का अपना confirm
+  Platform.OS === 'web' ? void ((globalThis as any).confirm?.(`${title}\n${msg}`) && onYes()) :
   Alert.alert(title, msg, [{ text: 'रद्द करें', style: 'cancel' }, { text: yes, style: 'destructive', onPress: onYes }]);
 export const Section = ({ children }: { children: React.ReactNode }) => <Text style={s.section}>{children}</Text>;
 

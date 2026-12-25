@@ -14,7 +14,7 @@ import { dueChapters, formulaCards } from '../memory';
 import { MissionToday } from './Mission';
 import { TgtToday } from './Tgt';
 const CARDS = [...BASE_CARDS, ...(formulaCards() as typeof BASE_CARDS)];
-import { allQuestions, Attempt, buildMock, paperSet, isUpsc, isTgt, examDefaults, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
+import { allQuestions, Attempt, buildMock, guessAdvice, guessStats, resumeMock, paperSet, isUpsc, isTgt, examDefaults, dueIds, practiceSet, qById, qualityFrom, readiness, scoreMock, srsUpdate, streak, studyPlan, subjectStats, today, StudyState } from '../study';
 import { generateMcq } from '../ai';
 import { certificatePdf } from '../pdf';
 import { COURSE } from '../data/library';
@@ -75,6 +75,7 @@ export function StudyHome() {
             <Row style={{ paddingVertical: 6, alignItems: 'center' }}><Text style={{ fontSize: 18 }}>{SUBJECT[b.s].icon}</Text><View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: C.ink }}>{SUBJECT[b.s].name} · {b.min} min</Text><Sub>{b.what}</Sub></View><Text style={{ color: C.brand }}>शुरू ›</Text></Row>
           </Pressable>
         ))}
+        {(() => { const r = resumeMock(st); return r ? <Btn kind="primary" label={`⏸ अधूरा mock: ${EXAM[r.run.exam].short} · ${Object.keys(r.run.ans).length}/${r.qs.length} जवाब`} onPress={() => nav.push('mock', { exam: r.run.exam, full: r.run.full, paper: r.run.paper })} /> : null; })()}
         {dueChapters(st).length > 0 && <Btn kind="primary" label={`🧠 आज ${dueChapters(st).length} chapter दोहराने हैं (active recall)`} onPress={() => nav.push('revise')} />}
         {due > 0 && <Btn kind="good" label={`🔁 ${due} revision questions (spaced repetition)`} onPress={() => nav.push('quiz', { ids: dueIds(st.srs).slice(0, 20), title: 'Revision' })} />}
         {todayPlan?.mock && <Btn kind="ghost" label="📝 आज mock test है" onPress={() => nav.push('mock')} />}
@@ -215,6 +216,7 @@ export function MockScreen() {
   const exam = EXAM[nav.route.params?.exam ?? st.examId] ?? EXAM.gate;
   const [qs, setQs] = useState<Question[] | null>(null);
   const [ans, setAns] = useState<Record<string, number>>({});
+  const [unsure, setUnsure] = useState<string[]>([]);
   const [i, setI] = useState(0);
   const paperNo: number | undefined = nav.route.params?.paper;
   const [full, setFull] = useState(!!paperNo || !!nav.route.params?.full);
@@ -233,28 +235,52 @@ export function MockScreen() {
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, [qs, done]);
+  // हर जवाब पर सहेजें: फ़ोन app बंद कर दे तो भी यहीं से शुरू हो
+  useEffect(() => {
+    if (!qs || done) return;
+    set(() => ({ run: { exam: exam.id, full, paper: paperNo, ids: qs.map((q) => q.id), ans, unsure, i, at: start.current, minutes } }));
+  }, [qs, ans, unsure, i, done]);
+  const resume = () => {
+    const r = resumeMock(st);
+    if (!r) return;
+    start.current = r.run.at; setFull(r.run.full); setAns(r.run.ans); setUnsure(r.run.unsure ?? []); setI(Math.min(r.run.i, r.qs.length - 1));
+    setLeft(Math.max(0, Math.round((r.run.at + r.run.minutes * 60000 - Date.now()) / 1000))); setQs(r.qs);
+  };
   useEffect(() => {
     if (!done || !qs) return;
     const r = scoreMock(exam, qs, ans);
-    const mins = Math.round((Date.now() - start.current) / 60000);
-    const per = Math.round((Date.now() - start.current) / Math.max(1, qs.length));
+    // बाद में खोला गया अधूरा mock: समय exam की सीमा से ज़्यादा न गिना जाए
+    const spent = Math.min(Date.now() - start.current, minutes * 60000);
+    const mins = Math.round(spent / 60000);
+    const per = Math.round(spent / Math.max(1, qs.length));
+    const g = guessStats(qs, ans, unsure);
     set((s) => ({
-      mocks: [...s.mocks, { at: Date.now(), exam: exam.id, score: r.score, max: r.max, correct: r.correct, wrong: r.wrong, skipped: r.skipped, minutes: mins }],
+      run: undefined,
+      mocks: [...s.mocks, { at: Date.now(), exam: exam.id, score: r.score, max: r.max, correct: r.correct, wrong: r.wrong, skipped: r.skipped, minutes: mins, ...(g.n ? { g } : {}) }],
       attempts: [...s.attempts, ...qs.filter((q) => ans[q.id] !== undefined).map((q) => ({ qid: q.id, s: q.s, t: q.t, ok: ans[q.id] === q.a, ms: per, at: Date.now() }))].slice(-3000),
       srs: { ...s.srs, ...Object.fromEntries(qs.filter((q) => ans[q.id] !== undefined).map((q) => [q.id, srsUpdate(s.srs[q.id], ans[q.id] === q.a ? 4 : 1)])) },
       studied: { ...s.studied, [today()]: (s.studied[today()] ?? 0) + mins },
     }));
   }, [done]);
   if (!qs) {
+    const saved = resumeMock(st);
     return (
       <View>
         <Header title={paperNo ? `${exam.short}: Paper ${paperNo}` : `Mock: ${exam.short}`} onBack={nav.pop} />
+        {saved && saved.run.exam === exam.id && (
+          <Card>
+            <T>⏸ अधूरा mock मिला</T>
+            <Sub>{Object.keys(saved.run.ans).length}/{saved.qs.length} जवाब सुरक्षित हैं। {saved.over ? 'समय पूरा हो चुका है, इसलिए सीधे result बनेगा।' : 'घड़ी असली exam की तरह चलती रही है।'}</Sub>
+            <Btn label={saved.over ? 'Result देखें' : 'वहीं से जारी रखें'} onPress={resume} />
+            <Btn small kind="ghost" label="इसे छोड़ें" onPress={() => confirm('अधूरा mock हटाएँ?', 'इसके जवाब मिट जाएँगे।', () => set(() => ({ run: undefined })), 'हटाएँ')} />
+          </Card>
+        )}
         <Card>
           {exam.full && <Chips options={['Mini mock', 'Full-length (असली pattern)']} value={full ? 'Full-length (असली pattern)' : 'Mini mock'} onChange={(v) => setFull(v !== 'Mini mock')} />}
           <Result rows={[['Questions', String(total)], ['Time', `${minutes} min`], ['Marking', `+${Number.isInteger(exam.mock.marks) ? exam.mock.marks : f(exam.mock.marks, 1)} / −${f(exam.mock.negative, 2)}`]]} />
           <Note>{full ? 'असली exam जितने सवाल और समय। एक ही बैठक में दें, बीच में न रुकें।' : 'Questions exam weightage के अनुसार चुने जाते हैं, कमज़ोर subjects थोड़े ज़्यादा।'}</Note>
           {paperNo ? <Note>📄 Fixed Paper {paperNo}: हर बार यही सवाल आते हैं, ताकि दोबारा देकर अपनी प्रगति नाप सकें।</Note> : null}
-          <Btn label="शुरू करें" onPress={() => { const m = paperNo ? paperSet(exam.id, paperNo, total) : buildMock({ ...st, examId: exam.id }, total); setQs(m); setLeft(minutes * 60); start.current = Date.now(); }} />
+          <Btn label="शुरू करें" onPress={() => { const m = paperNo ? paperSet(exam.id, paperNo, total) : buildMock({ ...st, examId: exam.id }, total); start.current = Date.now(); setAns({}); setUnsure([]); setI(0); setQs(m); setLeft(minutes * 60); }} />
         </Card>
         {st.mocks.filter((m) => m.exam === exam.id).slice(-5).reverse().map((m) => <Item key={m.at} title={`${ymd(new Date(m.at))} · ${f(m.score, 2)}/${m.max}`} sub={`✓${m.correct} ✗${m.wrong} — ${m.skipped} skip · ${m.minutes} min`} />)}
       </View>
@@ -266,13 +292,25 @@ export function MockScreen() {
       <View>
         <Header title="Mock result" onBack={nav.pop} />
         <Card>
-          <Row><Stat label="Score" value={`${f(r.score, 2)}/${r.max}`} /><Stat label="✓" value={String(r.correct)} color={C.good} /><Stat label="✗" value={String(r.wrong)} color={C.bad} /><Stat label="Skip" value={String(r.skipped)} /></Row>
+          <Text style={{ fontSize: 30, fontWeight: '900', color: C.ink, textAlign: 'center', marginBottom: 10 }}>{f(r.score, 2)}<Text style={{ fontSize: 16, color: C.sub }}> / {r.max}</Text></Text>
+          <Row><Stat label="✓" value={String(r.correct)} color={C.good} /><Stat label="✗" value={String(r.wrong)} color={C.bad} /><Stat label="Skip" value={String(r.skipped)} /></Row>
           <Note>Negative से गए marks: {f(r.wrong * exam.mock.negative, 2)}. Accuracy {f((r.correct / Math.max(1, r.correct + r.wrong)) * 100, 0)}%</Note>
           <Btn kind="good" small label="🏅 Score certificate (PDF)" onPress={() => {
             const cert = { id: `mock-${Date.now()}`, kind: 'mock' as const, title: `${exam.name}: ${full ? 'full-length ' : ''}mock test`, detail: `${qs.length} questions · ${minutes} min · +${exam.mock.marks}/−${f(exam.mock.negative, 2)} marking · ✓${r.correct} ✗${r.wrong}`, score: Math.max(0, Math.round(r.score * 100) / 100), max: r.max, at: Date.now() };
             set((s0) => ({ certs: [cert, ...(s0.certs ?? [])] }));
             nav.push('certs');
           }} />
+        </Card>
+        <Section>अंदाज़े का हिसाब</Section>
+        <Card>
+          {(() => {
+            const g = guessStats(qs, ans, unsure), tried = r.correct + r.wrong, sure = tried - g.n, sureOk = r.correct - g.ok;
+            const adv = guessAdvice(st.mocks, exam), net = g.ok * exam.mock.marks - (g.n - g.ok) * exam.mock.negative;
+            return (<>
+              <Row><Stat label="पक्के जवाब" value={`${sureOk}/${sure}`} color={C.good} /><Stat label="पक्का नहीं" value={`${g.ok}/${g.n}`} color={C.warn} /><Stat label="अंदाज़े से marks" value={`${net >= 0 ? '+' : '−'}${f(Math.abs(net), 2)}`} color={net >= 0 ? C.good : C.bad} /></Row>
+              <Note>{g.n ? adv.text : 'अगली बार जिस जवाब पर शक हो, उसके नीचे "🤔 पक्का नहीं" दबाएँ। तब पता चलेगा कि negative marking में अंदाज़ा आपको फ़ायदा देता है या नुकसान।'}</Note>
+            </>);
+          })()}
         </Card>
         <Section>Subject-wise analysis</Section>
         <Card>
@@ -288,7 +326,7 @@ export function MockScreen() {
         </Card>
         {qs.map((q, k) => (
           <Card key={q.id}>
-            <Sub>{k + 1}. {SUBJECT[q.s].name}</Sub>
+            <Sub>{k + 1}. {SUBJECT[q.s].name}{unsure.includes(q.id) && ans[q.id] !== undefined ? ' · 🤔 पक्का नहीं था' : ''}</Sub>
             <Text style={{ color: C.ink, fontWeight: '600' }}>{shownQuestion(q, hindi).q}</Text>
             <Text style={{ color: ans[q.id] === q.a ? C.good : ans[q.id] === undefined ? C.sub : C.bad, marginTop: 4 }}>
               {ans[q.id] === undefined ? 'Skipped' : ans[q.id] === q.a ? '✓ सही' : `✗ आपका: ${shownQuestion(q, hindi).o[ans[q.id]]}`} · सही: {shownQuestion(q, hindi).o[q.a]}
@@ -307,7 +345,7 @@ export function MockScreen() {
       <Header title={`${exam.short} mock`} sub={`Q ${i + 1}/${qs.length} · ⏱ ${mm}:${String(ss).padStart(2, '0')}`} right={<Btn small kind="danger" label="Submit" onPress={() => confirm('Test submit करें?', `${Object.keys(ans).length}/${qs.length} उत्तर दिए हैं।`, () => setDone(true), 'Submit')} />} />
       {qs.length > 40 && <Btn small kind="ghost" label={`${pal ? '▲' : '▼'} Question palette (${Object.keys(ans).length}/${qs.length} attempted)`} onPress={() => setPal(!pal)} />}
       {(qs.length <= 40 || pal) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
-        {qs.map((x, k) => <Pressable key={x.id} onPress={() => { setI(k); setPal(false); }} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] !== undefined ? C.good : '#E3E7EF' }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
+        {qs.map((x, k) => <Pressable key={x.id} onPress={() => { setI(k); setPal(false); }} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] === undefined ? '#E3E7EF' : unsure.includes(x.id) ? C.warn : C.good }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
       </View>}
       <Card>
         <Row><HiSwitch q={q} hindi={hindi} setHindi={setHindi} /></Row>
@@ -317,9 +355,14 @@ export function MockScreen() {
             <Text style={{ color: C.ink }}>{String.fromCharCode(65 + k)}. {o}</Text>
           </Pressable>
         ))}
+        {ans[q.id] !== undefined && (() => { const on = unsure.includes(q.id); return (
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setUnsure(on ? unsure.filter((x) => x !== q.id) : [...unsure, q.id])}
+            style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: 10, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: on ? C.warn : C.line, backgroundColor: on ? '#FFF6E5' : '#fff' }}>
+            <Text style={{ color: on ? C.warn : C.sub, fontWeight: '700' }}>🤔 पक्का नहीं{on ? ' ✓' : ''}</Text>
+          </Pressable>); })()}
       </Card>
       <Row>
-        <Half><Btn kind="ghost" label="Clear" onPress={() => { const a = { ...ans }; delete a[q.id]; setAns(a); }} /></Half>
+        <Half><Btn kind="ghost" label="Clear" onPress={() => { const a = { ...ans }; delete a[q.id]; setAns(a); setUnsure(unsure.filter((x) => x !== q.id)); }} /></Half>
         <Half><Btn label={i + 1 < qs.length ? 'Next →' : 'Submit'} onPress={() => (i + 1 < qs.length ? setI(i + 1) : setDone(true))} /></Half>
       </Row>
     </View>

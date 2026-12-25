@@ -395,5 +395,23 @@ yes('Terms: पुराना version दोबारा पूछे', !accept
 yes('Terms: मानने के बाद याद रहे', accepted(record(new Date(0))));
 yes('Terms: ज़रूरी बातें मौजूद', ['Anthropic', 'PIB', 'IS code', 'sync'].every((k) => TERMS_HI.some(([, b]) => b.includes(k))));
 
+// ---- Mock: बीच में बंद हो तो वापस, और अंदाज़े की सलाह
+{
+  const S = require('../src/study'); const { EXAM } = require('../src/data/exams');
+  const ex = EXAM.upscpre, qs = S.paperSet('upscpre', 1), at = 1_800_000_000_000, H = 3600000;
+  const run = { exam: 'upscpre', full: true, paper: 1, ids: qs.map((q: any) => q.id), ans: { [qs[0].id]: qs[0].a, [qs[1].id]: (qs[1].a + 1) % 4, [qs[2].id]: qs[2].a }, unsure: [qs[1].id, qs[2].id, qs[9].id], i: 2, at, minutes: 120 };
+  const st: any = { ...S.EMPTY_STUDY, run }, back = S.resumeMock(JSON.parse(JSON.stringify(st)), at + H);
+  yes('अधूरा mock: वही 100 सवाल, जवाब और जगह', !!back && !back.over && back.qs.length === 100 && back.qs[7].id === qs[7].id && back.run.ans[qs[0].id] === qs[0].a && back.run.i === 2);
+  yes('अधूरा mock: समय पूरा हो तो over, 24 घंटे बाद या सवाल बदलने पर null', S.resumeMock(st, at + 3 * H).over && S.resumeMock(st, at + 25 * H) === null && S.resumeMock({ ...st, run: { ...run, ids: ['नहीं-है'] } }, at + H) === null && S.resumeMock(S.EMPTY_STUDY) === null && S.resumeMock({ ...st, run: { ...run, ids: 'x' } }, at + H) === null);
+  const g = S.guessStats(qs, run.ans, run.unsure);
+  yes('अंदाज़ा: सिर्फ़ वे गिनें जिनका जवाब दिया', g.n === 2 && g.ok === 1);
+  yes('बराबरी: −⅓ पर 25%', Math.abs(S.breakEven(ex) - 0.25) < 0.005 && Math.abs(S.breakEven(EXAM.gate) - 0.25) < 1e-9);
+  const m = (n: number, ok: number, exam = 'upscpre') => ({ at, exam, score: 0, max: 200, correct: 0, wrong: 0, skipped: 0, minutes: 1, g: { n, ok } });
+  const v = (...a: any[]) => S.guessAdvice(a, ex).verdict;
+  yes('सलाह: कम data / फ़ायदा / नुकसान / साफ़ नहीं', v(m(10, 9)) === 'few' && v(m(30, 14)) === 'attempt' && v(m(40, 4)) === 'skip' && v(m(40, 11)) === 'unclear' && v(m(30, 14, 'gate')) === 'few');
+  yes('सलाह: पुराने mock (बिना g) से गड़बड़ नहीं', v({ at, exam: 'upscpre', score: 1, max: 2, correct: 1, wrong: 0, skipped: 0, minutes: 1 }) === 'few');
+  const net = S.guessAdvice([m(30, 14)], ex).net; yes('सलाह: marks का हिसाब', Math.abs(net - (14 * ex.mock.marks - 16 * ex.mock.negative)) < 1e-9);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
