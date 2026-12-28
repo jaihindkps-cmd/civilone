@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { shareText } from '../share';
 import { Btn, Card, Chip, Chips, Field, H, Half, Header, Item, Lesson, Note, Row, Sub, T } from '../ui';
 import { textPdf } from '../pdf';
 import { useNav } from '../nav';
@@ -56,7 +57,7 @@ export function DocGen() {
         <Card>
           <Sub>{note}</Sub>
           <Text selectable style={{ marginTop: 8, color: C.ink, lineHeight: 21 }}>{out}</Text>
-          <Row><Half><Btn small kind="ghost" label="📤 Share / copy" onPress={() => Share.share({ message: out })} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => textPdf(kind, out).catch(() => {})} /></Half></Row>
+          <Row><Half><Btn small kind="ghost" label="📤 Share / copy" onPress={() => shareText(out)} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => textPdf(kind, out).catch(() => {})} /></Half></Row>
         </Card>
       )}
     </View>
