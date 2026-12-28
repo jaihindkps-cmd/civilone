@@ -1,6 +1,7 @@
 import { ymd, parseYmd } from '../eng/core';
 import React, { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
+import { shareText } from '../share';
 import { Bar, Btn, Card, Check, Chip, Chips, DateField, Empty, Field, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, Stat, Sub, T, Tip, confirm } from '../ui';
 import { Image, Alert } from 'react-native';
 import { workReportPdf, raBillPdf } from '../pdf';
@@ -406,7 +407,7 @@ function Dpr({ w, patch }: TP) {
             {!!l.photos?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{l.photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 56, height: 56, borderRadius: 6, marginRight: 5, marginTop: 4 }} />)}</View>}
           </View>
         ))}
-        {w.logs.length > 0 && <Btn small kind="ghost" label="📤 Share last 7 days" onPress={() => Share.share({ message: `${w.name}: DPR\n${w.logs.slice(0, 7).map((l) => `${l.date}: ${l.text} (${l.manpower} लोग${l.qty ? `, ${l.qty}` : ''})`).join('\n')}` })} />}
+        {w.logs.length > 0 && <Btn small kind="ghost" label="📤 Share last 7 days" onPress={() => shareText(`${w.name}: DPR\n${w.logs.slice(0, 7).map((l) => `${l.date}: ${l.text} (${l.manpower} लोग${l.qty ? `, ${l.qty}` : ''})`).join('\n')}`)} />}
       </Card>
       <Card>
         <H>Tasks</H>
@@ -466,7 +467,7 @@ function RaBills({ w, patch }: TP) {
           <Card key={b.id}>
             <Row style={{ justifyContent: 'space-between' }}><T>RA Bill {b.no} · {b.date}</T><Pressable hitSlop={10} onPress={() => confirm(`RA Bill ${b.no} हटाएँ?`, 'बाद के bills का हिसाब बदल जाएगा।', () => patch((x) => ({ bills: x.bills.filter((y) => y.id !== b.id) })))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
             <Result rows={[['This bill (gross + esc.)', inr(r.gross)], ['GST', inr(r.gst)], ['Invoice value', inr(r.invoice)], ['Total deductions', inr(r.totalDed)], ['Net payable', inr(r.net)]]} />
-            <Row><Half><Btn small kind="ghost" label="📤 Share" onPress={() => Share.share({ message: msg })} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => raBillPdf(w, b.id).catch(() => {})} /></Half></Row>
+            <Row><Half><Btn small kind="ghost" label="📤 Share" onPress={() => shareText(msg)} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => raBillPdf(w, b.id).catch(() => {})} /></Half></Row>
           </Card>
         );
       })}

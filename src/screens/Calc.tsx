@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { shareText } from '../share';
 import { Btn, Card, Check, Chip, Chips, confirm, Empty, Field, Grid, H, Half, Header, Item, Note, NumField, Pill, Result, Row, Section, splitUnit, Sub, T, Tile } from '../ui';
 import { AREA } from '../theme';
 import { CALC, CALCS, CATS, CUSTOM, In } from '../calcs';
@@ -81,7 +82,7 @@ export function CalcForm() {
   // remember the last inputs (debounced) so the calculator opens with your values next time
   React.useEffect(() => { const t = setTimeout(() => update((s) => ({ ...s, calcMem: { ...s.calcMem, [def.id]: v } }), { silent: true }), 600); return () => clearTimeout(t); }, [v]);
   const out = useMemo(() => { try { return def.run(v); } catch { return { rows: [['Error', 'Inputs जाँचें']] as [string, string][] }; } }, [v, def]);
-  const share = () => Share.share({ message: `${def.title}\n${def.inputs.map((i) => `${i.label}: ${v[i.k]}`).join('\n')}\n—\n${out.rows.map(([a, b]) => `${a}: ${b}`).join('\n')}\n(CivilOne, preliminary)` });
+  const share = () => shareText(`${def.title}\n${def.inputs.map((i) => `${i.label}: ${v[i.k]}`).join('\n')}\n—\n${out.rows.map(([a, b]) => `${a}: ${b}`).join('\n')}\n(CivilOne, preliminary)`);
   const field = (i: In) => i.opts ? (
     <View key={i.k} style={{ marginBottom: 8 }}><Text style={{ fontSize: 13, color: C.sub, fontWeight: '700', marginBottom: 6 }}>{i.label}</Text><Chips options={i.opts} value={v[i.k]} onChange={(x) => setV({ ...v, [i.k]: x })} /></View>
   ) : (() => { const [l, u] = i.text ? [i.label, ''] : splitUnit(i.label); return <Field key={i.k} label={l} unit={u} value={v[i.k]} kb={i.text ? 'default' : 'decimal-pad'} multiline={i.text && v[i.k].length > 40} onChange={(x) => setV({ ...v, [i.k]: x })} />; })();
@@ -154,7 +155,7 @@ export function BbsDocScreen() {
   return (
     <View>
       <Header title={doc.name} sub={`कुल ${f(r.totalKg, 1)} kg steel`} onBack={nav.pop}
-        right={<Row><Btn small kind="ghost" label="Excel" onPress={() => shareCsv(`BBS ${doc.name}`, bbsCsv(doc.rows)).catch(() => Share.share({ message: bbsCsv(doc.rows) }))} /><Btn small kind="ghost" label="PDF" onPress={() => bbsPdf(doc).catch(() => {})} /></Row>} />
+        right={<Row><Btn small kind="ghost" label="Excel" onPress={() => shareCsv(`BBS ${doc.name}`, bbsCsv(doc.rows)).catch(() => shareText(bbsCsv(doc.rows)))} /><Btn small kind="ghost" label="PDF" onPress={() => bbsPdf(doc).catch(() => {})} /></Row>} />
       <Field label="BBS का नाम" value={doc.name} onChange={(x) => update((s) => ({ ...s, bbs: s.bbs.map((b) => (b.id === doc.id ? { ...b, name: x } : b)) }))} />
       <Card>
         <H>Bar जोड़ें</H>
@@ -249,7 +250,7 @@ export function RateDocScreen() {
           ))}
           <Result rows={[['Material', inr(r.mat)], ['Labour', inr(r.lab)], ['Machinery', inr(r.mach)], ['T&P (1% labour)', inr(r.tp)], ['Water charges (1%)', inr(r.water)], [`Profit + OH (${doc.ohp}%)`, inr(r.ohp)], ['Total', inr(r.total)], [`Rate per ${doc.unit}`, inr(r.perUnit)]]} />
           <Btn small kind="ghost" label="📄 PDF" onPress={() => ratePdf(doc).catch(() => {})} />
-          <Btn small kind="ghost" label="📤 Share" onPress={() => Share.share({ message: `${doc.name}\n${doc.lines.map((l) => `${l.kind}: ${l.name} ${l.qty} ${l.unit} @ ₹${l.rate} = ${inr(l.qty * l.rate)}`).join('\n')}\nRate per ${doc.unit}: ${inr(r.perUnit)}` })} />
+          <Btn small kind="ghost" label="📤 Share" onPress={() => shareText(`${doc.name}\n${doc.lines.map((l) => `${l.kind}: ${l.name} ${l.qty} ${l.unit} @ ₹${l.rate} = ${inr(l.qty * l.rate)}`).join('\n')}\nRate per ${doc.unit}: ${inr(r.perUnit)}`)} />
         </Card>
       )}
     </View>
