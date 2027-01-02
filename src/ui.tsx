@@ -14,12 +14,19 @@ export const confirm = (title: string, msg: string, onYes: () => void, yes = '�
   // web पर Alert.alert कुछ नहीं दिखाता, इसलिए browser का अपना confirm
   Platform.OS === 'web' ? void ((globalThis as any).confirm?.(`${title}\n${msg}`) && onYes()) :
   Alert.alert(title, msg, [{ text: 'रद्द करें', style: 'cancel' }, { text: yes, style: 'destructive', onPress: onYes }]);
+/** ॥ श्री राधा ॥ : एक पतली पंक्ति, हर screen के सबसे ऊपर (App.tsx में एक ही जगह)। PDF/export में कभी नहीं जाती। */
+export const RADHA_NAAM = '॥ श्री राधा ॥';
+export const RadhaLine = () => (
+  <View style={{ backgroundColor: C.bg, alignItems: 'center', paddingTop: 2, paddingBottom: 2 }} accessible accessibilityRole="text" accessibilityLabel="श्री राधा">
+    <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.sub, letterSpacing: 0.5 }}>{RADHA_NAAM}</Text>
+  </View>
+);
 export const Section = ({ children }: { children: React.ReactNode }) => <Text style={s.section}>{children}</Text>;
 
 export const Btn = ({ label, onPress, kind = 'primary', small, disabled }: {
   label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'good'; small?: boolean; disabled?: boolean;
 }) => (
-  <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [
+  <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={({ pressed }) => [
     s.btn, small && s.btnSm,
     kind === 'primary' && { backgroundColor: C.brand }, kind === 'good' && { backgroundColor: C.good },
     kind === 'ghost' && { backgroundColor: C.brandSoft }, kind === 'danger' && { backgroundColor: C.badSoft },
@@ -56,7 +63,7 @@ export function NumField({ label, value, onChange, placeholder }: { label: strin
 }
 
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: C.brand, borderColor: C.brand }]}>
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} style={[s.chip, active && { backgroundColor: C.brand, borderColor: C.brand }]}>
     <Text style={[s.chipT, active && { color: '#fff' }]}>{label}</Text>
   </Pressable>
 );
@@ -64,7 +71,7 @@ export const Chips = ({ options, value, onChange }: { options: string[]; value: 
   <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{options.map((o) => <Chip key={o} label={o} active={o === value} onPress={() => onChange(o)} />)}</View>
 );
 export const Check = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} style={s.row}>
+  <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} style={s.row}>
     <View style={[s.box, on && { backgroundColor: C.good, borderColor: C.good }]}>{on && <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>✓</Text>}</View>
     <Text style={[s.rowT, on && { color: C.mute }]}>{label}</Text>
   </Pressable>
@@ -100,7 +107,7 @@ export const Pill = ({ text, color }: { text: string; color: string }) => (
 export function HelpSheet({ visible, onClose, title, lines, onGlossary }: { visible: boolean; onClose: () => void; title: string; lines: string[]; onGlossary?: () => void }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} />
+      <Pressable accessibilityRole="button" style={s.backdrop} onPress={onClose} />
       <View style={s.sheet}>
         <View style={s.grab} />
         <Text style={s.h}>❓ {title}</Text>
@@ -118,20 +125,20 @@ export function HelpSheet({ visible, onClose, title, lines, onGlossary }: { visi
 
 export const Header = ({ title, sub, onBack, right }: { title: string; sub?: string; onBack?: () => void; right?: React.ReactNode }) => (
   <View style={s.header}>
-    {onBack && <Pressable onPress={onBack} hitSlop={12} style={s.back} accessibilityLabel="वापस"><Text style={{ fontSize: 24, color: C.ink, marginTop: -3 }}>‹</Text></Pressable>}
+    {onBack && <Pressable onPress={onBack} hitSlop={12} style={s.back} accessibilityRole="button" accessibilityLabel="वापस"><Text style={{ fontSize: 24, color: C.ink, marginTop: -3 }}>‹</Text></Pressable>}
     <View style={{ flex: 1 }}><Text style={s.hT} numberOfLines={2}>{title}</Text>{!!sub && <Text style={[s.sub, { marginTop: 2 }]}>{sub}</Text>}</View>
     {right}
   </View>
 );
 export const Item = ({ title, sub, right, icon, onPress, tint }: { title: string; sub?: string; right?: React.ReactNode; icon?: string; onPress?: () => void; tint?: string }) => (
-  <Pressable onPress={onPress} style={({ pressed }) => [s.item, pressed && { opacity: 0.75 }]}>
+  <Pressable onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? [title, sub].filter(Boolean).join('. ') : undefined} style={({ pressed }) => [s.item, pressed && { opacity: 0.75 }]}>
     {!!icon && <View style={[s.ico, { backgroundColor: (tint ?? C.brand) + '1A' }]}><Text style={{ fontSize: 20 }}>{icon}</Text></View>}
     <View style={{ flex: 1 }}><Text style={s.itemT}>{title}</Text>{!!sub && <Text style={[s.sub, { marginTop: 2 }]} numberOfLines={3}>{sub}</Text>}</View>
     {right}{onPress && <Text style={{ color: C.mute, fontSize: 22, marginLeft: 6 }}>›</Text>}
   </Pressable>
 );
 export const Tile = ({ icon, title, sub, onPress, color = C.brand }: { icon: string; title: string; sub?: string; onPress: () => void; color?: string }) => (
-  <Pressable onPress={onPress} style={({ pressed }) => [s.tile, pressed && { opacity: 0.8 }]}>
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={[title, sub].filter(Boolean).join('. ')} style={({ pressed }) => [s.tile, pressed && { opacity: 0.8 }]}>
     <View style={[s.ico, { backgroundColor: color + '1A', marginBottom: 8 }]}><Text style={{ fontSize: 22 }}>{icon}</Text></View>
     <Text style={s.tileT} numberOfLines={2}>{title}</Text>
     {!!sub && <Text style={s.tileS} numberOfLines={2}>{sub}</Text>}
@@ -159,7 +166,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       {!valid && <Text style={{ color: C.bad, fontSize: 11, marginTop: 2 }}>तारीख ऐसे लिखें: 2026-12-31</Text>}
       <View style={{ flexDirection: 'row', marginTop: 6, flexWrap: 'wrap' }}>
         {[['आज', 0], ['+7 दिन', 7], ['+30 दिन', 30], ['−1 दिन', -1]].map(([l, d]) => (
-          <Pressable key={String(l)} onPress={() => (d === 0 ? onChange(ymd()) : shift(d as number))} style={s.mini}>
+          <Pressable accessibilityRole="button" key={String(l)} onPress={() => (d === 0 ? onChange(ymd()) : shift(d as number))} style={s.mini}>
             <Text style={{ fontSize: 11.5, color: C.brand, fontWeight: '700' }}>{l}</Text>
           </Pressable>
         ))}
@@ -191,15 +198,15 @@ const s = StyleSheet.create({
   section: { fontSize: 12, fontWeight: '800', color: C.mute, letterSpacing: 0.8, marginTop: 10, marginBottom: 8, marginLeft: 4 },
   note: { fontSize: 12, color: C.mute, lineHeight: 17, marginTop: 8 },
   btn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  btnSm: { minHeight: 38, paddingHorizontal: 12, borderRadius: 10 },
+  btnSm: { minHeight: 44, paddingHorizontal: 12, borderRadius: 10 },
   btnT: { color: '#fff', fontWeight: '800', fontSize: 15 },
   label: { fontSize: 13, color: C.sub, marginBottom: 6, fontWeight: '700' },
   inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: '#CBD5E1', borderRadius: 12, backgroundColor: '#fff', paddingRight: 10 },
   input: { flex: 1, minWidth: 0, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, color: C.ink },
   unit: { fontSize: 12, color: C.mute, fontWeight: '700', marginLeft: 6 },
-  chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#CBD5E1', marginRight: 8, marginBottom: 8, backgroundColor: '#fff' },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 13, paddingVertical: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#CBD5E1', marginRight: 8, marginBottom: 8, backgroundColor: '#fff' },
   chipT: { fontSize: 13, color: C.ink, fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, minHeight: 44 },
   rowT: { flex: 1, fontSize: 14.5, color: C.ink, marginLeft: 12, lineHeight: 20 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: '#94A3B8', alignItems: 'center', justifyContent: 'center' },
   barBg: { backgroundColor: '#E2E8F0', borderRadius: 6, overflow: 'hidden' },
@@ -216,7 +223,7 @@ const s = StyleSheet.create({
   pill: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, marginRight: 6 },
   pillT: { fontSize: 11.5, fontWeight: '800' },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, marginTop: 2 },
-  back: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginRight: 10, ...SHADOW },
+  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginRight: 10, ...SHADOW },
   hT: { fontSize: 22, fontWeight: '900', color: C.ink },
   item: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R, padding: 14, marginBottom: 10, ...SHADOW },
   ico: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 12 },

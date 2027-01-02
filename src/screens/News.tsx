@@ -72,7 +72,7 @@ export function NewsScreen() {
             const ch = l ? findChapter(l.ch) : null;
             return (
               <Card key={it.link}>
-                <Pressable onPress={() => Linking.openURL(it.link)}><Text style={{ fontSize: 15.5, fontWeight: '800', color: C.ink, lineHeight: 22 }}>{it.title}</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => Linking.openURL(it.link)}><Text style={{ fontSize: 15.5, fontWeight: '800', color: C.ink, lineHeight: 22 }}>{it.title}</Text></Pressable>
                 <Sub style={{ marginTop: 3 }}>{FEEDS.find((f) => f.id === it.feed)?.name} {when(it.date) ? `· ${when(it.date)}` : ''}{l ? ` · 🎯 ${l.area}` : ''}</Sub>
                 <Row style={{ marginTop: 6 }}>
                   <Half><Btn small kind={saved(it.link) ? 'good' : 'ghost'} label={saved(it.link) ? '✓ Saved' : '📌 Save'} onPress={() => (saved(it.link) ? remove(it.link) : save(it))} /></Half>
@@ -101,7 +101,7 @@ function CaNote({ n, onOpen, onChapter, onRemove, onNote }: { n: { title: string
   const [txt, setTxt] = useState(n.note ?? '');
   return (
     <Card>
-      <Pressable onPress={onOpen}><Text style={{ fontSize: 15, fontWeight: '800', color: C.ink, lineHeight: 21 }}>{n.title}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onOpen}><Text style={{ fontSize: 15, fontWeight: '800', color: C.ink, lineHeight: 21 }}>{n.title}</Text></Pressable>
       <Sub>{new Date(n.at).toLocaleDateString('hi-IN')} · {n.area ?? 'अन्य'}</Sub>
       <Field label="" value={txt} onChange={(v) => { setTxt(v); onNote(v); }} placeholder="मेरा point: Prelims में क्या पूछा जा सकता है?" multiline />
       <Row>

@@ -78,8 +78,8 @@ export function ReviseScreen() {
               <View key={k} style={{ backgroundColor: marks[k] === undefined ? '#F8FAFC' : marks[k] ? '#ECFDF5' : '#FEF2F2', borderRadius: 10, padding: 10, marginBottom: 8 }}>
                 <Text selectable style={{ fontSize: 15, color: C.ink, lineHeight: 22 }}>{p}</Text>
                 <Row style={{ marginTop: 6 }}>
-                  <Pressable onPress={() => setMarks({ ...marks, [k]: true })} style={{ flex: 1, padding: 8, borderRadius: 8, backgroundColor: marks[k] === true ? C.good : '#E2E8F0', marginRight: 6, alignItems: 'center' }}><Text style={{ fontWeight: '800', color: marks[k] === true ? '#fff' : C.ink }}>✓ याद था</Text></Pressable>
-                  <Pressable onPress={() => setMarks({ ...marks, [k]: false })} style={{ flex: 1, padding: 8, borderRadius: 8, backgroundColor: marks[k] === false ? C.bad : '#E2E8F0', alignItems: 'center' }}><Text style={{ fontWeight: '800', color: marks[k] === false ? '#fff' : C.ink }}>✗ भूल गया</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => setMarks({ ...marks, [k]: true })} style={{ flex: 1, padding: 8, borderRadius: 8, backgroundColor: marks[k] === true ? C.good : '#E2E8F0', marginRight: 6, alignItems: 'center' }}><Text style={{ fontWeight: '800', color: marks[k] === true ? '#fff' : C.ink }}>✓ याद था</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => setMarks({ ...marks, [k]: false })} style={{ flex: 1, padding: 8, borderRadius: 8, backgroundColor: marks[k] === false ? C.bad : '#E2E8F0', alignItems: 'center' }}><Text style={{ fontWeight: '800', color: marks[k] === false ? '#fff' : C.ink }}>✗ भूल गया</Text></Pressable>
                 </Row>
               </View>
             ))}
@@ -130,7 +130,7 @@ function SheetRow({ n, title, points, formulas, tip, hidden, onOpen }: { n: numb
   const show = !hidden || open;
   return (
     <Card>
-      <Pressable onPress={onOpen}><Text style={{ fontSize: 16, fontWeight: '900', color: C.brand }}>{n}. {title} ›</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onOpen}><Text style={{ fontSize: 16, fontWeight: '900', color: C.brand }}>{n}. {title} ›</Text></Pressable>
       {show ? (
         <>
           {points.map((p, k) => <Text key={k} selectable style={{ fontSize: 14.5, color: C.ink, lineHeight: 22, marginTop: 3 }}>• {p}</Text>)}

@@ -50,7 +50,7 @@ export default function Home() {
   }, [q, state.works]);
 
   const studyCard = isUpsc(st.examId) ? <View key="study"><MissionToday /></View> : isTgt(st.examId) ? <View key="study"><TgtToday /></View> : (
-    <Pressable key="study" onPress={() => nav.tab('study')}>
+    <Pressable accessibilityRole="button" key="study" onPress={() => nav.tab('study')}>
       <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.study.color }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink, flex: 1 }}>🎓 आज की पढ़ाई · {EXAM[st.examId]?.short}</Text>
@@ -66,7 +66,7 @@ export default function Home() {
     </Pressable>
   );
   const worksCard = (
-    <Pressable key="works" onPress={() => nav.tab('works')}>
+    <Pressable accessibilityRole="button" key="works" onPress={() => nav.tab('works')}>
       <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.works.color }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink, flex: 1 }}>🏗 मेरे Tender / काम</Text>
@@ -94,7 +94,7 @@ export default function Home() {
         <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900', marginTop: 2 }}>आज क्या करना है?</Text>
         <View style={{ flexDirection: 'row', marginTop: 12, gap: 8 }}>
           {quick.map(([l, fn]) => (
-            <Pressable key={l} onPress={fn} style={{ flex: 1, backgroundColor: '#ffffff26', borderRadius: 12, paddingVertical: 11, alignItems: 'center' }}>
+            <Pressable accessibilityRole="button" key={l} onPress={fn} style={{ flex: 1, backgroundColor: '#ffffff26', borderRadius: 12, paddingVertical: 11, alignItems: 'center' }}>
               <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{l}</Text>
             </Pressable>
           ))}
@@ -110,11 +110,11 @@ export default function Home() {
       {alerts.length > 0 && (
         <Card style={{ backgroundColor: C.warnSoft }}>
           <Text style={{ fontWeight: '900', color: '#78350F', marginBottom: 4 }}>⚠️ ध्यान दें ({alerts.length})</Text>
-          {alerts.slice(0, 4).map((a) => <Pressable key={a.id + a.t} onPress={() => nav.tab('works', { name: 'work', params: { id: a.id } })}><Sub style={{ color: '#78350F' }}>• {a.n}: {a.t}</Sub></Pressable>)}
+          {alerts.slice(0, 4).map((a) => <Pressable accessibilityRole="button" key={a.id + a.t} onPress={() => nav.tab('works', { name: 'work', params: { id: a.id } })}><Sub style={{ color: '#78350F' }}>• {a.n}: {a.t}</Sub></Pressable>)}
         </Card>
       )}
       {!state.account.token && state.works.length + st.attempts.length > 5 && (
-        <Pressable onPress={() => nav.push('settings')}><Tip>आपका data सिर्फ़ इस फ़ोन में है। ⚙️ Settings में Backup लें या login करें ›</Tip></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => nav.push('settings')}><Tip>आपका data सिर्फ़ इस फ़ोन में है। ⚙️ Settings में Backup लें या login करें ›</Tip></Pressable>
       )}
 
       {studentFirst ? [studyCard, worksCard] : [worksCard, studyCard]}
@@ -129,7 +129,7 @@ export default function Home() {
         <Tile icon="✉️" title="Letter / Report" sub="EOT, MoM, RFI (AI)" color={AREA.ai.color} onPress={() => nav.tab('ai', { name: 'docgen' })} />
       </Grid>
 
-      <Pressable onPress={() => nav.tab('study', { name: 'library' })}>
+      <Pressable accessibilityRole="button" onPress={() => nav.tab('study', { name: 'library' })}>
         <Card style={{ backgroundColor: AREA.study.soft, flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ fontSize: 34, marginRight: 12 }}>📚</Text>
           <View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: '900', color: AREA.study.color }}>Civil Library</Text><Sub style={{ color: C.ink }}>B.Tech · M.Tech · PhD · MBA · IAS: {CHAPTER_COUNT} chapters, नोट्स + AI lecture (हिंदी/English)</Sub></View>

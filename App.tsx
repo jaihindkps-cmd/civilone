@@ -21,7 +21,7 @@ import { loadKey } from './src/keystore';
 import { NewsScreen } from './src/screens/News';
 import { MissionScreen, MainsPracticeScreen } from './src/screens/Mission';
 import { ReviseScreen, SheetScreen, MistakesScreen, MethodScreen } from './src/screens/Memory';
-import { HelpSheet } from './src/ui';
+import { HelpSheet, RadhaLine } from './src/ui';
 import { ErrorBoundary } from './src/ui';
 import { rescheduleReminders } from './src/device';
 import { AREA, C } from './src/theme';
@@ -76,8 +76,8 @@ function Shell() {
       <View style={s.top}>
         <View style={[s.dot, { backgroundColor: area.color }]} />
         <Text style={s.topT}>CivilOne <Text style={{ color: area.color }}>· {TABS.find((t) => t.key === tab)?.label}</Text></Text>
-        <Pressable hitSlop={10} onPress={() => setHelp(true)} style={[s.topBtn, { backgroundColor: area.soft }]}><Text style={{ fontWeight: '900', color: area.color }}>?</Text></Pressable>
-        <Pressable hitSlop={10} onPress={() => goTab('home', { name: 'settings' })} style={s.topBtn}><Text>⚙️</Text></Pressable>
+        <Pressable hitSlop={10} onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="मदद" style={[s.topBtn, { backgroundColor: area.soft }]}><Text style={{ fontWeight: '900', color: area.color }}>?</Text></Pressable>
+        <Pressable hitSlop={10} onPress={() => goTab('home', { name: 'settings' })} accessibilityRole="button" accessibilityLabel="Settings" style={s.topBtn}><Text>⚙️</Text></Pressable>
       </View>
       {!!saveError && <View style={{ backgroundColor: C.badSoft, paddingHorizontal: 16, paddingVertical: 8 }}><Text style={{ color: C.bad, fontWeight: '700', fontSize: 12.5 }}>⚠️ {saveError}</Text></View>}
       {h && <HelpSheet visible={help} onClose={() => setHelp(false)} title={h.title} lines={h.lines} onGlossary={() => goTab('home', { name: 'glossary' })} />}
@@ -90,7 +90,7 @@ function Shell() {
         {TABS.map((t) => {
           const on = t.key === tab, a = AREA[t.key];
           return (
-            <Pressable key={t.key} style={s.tab} accessibilityLabel={t.label} onPress={() => { if (on) setStacks((x) => ({ ...x, [t.key]: [{ name: t.root }] })); else setTab(t.key); toTop(); }}>
+            <Pressable key={t.key} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} onPress={() => { if (on) setStacks((x) => ({ ...x, [t.key]: [{ name: t.root }] })); else setTab(t.key); toTop(); }}>
               <View style={[s.tabPill, on && { backgroundColor: a.soft }]}><Text style={{ fontSize: 20, opacity: on ? 1 : 0.55 }}>{t.icon}</Text></View>
               <Text style={[s.tl, on && { color: a.color, fontWeight: '900' }]} numberOfLines={1}>{t.label}</Text>
             </Pressable>
@@ -107,6 +107,7 @@ export default function App() {
       <StoreProvider>
         <SafeAreaView style={s.root} edges={['top', 'bottom']}>
           <StatusBar style="dark" />
+          <RadhaLine />
           <TermsGate><Shell /></TermsGate>
         </SafeAreaView>
       </StoreProvider>
@@ -119,8 +120,8 @@ const s = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center' },
   tabPill: { width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   tl: { fontSize: 10.5, color: C.sub, marginTop: 2, fontWeight: '600' },
-  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.bg },
+  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 4, backgroundColor: C.bg },
   dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
   topT: { flex: 1, fontSize: 16, fontWeight: '900', color: C.ink },
-  topBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginLeft: 8, backgroundColor: '#fff' },
+  topBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginLeft: 8, backgroundColor: '#fff' },
 });

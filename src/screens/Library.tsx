@@ -102,9 +102,9 @@ export function CourseScreen() {
       </Card>
       <Section>Chapters (index)</Section>
       {c.chapters.map((ch, i) => (
-        <Pressable key={ch.id} onPress={() => nav.push('chapter', { id: ch.id })}>
+        <Pressable accessibilityRole="button" key={ch.id} onPress={() => nav.push('chapter', { id: ch.id })}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
-            <Pressable hitSlop={10} onPress={() => toggle(ch.id)} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: learned[ch.id] ? C.good : '#E2E8F0', marginRight: 12 }}>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => toggle(ch.id)} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: learned[ch.id] ? C.good : '#E2E8F0', marginRight: 12 }}>
               <Text style={{ color: learned[ch.id] ? '#fff' : C.sub, fontWeight: '900' }}>{learned[ch.id] ? '✓' : i + 1}</Text>
             </Pressable>
             <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', fontSize: 15, color: C.ink }}>{ch.title}{LESSONS[ch.id] ? '  📗' : ''}{state.study.notes?.[ch.id] ? '  📥' : ''}</Text><Text numberOfLines={2} style={{ fontSize: 13, color: C.sub, lineHeight: 19 }}>{ch.note}</Text></View>
@@ -163,7 +163,7 @@ export function ChapterScreen() {
       )}
       {state.study.notes?.[ch.id] && (
         <Card style={{ borderLeftWidth: 5, borderLeftColor: AREA.ai.color }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontSize: 17, fontWeight: '900', color: AREA.ai.color }}>📥 आपके saved AI notes</Text><Pressable hitSlop={10} onPress={() => confirm('Saved notes हटाएँ?', 'यह AI lecture इस chapter से हट जाएगा।', () => update((s) => { const n = { ...(s.study.notes ?? {}) }; delete n[ch.id]; return { ...s, study: { ...s.study, notes: n } }; }))}><Text style={{ color: C.bad }}>🗑</Text></Pressable></Row>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontSize: 17, fontWeight: '900', color: AREA.ai.color }}>📥 आपके saved AI notes</Text><Pressable accessibilityRole="button" hitSlop={10} onPress={() => confirm('Saved notes हटाएँ?', 'यह AI lecture इस chapter से हट जाएगा।', () => update((s) => { const n = { ...(s.study.notes ?? {}) }; delete n[ch.id]; return { ...s, study: { ...s.study, notes: n } }; }))}><Text style={{ color: C.bad }}>🗑</Text></Pressable></Row>
           <Lesson text={state.study.notes[ch.id]} />
         </Card>
       )}

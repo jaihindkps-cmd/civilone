@@ -42,7 +42,7 @@ export function Onboarding() {
         <View>
           <Header title="आप कौन हैं?" sub="इसी के हिसाब से Home पर ज़रूरी चीज़ें सबसे ऊपर दिखेंगी। बाद में बदल सकते हैं।" />
           {ROLES.map((x) => (
-            <Pressable key={x.r} onPress={() => setRole(x.r)}>
+            <Pressable accessibilityRole="button" key={x.r} onPress={() => setRole(x.r)}>
               <Card style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: role === x.r ? C.brand : 'transparent' }}>
                 <Text style={{ fontSize: 28, marginRight: 12 }}>{x.icon}</Text>
                 <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', fontSize: 16, color: C.ink }}>{x.t}</Text><Sub>{x.d}</Sub></View>
@@ -59,7 +59,7 @@ export function Onboarding() {
           <Header title={role === 'student' ? 'कौन सा exam?' : 'कोई exam भी दे रहे हैं?'} sub="पढ़ाई का plan इसी से बनेगा। Skip भी कर सकते हैं।" onBack={() => setStep(1)} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
             {EXAMS.map((e) => (
-              <Pressable key={e.id} onPress={() => setExam(e.id)} style={{ width: '48.5%', marginBottom: 10 }}>
+              <Pressable accessibilityRole="button" key={e.id} onPress={() => setExam(e.id)} style={{ width: '48.5%', marginBottom: 10 }}>
                 <Card style={{ marginBottom: 0, minHeight: 76, borderWidth: 2, borderColor: exam === e.id ? C.brand : 'transparent' }}>
                   <Text style={{ fontWeight: '800', color: C.ink }}>{e.short}</Text><Sub>{e.level}</Sub>
                 </Card>

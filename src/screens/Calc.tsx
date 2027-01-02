@@ -130,7 +130,7 @@ export function BbsList() {
       </Card>
       {state.bbs.length === 0 && <Empty text="कोई BBS नहीं" />}
       {state.bbs.map((b) => <Item key={b.id} icon="📏" title={b.name} sub={`${b.rows.length} bars · ${f(bbsCompute(b.rows).totalKg, 1)} kg`} onPress={() => nav.push('bbsDoc', { id: b.id })}
-        right={<Pressable hitSlop={10} onPress={() => confirm('BBS हटाएँ?', `"${b.name}" की सारी bars हट जाएँगी।`, () => update((s) => ({ ...s, bbs: s.bbs.filter((x) => x.id !== b.id) })))}><Text style={{ color: C.bad, fontSize: 16, marginHorizontal: 6 }}>🗑</Text></Pressable>} />)}
+        right={<Pressable accessibilityRole="button" hitSlop={10} onPress={() => confirm('BBS हटाएँ?', `"${b.name}" की सारी bars हट जाएँगी।`, () => update((s) => ({ ...s, bbs: s.bbs.filter((x) => x.id !== b.id) })))}><Text style={{ color: C.bad, fontSize: 16, marginHorizontal: 6 }}>🗑</Text></Pressable>} />)}
     </View>
   );
 }
@@ -181,7 +181,7 @@ export function BbsDocScreen() {
             <View key={x.id} style={{ borderBottomWidth: 1, borderColor: C.line, paddingVertical: 8 }}>
               <Row style={{ alignItems: 'center' }}>
                 <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{x.member} · {x.mark} · {x.dia}φ · {SHAPES[x.shape].label}</Text>
-                <Pressable onPress={() => setRows((rows) => rows.filter((y) => y.id !== x.id))}><Text style={{ color: C.bad }}>✕</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => setRows((rows) => rows.filter((y) => y.id !== x.id))}><Text style={{ color: C.bad }}>✕</Text></Pressable>
               </Row>
               <Sub>Cut {f(x.cl, 0)} mm × {x.nBars} × {x.nMembers} = {f(x.totalM, 2)} m → {f(x.kg, 2)} kg</Sub>
             </View>
@@ -209,7 +209,7 @@ export function RateList() {
         <Field label="Item का नाम" value={name} onChange={setName} placeholder="जैसे: PCC 1:4:8 / RCC M25 slab" />
         <Btn label="+ Rate analysis" onPress={() => { if (!name.trim()) return; const id = uid(); update((s) => ({ ...s, rates: [{ id, name: name.trim(), unit: 'm³', output: 1, lines: [], ohp: 15 }, ...s.rates] })); setName(''); nav.push('rateDoc', { id }); }} />
       </Card>
-      {state.rates.map((d) => <Item key={d.id} icon="🧾" right={<Pressable hitSlop={10} onPress={() => confirm('Rate analysis हटाएँ?', `"${d.name}" हट जाएगा।`, () => update((s) => ({ ...s, rates: s.rates.filter((x) => x.id !== d.id) })))}><Text style={{ color: C.bad, fontSize: 16, marginHorizontal: 6 }}>🗑</Text></Pressable>} title={d.name} sub={`${inr(rateAnalysis(d.lines, d.output, { tpPct: 1, waterPct: 1, ohpPct: d.ohp, gstPct: 0 }).perUnit)} / ${d.unit}`} onPress={() => nav.push('rateDoc', { id: d.id })} />)}
+      {state.rates.map((d) => <Item key={d.id} icon="🧾" right={<Pressable accessibilityRole="button" hitSlop={10} onPress={() => confirm('Rate analysis हटाएँ?', `"${d.name}" हट जाएगा।`, () => update((s) => ({ ...s, rates: s.rates.filter((x) => x.id !== d.id) })))}><Text style={{ color: C.bad, fontSize: 16, marginHorizontal: 6 }}>🗑</Text></Pressable>} title={d.name} sub={`${inr(rateAnalysis(d.lines, d.output, { tpPct: 1, waterPct: 1, ohpPct: d.ohp, gstPct: 0 }).perUnit)} / ${d.unit}`} onPress={() => nav.push('rateDoc', { id: d.id })} />)}
     </View>
   );
 }
@@ -244,7 +244,7 @@ export function RateDocScreen() {
               <Pill text={l.kind[0]} color={l.kind === 'Material' ? C.brand : l.kind === 'Labour' ? C.good : C.warn} />
               <Text style={{ flex: 1, color: C.ink }}>{l.name} · {l.qty} {l.unit} × ₹{l.rate}</Text>
               <Text style={{ fontWeight: '700', color: C.ink }}>{inr(l.qty * l.rate)}</Text>
-              <Pressable onPress={() => patch({ lines: doc.lines.filter((x) => x.id !== l.id) })}><Text style={{ color: C.bad, marginLeft: 8 }}>✕</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => patch({ lines: doc.lines.filter((x) => x.id !== l.id) })}><Text style={{ color: C.bad, marginLeft: 8 }}>✕</Text></Pressable>
             </Row>
           ))}
           <Result rows={[['Material', inr(r.mat)], ['Labour', inr(r.lab)], ['Machinery', inr(r.mach)], ['T&P (1% labour)', inr(r.tp)], ['Water charges (1%)', inr(r.water)], [`Profit + OH (${doc.ohp}%)`, inr(r.ohp)], ['Total', inr(r.total)], [`Rate per ${doc.unit}`, inr(r.perUnit)]]} />
@@ -281,7 +281,7 @@ export function BeamTool() {
       {spans.map((sp, i) => (
         <Card key={i}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}><T>Span {i + 1}</T>
-            {spans.length > 1 && <Pressable onPress={() => { setSpans(spans.filter((_, k) => k !== i)); setSupports(supports.filter((_, k) => k !== i + 1)); }}><Text style={{ color: C.bad }}>हटाएँ</Text></Pressable>}
+            {spans.length > 1 && <Pressable accessibilityRole="button" onPress={() => { setSpans(spans.filter((_, k) => k !== i)); setSupports(supports.filter((_, k) => k !== i + 1)); }}><Text style={{ color: C.bad }}>हटाएँ</Text></Pressable>}
           </Row>
           <Row><Half><NumField label="Span L (m)" value={sp.L} onChange={(x) => setSpan(i, { L: x })} /></Half><Half><NumField label="UDL w (kN/m)" value={sp.w} onChange={(x) => setSpan(i, { w: x })} /></Half></Row>
           <NumField label="EI (kN·m²)" value={sp.EI} onChange={(x) => setSpan(i, { EI: x })} />
@@ -289,7 +289,7 @@ export function BeamTool() {
             <Row key={k} style={{ alignItems: 'flex-end' }}>
               <Half><NumField label={`P${k + 1} (kN)`} value={p.P} onChange={(x) => setSpan(i, { points: sp.points.map((q, j) => (j === k ? { ...q, P: x } : q)) })} /></Half>
               <Half><NumField label="a from left (m)" value={p.a} onChange={(x) => setSpan(i, { points: sp.points.map((q, j) => (j === k ? { ...q, a: x } : q)) })} /></Half>
-              <Pressable style={{ paddingBottom: 18 }} onPress={() => setSpan(i, { points: sp.points.filter((_, j) => j !== k) })}><Text style={{ color: C.bad }}>✕</Text></Pressable>
+              <Pressable accessibilityRole="button" style={{ paddingBottom: 18 }} onPress={() => setSpan(i, { points: sp.points.filter((_, j) => j !== k) })}><Text style={{ color: C.bad }}>✕</Text></Pressable>
             </Row>
           ))}
           <Btn small kind="ghost" label="+ Point load" onPress={() => setSpan(i, { points: [...sp.points, { P: 10, a: sp.L / 2 }] })} />
@@ -346,7 +346,7 @@ export function TrussTool() {
         {nodes.map((n, i) => (
           <View key={i} style={{ borderBottomWidth: 1, borderColor: C.line, paddingBottom: 6, marginBottom: 6 }}>
             <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}><T>Node {i + 1}</T>
-              <Pressable onPress={() => { setNodes(nodes.filter((_, k) => k !== i)); setMembers(members.filter((m) => m.i !== i && m.j !== i).map((m) => ({ i: m.i > i ? m.i - 1 : m.i, j: m.j > i ? m.j - 1 : m.j }))); }}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
+              <Pressable accessibilityRole="button" onPress={() => { setNodes(nodes.filter((_, k) => k !== i)); setMembers(members.filter((m) => m.i !== i && m.j !== i).map((m) => ({ i: m.i > i ? m.i - 1 : m.i, j: m.j > i ? m.j - 1 : m.j }))); }}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
             <Row><Half><NumField label="x (m)" value={n.x} onChange={(x) => setNode(i, { x })} /></Half><Half><NumField label="y (m)" value={n.y} onChange={(y) => setNode(i, { y })} /></Half></Row>
             <Row><Half><NumField label="Load Fx (kN)" value={n.Fx} onChange={(Fx) => setNode(i, { Fx })} /></Half><Half><NumField label="Load Fy, ↓ = − (kN)" value={n.Fy} onChange={(Fy) => setNode(i, { Fy })} /></Half></Row>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{(['none', 'pin', 'rollerX', 'rollerY'] as TSupport[]).map((s) => <Chip key={s} label={s} active={n.sup === s} onPress={() => setNode(i, { sup: s })} />)}</View>
@@ -395,7 +395,7 @@ export function CpmEditor({ acts, onChange }: { acts: Act[]; onChange: (a: Act[]
             <Row key={x.id} style={{ paddingVertical: 6, borderBottomWidth: 1, borderColor: C.line, alignItems: 'center' }}>
               <Pill text={x.id} color={x.critical ? C.bad : C.brand} />
               <View style={{ flex: 1 }}><Text style={{ color: C.ink, fontWeight: '600' }}>{x.name || x.id} ({x.dur} d)</Text><Sub>ES {x.ES} · EF {x.EF} · LS {x.LS} · LF {x.LF} · Float {x.float}</Sub></View>
-              <Pressable onPress={() => onChange(acts.filter((y) => y.id !== x.id).map((y) => ({ ...y, preds: y.preds.filter((p) => p !== x.id) })))}><Text style={{ color: C.bad }}>✕</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => onChange(acts.filter((y) => y.id !== x.id).map((y) => ({ ...y, preds: y.preds.filter((p) => p !== x.id) })))}><Text style={{ color: C.bad }}>✕</Text></Pressable>
             </Row>
           ))}
           <GanttMini rows={r.rows} T={r.T} />

@@ -127,7 +127,7 @@ export function WorkDetail() {
         const p = stageProgress(w, s.id);
         const cur = s.id === w.stage;
         return (
-          <Pressable key={s.id} onPress={() => nav.push('stage', { id: w.id, stage: s.id })}>
+          <Pressable accessibilityRole="button" key={s.id} onPress={() => nav.push('stage', { id: w.id, stage: s.id })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: cur ? '#EAF0FF' : '#fff', borderRadius: 12, padding: 10, marginBottom: 6, borderWidth: 1, borderColor: cur ? C.brand : C.line }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: p.pct === 100 ? C.good : i <= si ? C.brand : '#D5DBE8', marginRight: 10 }}>
                 <Text style={{ color: '#fff', fontWeight: '800' }}>{p.pct === 100 ? '✓' : s.n}</Text>
@@ -303,7 +303,7 @@ function Boq({ w, patch }: TP) {
         const d = b.estRate ? ((b.myRate - b.estRate) / b.estRate) * 100 : 0;
         return (
           <Card key={b.id}>
-            <Row style={{ justifyContent: 'space-between' }}><Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{i + 1}. {b.desc}</Text><Pressable onPress={() => patch((x) => ({ boq: x.boq.filter((y) => y.id !== b.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
+            <Row style={{ justifyContent: 'space-between' }}><Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{i + 1}. {b.desc}</Text><Pressable accessibilityRole="button" onPress={() => patch((x) => ({ boq: x.boq.filter((y) => y.id !== b.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
             <Sub>{b.qty} {b.unit} · Est ₹{b.estRate} · Our ₹{b.myRate} ({d >= 0 ? '+' : ''}{f(d, 1)}%) · Amount {inr(b.qty * b.myRate)}</Sub>
             <Row><Half><NumField label="Our rate" value={b.myRate} onChange={(v) => setItem(b.id, { myRate: v })} /></Half><Half><NumField label={`Executed qty (${b.unit})`} value={b.doneQty} onChange={(v) => setItem(b.id, { doneQty: v })} /></Half></Row>
             {b.doneQty > b.qty && <Text style={{ color: C.warn, fontSize: 12 }}>⚠ BOQ qty से ज़्यादा: deviation approval चाहिए</Text>}
@@ -425,7 +425,7 @@ function Risks({ w, patch }: TP) {
         const sc = r.prob * r.impact;
         return (
           <View key={r.id} style={{ paddingVertical: 6, borderBottomWidth: 1, borderColor: C.line }}>
-            <Row style={{ alignItems: 'center' }}><Pill text={String(sc)} color={sc >= 15 ? C.bad : sc >= 8 ? C.warn : C.good} /><Text style={{ flex: 1, color: C.ink, fontWeight: '600' }}>{r.title}</Text><Pressable onPress={() => patch((x) => ({ risks: x.risks.filter((y) => y.id !== r.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
+            <Row style={{ alignItems: 'center' }}><Pill text={String(sc)} color={sc >= 15 ? C.bad : sc >= 8 ? C.warn : C.good} /><Text style={{ flex: 1, color: C.ink, fontWeight: '600' }}>{r.title}</Text><Pressable accessibilityRole="button" onPress={() => patch((x) => ({ risks: x.risks.filter((y) => y.id !== r.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
             {!!r.plan && <Sub>↳ {r.plan}</Sub>}
           </View>
         );
@@ -464,7 +464,7 @@ function RaBills({ w, patch }: TP) {
         const msg = `${w.name}\nRA Bill ${b.no} (${b.date})\nCumulative ${inr(b.cumGross)}, previous ${inr(prev)}\nThis bill ${inr(r.gross)} + GST ${inr(r.gst)} = ${inr(r.invoice)}\nDeductions: SD ${inr(r.sd)}, IT ${inr(r.it)}, GST-TDS ${inr(r.gtds)}, Cess ${inr(r.cess)}, Mob ${inr(r.mob)}\nNet payable ${inr(r.net)}`;
         return (
           <Card key={b.id}>
-            <Row style={{ justifyContent: 'space-between' }}><T>RA Bill {b.no} · {b.date}</T><Pressable hitSlop={10} onPress={() => confirm(`RA Bill ${b.no} हटाएँ?`, 'बाद के bills का हिसाब बदल जाएगा।', () => patch((x) => ({ bills: x.bills.filter((y) => y.id !== b.id) })))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
+            <Row style={{ justifyContent: 'space-between' }}><T>RA Bill {b.no} · {b.date}</T><Pressable accessibilityRole="button" hitSlop={10} onPress={() => confirm(`RA Bill ${b.no} हटाएँ?`, 'बाद के bills का हिसाब बदल जाएगा।', () => patch((x) => ({ bills: x.bills.filter((y) => y.id !== b.id) })))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>
             <Result rows={[['This bill (gross + esc.)', inr(r.gross)], ['GST', inr(r.gst)], ['Invoice value', inr(r.invoice)], ['Total deductions', inr(r.totalDed)], ['Net payable', inr(r.net)]]} />
             <Row><Half><Btn small kind="ghost" label="📤 Share" onPress={() => Share.share({ message: msg })} /></Half><Half><Btn small kind="ghost" label="📄 PDF" onPress={() => raBillPdf(w, b.id).catch(() => {})} /></Half></Row>
           </Card>
@@ -531,7 +531,7 @@ function Eot({ w, patch }: TP) {
         <Btn label="+ Hindrance" onPress={() => { if (!h.from || !h.text) return; patch((x) => ({ hindrances: [...x.hindrances, { ...h, id: uid() }] })); setH({ from: '', to: '', text: '' }); }} />
       </Card>
       <Card>
-        {w.hindrances.map((x) => <Row key={x.id} style={{ paddingVertical: 4 }}><Text style={{ flex: 1, color: C.ink }}>{x.from} → {x.to || x.from}: {x.text}</Text><Pressable onPress={() => patch((y) => ({ hindrances: y.hindrances.filter((z) => z.id !== x.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>)}
+        {w.hindrances.map((x) => <Row key={x.id} style={{ paddingVertical: 4 }}><Text style={{ flex: 1, color: C.ink }}>{x.from} → {x.to || x.from}: {x.text}</Text><Pressable accessibilityRole="button" onPress={() => patch((y) => ({ hindrances: y.hindrances.filter((z) => z.id !== x.id) }))}><Text style={{ color: C.bad }}>✕</Text></Pressable></Row>)}
         <Result rows={[['Net hindrance (overlap हटाकर)', `${hindranceDays(w)} दिन`], ['Suggested EOT', `${hindranceDays(w)} दिन (critical path पर असर सिद्ध करें)`]]} />
         <Btn kind="ghost" label="🤖 EOT application letter बनाएँ" onPress={() => nav.tab('ai', { name: 'docgen', params: { workId: w.id, kind: 'EOT letter' } })} />
       </Card>

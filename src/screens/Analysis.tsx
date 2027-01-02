@@ -45,7 +45,7 @@ export function ExamAnalysisScreen() {
       <Card>
         <Sub>Priority = exam में वज़न × (1 − आपकी mastery)। ऊपर वाला विषय पहले।</Sub>
         {stats.filter((x) => HIGH_YIELD[x.s]).slice(0, 10).map((x, i) => (
-          <Pressable key={x.s} onPress={() => setOpen(open === x.s ? '' : x.s)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
+          <Pressable accessibilityRole="button" key={x.s} onPress={() => setOpen(open === x.s ? '' : x.s)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ width: 26, fontWeight: '900', color: i < 3 ? C.bad : C.sub }}>{i + 1}</Text>
               <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{SUBJECT[x.s]?.icon} {SUBJECT[x.s]?.name}</Text>
@@ -66,7 +66,7 @@ export function ExamAnalysisScreen() {
         const isOpen = open === s;
         return (
           <Card key={s}>
-            <Pressable onPress={() => setOpen(isOpen ? '' : s)} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(isOpen ? '' : s)} style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ flex: 1, fontWeight: '800', fontSize: 15, color: C.ink }}>{SUBJECT[s]?.icon} {SUBJECT[s]?.name}</Text>
               <Text style={{ color: C.sub, fontSize: 12 }}>{items.filter((h) => h.star === 3).length} ★★★ · {isOpen ? '▲' : '▼'}</Text>
             </Pressable>
@@ -76,7 +76,7 @@ export function ExamAnalysisScreen() {
                   <View key={h.t} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: C.line }}>
                     <Text style={{ fontWeight: '700', color: C.ink }}><Text style={{ color: '#D97706' }}>{STARS[h.star]} </Text>{h.t}</Text>
                     <Text style={{ color: C.sub, fontSize: 13, marginTop: 2 }}>💡 {h.tip}</Text>
-                    {LESSONS[h.ch] && <Pressable onPress={() => nav.push('chapter', { id: h.ch })}><Text style={{ color: C.brand, fontWeight: '700', marginTop: 4 }}>📖 Lesson पढ़ें →</Text></Pressable>}
+                    {LESSONS[h.ch] && <Pressable accessibilityRole="button" onPress={() => nav.push('chapter', { id: h.ch })}><Text style={{ color: C.brand, fontWeight: '700', marginTop: 4 }}>📖 Lesson पढ़ें →</Text></Pressable>}
                   </View>
                 ))}
                 <Btn small label={`⚡ ${SUBJECT[s]?.name}: 15 सवाल practice`} onPress={() => nav.push('quiz', { ids: practiceSet(st, s, 15).map((q) => q.id), title: SUBJECT[s]?.name ?? '' })} />

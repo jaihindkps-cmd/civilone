@@ -1,0 +1,17 @@
+name: team-audit
+on:
+  schedule:
+    - cron: '30 3 * * 0'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Planted-bug tests and repo audit (free, no AI, no secrets)
+        run: |
+          python3 ops/audit/test_audit.py
+          python3 ops/audit/audit.py --run

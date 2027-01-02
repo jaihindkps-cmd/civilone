@@ -41,7 +41,7 @@ export function UpscHub() {
         const cap = CAPSULES.find((c) => c.s === s);
         return (
           <Card key={s}>
-            <Pressable onPress={() => setOpen(open === s ? '' : s)}>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(open === s ? '' : s)}>
               <Row style={{ alignItems: 'center' }}><Text style={{ fontSize: 22 }}>{SUBJECT[s].icon}</Text><View style={{ flex: 1 }}><Text style={{ fontWeight: '800', fontSize: 15.5, color: C.ink }}>{SUBJECT[s].name}</Text><Sub>{SUBJECT[s].hi} · {n} MCQ · {open === s ? 'बंद करें ▲' : 'खोलें ▼'}</Sub></View></Row>
             </Pressable>
             {open === s && (
@@ -121,7 +121,7 @@ export function InterviewScreen() {
       <Btn kind="good" label="🤖 AI के साथ पूरा mock interview" onPress={() => nav.tab('ai', { name: 'tutor', params: { auto: true, seed: 'Conduct a realistic UPSC Civil Services personality test (interview) with me, a civil engineering graduate. Act as a board of 5 members. Ask ONE question at a time, wait for my answer, then give brief feedback (content, balance, honesty, communication) and the next question. Mix DAF, engineering, current affairs, ethics and situational questions. Speak in Hinglish. Start with a greeting and the first question.' } })} />
       <Section>सभी सवाल</Section>
       {INTERVIEW.map((c) => (
-        <Card key={c.cat}><T style={{ marginTop: 0 }}>{c.cat}</T>{c.qs.map(([q]) => <Pressable key={q} onPress={() => { setI(all.findIndex((x) => x.q === q)); setShow(false); setSec(0); }}><Sub style={{ color: C.ink, marginBottom: 5 }}>• {q}</Sub></Pressable>)}</Card>
+        <Card key={c.cat}><T style={{ marginTop: 0 }}>{c.cat}</T>{c.qs.map(([q]) => <Pressable accessibilityRole="button" key={q} onPress={() => { setI(all.findIndex((x) => x.q === q)); setShow(false); setSec(0); }}><Sub style={{ color: C.ink, marginBottom: 5 }}>• {q}</Sub></Pressable>)}</Card>
       ))}
       <Note>DAF की हर line पर 5–10 सवाल खुद लिखें; यही interview का 50% होता है।</Note>
     </View>

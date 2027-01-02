@@ -71,7 +71,7 @@ export function StudyHome() {
       <Card style={{ backgroundColor: '#F4F7FF', display: isUpsc(st.examId) || isTgt(st.examId) ? 'none' : 'flex' }}>
         <H>आज का plan</H>
         {todayPlan?.off ? <Sub>आज छुट्टी: सिर्फ़ revision due cards करें।</Sub> : todayPlan?.blocks.map((b) => (
-          <Pressable key={b.s} onPress={() => nav.push('quiz', { ids: practiceSet(st, b.s, 10).map((q) => q.id), title: SUBJECT[b.s].name })}>
+          <Pressable accessibilityRole="button" key={b.s} onPress={() => nav.push('quiz', { ids: practiceSet(st, b.s, 10).map((q) => q.id), title: SUBJECT[b.s].name })}>
             <Row style={{ paddingVertical: 6, alignItems: 'center' }}><Text style={{ fontSize: 18 }}>{SUBJECT[b.s].icon}</Text><View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: C.ink }}>{SUBJECT[b.s].name} · {b.min} min</Text><Sub>{b.what}</Sub></View><Text style={{ color: C.brand }}>शुरू ›</Text></Row>
           </Pressable>
         ))}
@@ -183,7 +183,7 @@ export function QuizScreen() {
   return (
     <View>
       <Header title={nav.route.params?.title ?? 'Practice'} sub={`${i + 1}/${qs.length} · ${SUBJECT[q.s].name} · ${q.t}`} onBack={nav.pop}
-        right={<Pressable onPress={() => set((s) => ({ bookmarks: bm ? s.bookmarks.filter((x) => x !== q.id) : [...s.bookmarks, q.id] }))}><Text style={{ fontSize: 22 }}>{bm ? '🔖' : '📑'}</Text></Pressable>} />
+        right={<Pressable accessibilityRole="button" onPress={() => set((s) => ({ bookmarks: bm ? s.bookmarks.filter((x) => x !== q.id) : [...s.bookmarks, q.id] }))}><Text style={{ fontSize: 22 }}>{bm ? '🔖' : '📑'}</Text></Pressable>} />
       <Bar pct={((i + (pick !== null ? 1 : 0)) / qs.length) * 100} />
       <Card style={{ marginTop: 10 }}>
         <Row><Pill text={['', 'Easy', 'Medium', 'Hard'][q.d]} color={q.d === 1 ? C.good : q.d === 2 ? C.warn : C.bad} /><HiSwitch q={q} hindi={hindi} setHindi={setHindi} /></Row>
@@ -191,7 +191,7 @@ export function QuizScreen() {
         {shown.o.map((o, k) => {
           const show = pick !== null, right = k === q.a, mine = k === pick;
           return (
-            <Pressable key={k} onPress={() => answer(k)} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: show && right ? C.good : show && mine ? C.bad : C.line, backgroundColor: show && right ? '#EEFBF3' : show && mine ? '#FFF1F0' : '#fff' }}>
+            <Pressable accessibilityRole="button" key={k} onPress={() => answer(k)} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: show && right ? C.good : show && mine ? C.bad : C.line, backgroundColor: show && right ? '#EEFBF3' : show && mine ? '#FFF1F0' : '#fff' }}>
               <Text style={{ color: C.ink, fontSize: 15 }}>{String.fromCharCode(65 + k)}. {o}</Text>
             </Pressable>
           );
@@ -345,13 +345,13 @@ export function MockScreen() {
       <Header title={`${exam.short} mock`} sub={`Q ${i + 1}/${qs.length} · ⏱ ${mm}:${String(ss).padStart(2, '0')}`} right={<Btn small kind="danger" label="Submit" onPress={() => confirm('Test submit करें?', `${Object.keys(ans).length}/${qs.length} उत्तर दिए हैं।`, () => setDone(true), 'Submit')} />} />
       {qs.length > 40 && <Btn small kind="ghost" label={`${pal ? '▲' : '▼'} Question palette (${Object.keys(ans).length}/${qs.length} attempted)`} onPress={() => setPal(!pal)} />}
       {(qs.length <= 40 || pal) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
-        {qs.map((x, k) => <Pressable key={x.id} onPress={() => { setI(k); setPal(false); }} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] === undefined ? '#E3E7EF' : unsure.includes(x.id) ? C.warn : C.good }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
+        {qs.map((x, k) => <Pressable accessibilityRole="button" key={x.id} onPress={() => { setI(k); setPal(false); }} style={{ width: 28, height: 28, margin: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: k === i ? C.brand : ans[x.id] === undefined ? '#E3E7EF' : unsure.includes(x.id) ? C.warn : C.good }}><Text style={{ fontSize: 11, color: k === i || ans[x.id] !== undefined ? '#fff' : C.ink }}>{k + 1}</Text></Pressable>)}
       </View>}
       <Card>
         <Row><HiSwitch q={q} hindi={hindi} setHindi={setHindi} /></Row>
         <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600', lineHeight: 23 }}>{shown.q}</Text>
         {shown.o.map((o, k) => (
-          <Pressable key={k} onPress={() => setAns({ ...ans, [q.id]: k })} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: ans[q.id] === k ? C.brand : C.line, backgroundColor: ans[q.id] === k ? '#EAF0FF' : '#fff' }}>
+          <Pressable accessibilityRole="button" key={k} onPress={() => setAns({ ...ans, [q.id]: k })} style={{ borderWidth: 1.5, borderRadius: 12, padding: 12, marginTop: 8, borderColor: ans[q.id] === k ? C.brand : C.line, backgroundColor: ans[q.id] === k ? '#EAF0FF' : '#fff' }}>
             <Text style={{ color: C.ink }}>{String.fromCharCode(65 + k)}. {o}</Text>
           </Pressable>
         ))}
@@ -387,7 +387,7 @@ export function CardsScreen() {
       </View>
       {!card ? <Empty text="🎉 आज के सभी cards हो गए" /> : (
         <>
-          <Pressable onPress={() => setFlip(!flip)}>
+          <Pressable accessibilityRole="button" onPress={() => setFlip(!flip)}>
             <Card style={{ minHeight: 200, justifyContent: 'center', alignItems: 'center', backgroundColor: flip ? '#F0F4FF' : '#fff' }}>
               <Sub>{SUBJECT[card.s].name}</Sub>
               <Text style={{ fontSize: flip ? 17 : 20, fontWeight: '800', color: C.ink, textAlign: 'center', marginTop: 10, lineHeight: 26 }}>{flip ? card.b : card.f}</Text>
@@ -481,7 +481,7 @@ export function AnalyticsScreen() {
       <Card>
         <T>कमज़ोर topics</T>
         {stats.flatMap((x) => x.weakTopics.map((w) => ({ ...w, s: x.s }))).sort((a, b) => a.acc - b.acc).slice(0, 10).map((w) => (
-          <Pressable key={w.s + w.t} onPress={() => nav.push('quiz', { ids: allQuestions(st).filter((q) => q.s === w.s && q.t === w.t).map((q) => q.id), title: w.t })}>
+          <Pressable accessibilityRole="button" key={w.s + w.t} onPress={() => nav.push('quiz', { ids: allQuestions(st).filter((q) => q.s === w.s && q.t === w.t).map((q) => q.id), title: w.t })}>
             <Row style={{ paddingVertical: 5 }}><Text style={{ flex: 1, color: C.ink }}>{SUBJECT[w.s].icon} {w.t}</Text><Text style={{ color: C.bad }}>{f(w.acc * 100, 0)}% ({w.n})</Text></Row>
           </Pressable>
         ))}

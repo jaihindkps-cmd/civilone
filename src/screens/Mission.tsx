@@ -75,10 +75,10 @@ export function MissionScreen() {
           if (!f) return null;
           return (
             <View key={id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderColor: '#EEF2F7' }}>
-              <Pressable hitSlop={10} onPress={() => toggle(id)} style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: learned[id] ? C.good : '#E2E8F0', marginRight: 10 }}>
+              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => toggle(id)} style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: learned[id] ? C.good : '#E2E8F0', marginRight: 10 }}>
                 <Text style={{ color: learned[id] ? '#fff' : C.sub, fontWeight: '900' }}>{learned[id] ? '✓' : '○'}</Text>
               </Pressable>
-              <Pressable style={{ flex: 1 }} onPress={() => nav.push('chapter', { id })}>
+              <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => nav.push('chapter', { id })}>
                 <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>{f.chapter.title}</Text>
                 <Sub>{f.course.icon} {f.course.name.replace('Prelims: ', '')} ›</Sub>
               </Pressable>
@@ -131,7 +131,7 @@ export function MissionScreen() {
       <Section>Prelims में कहाँ से कितने सवाल (2020–25 औसत)</Section>
       <Card>
         {TREND.map((t) => (
-          <Pressable key={t.area} onPress={() => t.course && nav.push('course', { id: t.course })} style={{ marginBottom: 8 }}>
+          <Pressable accessibilityRole="button" key={t.area} onPress={() => t.course && nav.push('course', { id: t.course })} style={{ marginBottom: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}><Text style={{ color: C.ink, fontWeight: '700', fontSize: 14, flex: 1 }}>{t.area}</Text><Text style={{ fontWeight: '900', color: AREA.study.color }}>~{Math.round(t.avg)}</Text></Row>
             <Bar pct={(t.avg / 17) * 100} color={AREA.study.color} h={6} />
           </Pressable>
@@ -145,7 +145,7 @@ export function MissionScreen() {
       <Section>पूरी रणनीति</Section>
       {STRATEGY.map((s) => (
         <Card key={s.title}>
-          <Pressable onPress={() => setOpen(open === s.title ? '' : s.title)}><Row style={{ justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontSize: 16, fontWeight: '900', color: C.ink, flex: 1 }}>{s.icon} {s.title}</Text><Text style={{ color: C.sub }}>{open === s.title ? '▲' : '▼'}</Text></Row></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setOpen(open === s.title ? '' : s.title)}><Row style={{ justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontSize: 16, fontWeight: '900', color: C.ink, flex: 1 }}>{s.icon} {s.title}</Text><Text style={{ color: C.sub }}>{open === s.title ? '▲' : '▼'}</Text></Row></Pressable>
           {open === s.title && s.points.map((p) => <Sub key={p} style={{ color: C.ink, lineHeight: 22, marginTop: 6 }}>• {p}</Sub>)}
         </Card>
       ))}
@@ -198,7 +198,7 @@ export function MainsPracticeScreen() {
                 {q.points.map((p, k) => {
                   const key = `${q.id}-${k}`;
                   return (
-                    <Pressable key={key} onPress={() => setChecked({ ...checked, [key]: !checked[key] })} style={{ flexDirection: 'row', paddingVertical: 5 }}>
+                    <Pressable accessibilityRole="button" key={key} onPress={() => setChecked({ ...checked, [key]: !checked[key] })} style={{ flexDirection: 'row', paddingVertical: 5 }}>
                       <Text style={{ width: 24, fontSize: 16, color: checked[key] ? C.good : C.sub }}>{checked[key] ? '☑' : '☐'}</Text>
                       <Text style={{ flex: 1, color: C.ink, fontSize: 14.5, lineHeight: 21 }}>{p}</Text>
                     </Pressable>
