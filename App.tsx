@@ -107,6 +107,7 @@ export default function App() {
       <StoreProvider>
         <SafeAreaView style={s.root} edges={['top', 'bottom']}>
           <StatusBar style="dark" />
+          <Text style={s.radha}>॥ श्री राधा ॥</Text>
           <TermsGate><Shell /></TermsGate>
         </SafeAreaView>
       </StoreProvider>
@@ -115,6 +116,7 @@ export default function App() {
 }
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  radha: { textAlign: 'center', fontSize: 13, lineHeight: 20, fontWeight: '700', color: '#9A5B00', paddingTop: 2 },
   bar: { flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line, paddingTop: 6, paddingBottom: 4 },
   tab: { flex: 1, alignItems: 'center' },
   tabPill: { width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
