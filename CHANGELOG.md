@@ -39,3 +39,8 @@
 ## Unreleased: UP TGT Maths
 - New exam "UP TGT Maths" (14 chapters, 210 fact-checked MCQs), notes with formulas, practice and mocks.
 - Owner-only `tools/notes/exam_pack.ts`: per-exam "crack the exam" PDF (not in the app).
+
+## Unreleased: quality round (2 Jan 2027)
+- "॥ श्री राधा ॥" one slim line at the top of every screen (Terms and onboarding included).
+- All buttons have a screen-reader role/label; touch targets now 44 px or more.
+- Audit team added (`ops/audit`, 8 checkers + planted-bug tests, weekly/PR workflow, part of `check.sh`); 10 server attack tests.
